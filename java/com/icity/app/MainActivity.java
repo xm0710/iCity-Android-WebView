@@ -102,11 +102,13 @@ public class MainActivity extends Activity {
         setContentView(root);
         setupWebView();
 
-        // 来自账号卡片「编辑个人主页」的跳转
+        // 来自账号卡片「编辑个人主页」或日记详情「查看原帖」的跳转
         Intent incoming = getIntent();
         boolean openEdit = incoming != null && incoming.getBooleanExtra("open_profile_edit", false);
+        String openUrl = incoming != null ? incoming.getStringExtra("open_url") : null;
         if (savedInstanceState == null) {
-            webView.loadUrl(openEdit ? "https://icity.ly/users/edit" : HOME_URL);
+            if (isCityUrl(openUrl)) webView.loadUrl(openUrl);
+            else webView.loadUrl(openEdit ? "https://icity.ly/users/edit" : HOME_URL);
         }
 
         // 来自桌面小部件的按钮动作
@@ -123,7 +125,7 @@ public class MainActivity extends Activity {
         Updater.autoCheck(this);
     }
 
-    // 构建应用内底部导航栏：首页 | 设置
+    // 构建应用内底部导航栏：首页 | 日记 | 设置
     private LinearLayout buildBottomNav() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -134,6 +136,7 @@ public class MainActivity extends Activity {
         // 推特风=深色导航条，用浅色图标；原生风=白色导航条，用深色图标
         bar.setBackgroundColor(gxt ? 0xFF15202B : 0xFFFFFFFF);
         int iconResHome = gxt ? R.drawable.ic_home : R.drawable.ic_home_light;
+        int iconResDiary = gxt ? R.drawable.ic_diary : R.drawable.ic_diary_light;
         int iconResSet = gxt ? R.drawable.ic_settings : R.drawable.ic_settings_light;
         int textColor = gxt ? 0xFFB7C9D6 : 0xFF5F6368;
         int activeColor = gxt ? 0xFF1D9BF0 : 0xFF1976D2;
@@ -146,10 +149,9 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "已回到首页", Toast.LENGTH_SHORT).show();
         });
 
-        // 中间分隔线
-        TextView divider = new TextView(this);
-        divider.setLayoutParams(new LinearLayout.LayoutParams(dip(1), dip(22)));
-        divider.setBackgroundColor(dividerColor);
+        // 日记：往期所有日记缩列记录（原生列表页，不含头像，长文淡化省略）
+        LinearLayout diary = navItem(iconResDiary, "日记", textColor);
+        diary.setOnClickListener(v -> startActivity(new Intent(this, DiaryActivity.class)));
 
         // 设置：打开 APP 设置页（主题在这里切换，小部件跟随）
         LinearLayout settings = navItem(iconResSet, "设置", textColor);
@@ -159,9 +161,18 @@ public class MainActivity extends Activity {
         });
 
         bar.addView(home, new LinearLayout.LayoutParams(0, dip(56), 1f));
-        bar.addView(divider);
+        bar.addView(navDivider(dividerColor));
+        bar.addView(diary, new LinearLayout.LayoutParams(0, dip(56), 1f));
+        bar.addView(navDivider(dividerColor));
         bar.addView(settings, new LinearLayout.LayoutParams(0, dip(56), 1f));
         return bar;
+    }
+
+    private TextView navDivider(int color) {
+        TextView divider = new TextView(this);
+        divider.setLayoutParams(new LinearLayout.LayoutParams(dip(1), dip(22)));
+        divider.setBackgroundColor(color);
+        return divider;
     }
 
     // 生成一个"图标 + 文字"竖向排列的导航项
@@ -210,9 +221,21 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && intent.getBooleanExtra("open_profile_edit", false)) {
+        if (intent == null) return;
+        if (intent.getBooleanExtra("open_profile_edit", false)) {
             webView.loadUrl("https://icity.ly/users/edit");
+            return;
         }
+        String url = intent.getStringExtra("open_url");
+        if (isCityUrl(url)) {
+            webView.loadUrl(url);
+        }
+    }
+
+    /** 只允许打开 icity.ly 站内链接（日记详情「查看原帖」）。 */
+    private static boolean isCityUrl(String url) {
+        return url != null
+                && (url.startsWith("https://icity.ly/") || url.startsWith("http://icity.ly/"));
     }
 
     @Override

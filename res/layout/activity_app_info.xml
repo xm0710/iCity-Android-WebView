@@ -73,7 +73,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="iCity安卓网页封装"
+                        android:text="iCity"
                         android:textSize="20sp"
                         android:textStyle="bold"
                         android:textColor="?attr/icityTextPrimary" />
@@ -83,7 +83,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="版本 1.2 · 个人封装版"
+                        android:text="版本 1.3 · 个人封装版"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
 
@@ -147,7 +147,41 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:layout_marginBottom="12dp"
-                    android:text="首页 / 设置一键切换；浏览日记时点右下角按钮，把当前内容存进桌面小部件。"
+                    android:text="首页 / 日记 / 设置一键切换；浏览日记时点右下角按钮，把当前内容存进桌面小部件。"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/icityTextSecondary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="日记页签"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="把往期发过的日记全部缩列记录：只记账号名称、正文和「图片」/「视频」标签（不记头像）；长文结尾淡化省略，点开看全文。"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/icityTextSecondary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="账号卡片展开"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="个人资料头部 + 小部件预览卡 + 数字概览（往期日记篇数、资料完整度、当前版本）。"
                     android:textSize="13sp"
                     android:lineSpacingExtra="2dp"
                     android:textColor="?attr/icityTextSecondary" />
@@ -272,7 +306,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="18dp"
-                android:text="iCity安卓网页封装 · 个人封装版"
+                android:text="iCity · 个人封装版"
                 android:textSize="12sp"
                 android:textColor="?attr/icityTextHint" />
         </LinearLayout>

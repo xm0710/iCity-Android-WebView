@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.2 |
+| 文档版本 | v1.3 |
 | 日期 | 2026-12-16 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 16 个文件（v1.2 新增 Glass/GlassCard/ProfileEditActivity/AppInfoActivity/ImageCompressor）、约 3300 行：`MainActivity`(604) `AccountCardController`(439) `Updater`(288) `SaveImageActivity`(266) `WidgetProvider`(185) `AppSettingsActivity`(161) `LicenseActivity`(49) `UpdateChecker`(112) `UpdateFileProvider`(84) `WidgetConfigActivity`(80) `ThemeManager`(24) |
-| 资源 | 7 个布局（`activity_app_settings` / `activity_license` / `activity_widget_config` / `widget_layout` / `widget_layout_light` / `widget_gxt_layout` / `widget_gxt_layout_light`）、`values/attrs.xml`+`styles.xml`+`colors.xml`+`strings.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`：268,432 字节，SHA-256 `ff73571c…c3abc241`，versionName 1.2 / versionCode 3 |
-| 测试 | `test.sh`：JVM 116 项（A 逻辑 28 + B 结构 88）+ APK 核对 3 项 = 119 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.1` |
+| 源码 | `java/com/icity/app/` 21 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryActivity` `DiaryDetailActivity` `FadeTextView`） |
+| 资源 | 11 个布局（v1.3 新增 `activity_diary` / `activity_diary_detail`；另有 `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、新增 `drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
+| 构建 | `build.sh`，产物根目录 `icity.apk`：285,122 字节，SHA-256 `6c1656eb…7a88190c`，versionName 1.3 / versionCode 4 |
+| 测试 | `test.sh`：JVM 196 项（A 逻辑 28 + 46 + B 结构 122）+ APK 核对 3 项 = 199 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.3`（历史 `v1.1` / `v1.2`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -46,7 +46,13 @@ v1.2  ✅ 已完成并发布（2026-12-16 20:05）
  ├─ 阶段 11 原生个人信息编辑页（中文 / 换头像 / 昵称·账号·天气·签名）
  └─ 阶段 12 小部件修复（原生浅色配色统一 + 推特风圆形头像）
 
-v1.3+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.3  ✅ 已完成并发布（2026-12-16 21:20）
+ ├─ 阶段 13 应用显示名恢复 iCity（仓库名 iCity-Android-WebView 不动）
+ ├─ 阶段 14 底部导航新增「日记」+ DiaryActivity（往期日记缩列 / 不记头像 / 图片·视频标签）
+ ├─ 阶段 15 FadeTextView 结尾淡化省略 + DiaryDetailActivity 次级全文页 + 查看原帖
+ └─ 阶段 16 账号卡片展开 A+C+E（个人资料头部 / 小部件预览卡 / 数字概览）
+
+v1.4+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -98,7 +104,18 @@ v1.3+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.3+ 候选清单（未排期，需用户拍板）
+## 2.2 v1.3 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 13 应用名 | 应用显示名恢复 iCity，仅项目/仓库名保留 | `strings.xml` `app_name=iCity`；设置页应用名/页脚、应用介绍页、README/公告同步；仓库仍 `iCity-Android-WebView` | 命名守卫 6 条 + APK label = iCity |
+| 14 日记页签 | 导航栏多「日记」，缩列往期全部日记；不记头像，记账号名称/正文/「图片」或「视频」 | `Diary` 模型、`DiaryStore`（`diaries.json`）、`DiaryScraper`（`ul.posts-list` 通用抓取 + needLogin）、`DiaryActivity`（1px 隐藏 WebView 共享 Cookie 翻页 `/u/<账号>/posts?page=N`、`Diary.merge` 去重、玻璃卡片列表）、`activity_diary.xml`、`ic_diary(_light).xml`；`MainActivity` 底栏 3 项；`AppSettingsActivity` 底栏同步 | 日记守卫（隐藏 WebView / 翻页 / 合并缓存 / 无 ImageView 头像 / 媒体标签 / 底栏三页一致）+ `DiaryTest` 46 项 |
+| 15 长文淡化 + 次级页 | 文字将超显示范围时结尾淡化省略；点开次级页看全文 | `FadeTextView`（`LinearGradient` 着色器 + `getEllipsisCount` + `ellipsize=END`，3 行截断）；`DiaryDetailActivity` + `activity_diary_detail.xml`（全文、账号名称、时间、媒体标签、查看原帖 → `MainActivity(open_url)`） | 守卫（渐变/省略判断/不盖底色/全文/查看原帖/主题）+ 装机看淡化效果 |
+| 16 卡片 A+C+E | 账号卡片展开内容：A 微信式资料头部 + C 小部件预览卡 + E 数字概览 | `AccountCardController.buildDetail` 改 ScrollView：大头像 + 昵称 + 编辑按钮 + 账号 + 签名 + 天气胶囊；`buildWidgetPreview`（按当前主题与内容）；`statTile` 三格（往期日记篇数 / 资料完整度 x/5 / 当前版本） | 卡片守卫 +6 条；装机看展开观感 |
+
+---
+
+## 3. v1.4+ 候选清单（未排期，需用户拍板）
 
 | 编号 | 候选 | 动机 | 验收标准 | 状态 |
 |---|---|---|---|---|
@@ -118,10 +135,10 @@ v1.3+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 | 编号 | 事项 | 当前决定 |
 |---|---|---|
-| D1 | 仓库名 | `iCity-Android-WebView`（GitHub 不允许中文）；应用显示名 `iCity安卓网页封装` |
+| D1 | 仓库名 / 应用名 | 仓库名 `iCity-Android-WebView`（GitHub 不允许中文）；应用显示名 `iCity`（v1.3 恢复） |
 | D2 | 版本通道 | 只有正式版 `x.y`，无 alpha/beta/rc |
 | D3 | 公告风格 | 三段式、项目符号、不用表格；SHA 只藏注释行 |
 | D4 | 测试依赖 | 零依赖自写断言器；不引 JUnit/Gradle |
-| D6 | 账号卡片展开内容 | 「太太空」→ 已列候选清单（见回复/待用户选），未改展示内容 |
+| D6 | 账号卡片展开内容 | 用户选定 **A + C + E**：微信式个人资料头部 + 小部件预览卡 + 数字概览（v1.3 已实现） |
 | D7 | 更新镜像顺序 | gh-proxy.com → ghproxy.net → ghfast.top → 直连 |
 | D5 | 设置页主题切换方式 | 选完 `recreate()` 立即生效（接受闪一下） |

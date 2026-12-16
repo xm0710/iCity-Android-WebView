@@ -5,6 +5,7 @@ public final class TestMain {
 
     public static void main(String[] args) {
         UpdateCheckerTest.run();
+        DiaryTest.run();
         StaticGuardTest.run();
         int total = Assert.total();
         int failed = Assert.failed();

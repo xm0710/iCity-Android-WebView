@@ -20,7 +20,9 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.text.TextUtils;
 
 import java.io.File;
 
@@ -43,7 +45,7 @@ public class AccountCardController {
     private FrameLayout expandCard;
     private GradientDrawable expandBg;
     private View summaryView;
-    private LinearLayout detailView;
+    private View detailView;   // 展开层内容（ScrollView：A 个人资料头部 + C 小部件预览 + E 数字概览）
     private boolean expanded = false;
     private boolean animating = false;
 
@@ -236,16 +238,29 @@ public class AccountCardController {
         return s;
     }
 
-    private LinearLayout buildDetail(boolean gxt) {
+    private View buildDetail(boolean gxt) {
         int primary = gxt ? 0xFFE7E9EA : 0xFF1A1A1A;
         int second = gxt ? 0xFF8B98A5 : 0xFF6B7280;
         int accent = gxt ? 0xFF1D9BF0 : 0xFF1976D2;
         int dividerColor = gxt ? 0xFF2F3B48 : 0xFFECECEC;
 
+        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
+        String nick = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
+        String acc = sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]);
+        String weather = sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]);
+        String bio = sp.getString(WidgetProvider.KEY_BIO, "").trim();
+        Bitmap avatarBm = loadAvatar();
+
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(24), dp(28), dp(24), dp(24));
+        box.setPadding(dp(24), dp(20), dp(24), dp(28));
 
+        // 顶部关闭按钮
         LinearLayout top = new LinearLayout(activity);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -255,7 +270,7 @@ public class AccountCardController {
         close.setTextColor(second);
         close.setPadding(dp(10), dp(4), dp(10), dp(4));
         LinearLayout.LayoutParams closeLP = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         closeLP.gravity = Gravity.END;
         close.setLayoutParams(closeLP);
         close.setOnClickListener(v -> collapse());
@@ -263,23 +278,34 @@ public class AccountCardController {
         box.addView(top, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // ===== A：微信式个人资料头部（大头像 + 昵称/账号/签名 + 天气胶囊 + 「个人信息编辑」按钮）=====
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.TOP);
+
         ImageView avatar = new ImageView(activity);
         avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Bitmap bm = loadAvatar();
-        if (bm != null) avatar.setImageBitmap(bm);
+        if (avatarBm != null) avatar.setImageBitmap(avatarBm);
         else avatar.setImageResource(R.mipmap.ic_launcher);
         GradientDrawable ab = new GradientDrawable();
         ab.setShape(GradientDrawable.OVAL);
         ab.setColor(accent);
         avatar.setBackground(ab);
         avatar.setClipToOutline(true);
-        box.addView(avatar, new LinearLayout.LayoutParams(dp(80), dp(80)));
+        avatar.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        header.addView(avatar, new LinearLayout.LayoutParams(dp(76), dp(76)));
 
-        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
-        String nick = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
-        String acc = sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]);
-        String weather = sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]);
-        String content = sp.getString(WidgetProvider.KEY_CONTENT, WidgetProvider.DEFAULTS[2]);
+        LinearLayout idCol = new LinearLayout(activity);
+        idCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams idLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        idLp.leftMargin = dp(16);
+        header.addView(idCol, idLp);
 
         // 名称 + 右侧「个人信息编辑」按钮（点按钮才跳转编辑页）
         LinearLayout nameRow = new LinearLayout(activity);
@@ -315,54 +341,271 @@ public class AccountCardController {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         editLP.leftMargin = dp(10);
         nameRow.addView(edit, editLP);
-
-        LinearLayout.LayoutParams nameRowLP = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nameRowLP.topMargin = dp(16);
-        box.addView(nameRow, nameRowLP);
+        idCol.addView(nameRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView accTv = new TextView(activity);
         accTv.setText(acc);
-        accTv.setTextSize(14); accTv.setTextColor(accent);
-        accTv.setPadding(0, dp(4), 0, 0);
-        box.addView(accTv);
+        accTv.setTextSize(14);
+        accTv.setTextColor(accent);
+        accTv.setSingleLine(true);
+        LinearLayout.LayoutParams accLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        accLp.topMargin = dp(4);
+        idCol.addView(accTv, accLp);
+
+        TextView bioTv = new TextView(activity);
+        boolean hasBio = !bio.isEmpty();
+        bioTv.setText(hasBio ? bio : "还没有个性签名，点「个人信息编辑」写一句吧");
+        bioTv.setTextSize(13);
+        bioTv.setTextColor(hasBio ? second : (second & 0x00FFFFFF) | 0x99000000);
+        bioTv.setMaxLines(2);
+        bioTv.setEllipsize(TextUtils.TruncateAt.END);
+        bioTv.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams bioLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bioLp.topMargin = dp(6);
+        idCol.addView(bioTv, bioLp);
+
+        LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        headerLp.topMargin = dp(12);
+        box.addView(header, headerLp);
+
+        // 微信式信息条：天气胶囊
+        LinearLayout pillsRow = new LinearLayout(activity);
+        pillsRow.setOrientation(LinearLayout.HORIZONTAL);
+        pillsRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView weatherPill = new TextView(activity);
+        weatherPill.setText("◉ " + weather);
+        weatherPill.setTextSize(12);
+        weatherPill.setTextColor(second);
+        weatherPill.setPadding(dp(12), dp(6), dp(12), dp(6));
+        weatherPill.setBackground(Glass.pill(activity));
+        pillsRow.addView(weatherPill);
+        LinearLayout.LayoutParams pillsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pillsLp.topMargin = dp(14);
+        box.addView(pillsRow, pillsLp);
 
         View div = new View(activity);
         div.setBackgroundColor(dividerColor);
-        box.addView(div, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        ((LinearLayout.LayoutParams) div.getLayoutParams()).topMargin = dp(18);
-        ((LinearLayout.LayoutParams) div.getLayoutParams()).bottomMargin = dp(14);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1);
+        divLp.topMargin = dp(18);
+        box.addView(div, divLp);
 
-        addInfoRow(box, "账号", acc, primary, second);
-        addInfoRow(box, "地点天气", weather, primary, second);
-        String brief = content.replace("\u3010IMG\u3011", "［图片］").replace("\n", " ");
-        if (brief.length() > 40) brief = brief.substring(0, 40) + "…";
-        addInfoRow(box, "最近日记", brief, primary, second);
-        addInfoRow(box, "数据来源", "icity.ly 已登录账号", primary, second);
+        // ===== C：小部件预览卡（当前主题 + 当前小部件内容）=====
+        addSectionTitle(box, "桌面小部件预览", second);
+        LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        prevLp.topMargin = dp(10);
+        box.addView(buildWidgetPreview(gxt), prevLp);
 
-        return box;
+        TextView prevHint = new TextView(activity);
+        prevHint.setText("预览使用当前小部件内容（昵称 / 日记 / 天气），可在 设置 → 编辑内容 修改");
+        prevHint.setTextSize(11);
+        prevHint.setTextColor(second);
+        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hintLp.topMargin = dp(8);
+        box.addView(prevHint, hintLp);
+
+        // ===== E：数字概览（往期日记篇数 / 资料完整度 / 当前版本）=====
+        addSectionTitle(box, "数据概览", second);
+        int diaryCount = DiaryStore.count(activity);
+        int filled = 0;
+        if (!nick.trim().isEmpty()) filled++;
+        if (!acc.trim().isEmpty()) filled++;
+        if (!sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]).trim().isEmpty()) filled++;
+        if (!bio.isEmpty()) filled++;
+        if (avatarBm != null) filled++;
+
+        LinearLayout stats = new LinearLayout(activity);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        stats.addView(statTile(String.valueOf(diaryCount), "往期日记 · 篇", accent, second, gxt),
+                statLp(0, 10));
+        stats.addView(statTile(filled + "/5", "资料完整度", accent, second, gxt),
+                statLp(0, 10));
+        stats.addView(statTile("v" + Updater.currentVersionName(activity), "当前版本", accent, second, gxt),
+                statLp(0, 0));
+        LinearLayout.LayoutParams statsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statsLp.topMargin = dp(10);
+        box.addView(stats, statsLp);
+
+        scroll.addView(box, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
     }
 
-    private void addInfoRow(LinearLayout box, String label, String value, int primary, int second) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        TextView l = new TextView(activity);
-        l.setText(label + "：");
-        l.setTextSize(13); l.setTextColor(second);
-        l.setMinWidth(dp(70));
-        row.addView(l);
-        TextView v = new TextView(activity);
-        v.setText(value);
-        v.setTextSize(13); v.setTextColor(primary);
-        v.setSingleLine(true);
-        v.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(v);
+    private void addSectionTitle(LinearLayout box, String title, int color) {
+        TextView t = new TextView(activity);
+        t.setText(title);
+        t.setTextSize(12);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(color);
+        t.setLetterSpacing(0.04f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(10);
-        box.addView(row, lp);
+        lp.topMargin = dp(20);
+        box.addView(t, lp);
+    }
+
+    /** C：小部件预览卡——按当前主题与当前小部件内容渲染的迷你卡片。 */
+    private View buildWidgetPreview(boolean gxt) {
+        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
+        String nick = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
+        String acc = sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]);
+        String weather = sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]);
+        String content = sp.getString(WidgetProvider.KEY_CONTENT, WidgetProvider.DEFAULTS[2]);
+
+        int wPrimary = gxt ? 0xFFE7E9EA : 0xFF1A1A1A;
+        int wSecond = gxt ? 0xFF8B98A5 : 0xFF6B7280;
+        int wAccent = gxt ? 0xFF1D9BF0 : 0xFF1976D2;
+
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(14), dp(14), dp(12));
+        GradientDrawable bg = gxt
+                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF1E2C3A, 0xFF16222E})
+                : new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFFFFFFFF, 0xFFF2F7FF});
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(Math.max(1, dp(1)), gxt ? 0xFF2F3B48 : 0xFFE1EAF5);
+        card.setBackground(bg);
+
+        // 顶行：圆形小头像 + 昵称/账号 + 天气
+        LinearLayout topRow = new LinearLayout(activity);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView smallAvatar = new ImageView(activity);
+        smallAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        Bitmap bm = loadAvatar();
+        if (bm != null) smallAvatar.setImageBitmap(bm);
+        else smallAvatar.setImageResource(R.mipmap.ic_launcher);
+        GradientDrawable sb = new GradientDrawable();
+        sb.setShape(GradientDrawable.OVAL);
+        sb.setColor(wAccent);
+        smallAvatar.setBackground(sb);
+        smallAvatar.setClipToOutline(true);
+        smallAvatar.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        topRow.addView(smallAvatar, new LinearLayout.LayoutParams(dp(30), dp(30)));
+
+        LinearLayout nameCol = new LinearLayout(activity);
+        nameCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams ncLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ncLp.leftMargin = dp(9);
+        TextView n = new TextView(activity);
+        n.setText(nick);
+        n.setTextSize(14);
+        n.setTypeface(Typeface.DEFAULT_BOLD);
+        n.setTextColor(wPrimary);
+        n.setSingleLine(true);
+        nameCol.addView(n);
+        TextView a = new TextView(activity);
+        a.setText(acc);
+        a.setTextSize(11);
+        a.setTextColor(wAccent);
+        a.setSingleLine(true);
+        nameCol.addView(a);
+        topRow.addView(nameCol, ncLp);
+
+        TextView w = new TextView(activity);
+        w.setText(weather);
+        w.setTextSize(11);
+        w.setTextColor(wSecond);
+        w.setSingleLine(true);
+        topRow.addView(w);
+        card.addView(topRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 标题行：昵称 · 日记
+        TextView title = new TextView(activity);
+        title.setText(nick + " · 日记");
+        title.setTextSize(12);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(wAccent);
+        title.setSingleLine(true);
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tLp.topMargin = dp(10);
+        card.addView(title, tLp);
+
+        // 正文（2 行，超长同样结尾淡化省略）
+        FadeTextView body = new FadeTextView(activity);
+        body.setText(content.replace("\u3010IMG\u3011", "［图片信息］").replace("\n", " "));
+        body.setTextSize(13);
+        body.setTextColor(gxt ? 0xFFE8EAED : 0xFF202124);
+        body.setLineSpacing(dp(2), 1f);
+        body.setMaxLines(2);
+        body.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bLp.topMargin = dp(6);
+        card.addView(body, bLp);
+
+        // 底部操作条（仅示意，与桌面小部件一致）
+        TextView actions = new TextView(activity);
+        actions.setText("♡ 喜欢      ▣ 存为图片      ···");
+        actions.setTextSize(11);
+        actions.setTextColor(wSecond);
+        actions.setSingleLine(true);
+        LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        aLp.topMargin = dp(10);
+        card.addView(actions, aLp);
+        return card;
+    }
+
+    /** E：单个数字概览格。 */
+    private View statTile(String value, String label, int accent, int second, boolean gxt) {
+        LinearLayout tile = new LinearLayout(activity);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(dp(6), dp(12), dp(6), dp(12));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(14));
+        g.setColor(gxt ? 0xFF1C2A38 : 0xFFF0F6FE);
+        g.setStroke(Math.max(1, dp(1)), gxt ? 0xFF2C3B4B : 0xFFDCE9FA);
+        tile.setBackground(g);
+
+        TextView v = new TextView(activity);
+        v.setText(value);
+        v.setTextSize(18);
+        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTextColor(accent);
+        v.setGravity(Gravity.CENTER);
+        v.setSingleLine(true);
+        tile.addView(v);
+
+        TextView l = new TextView(activity);
+        l.setText(label);
+        l.setTextSize(11);
+        l.setTextColor(second);
+        l.setGravity(Gravity.CENTER);
+        l.setSingleLine(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(3);
+        tile.addView(l, lp);
+        return tile;
+    }
+
+    private LinearLayout.LayoutParams statLp(int left, int right) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.leftMargin = dp(left);
+        lp.rightMargin = dp(right);
+        return lp;
     }
 
     // ============ 动画 ============

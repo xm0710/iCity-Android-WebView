@@ -1,0 +1,413 @@
+package com.icity.app;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 日记页（底部导航新增页签）：
+ * 把账号往期发过的日记全部缩列记录在这里——不记头像，只记账号名称、正文、
+ * 以及「图片」/「视频」媒体标签。正文超过 3 行时结尾淡化并用「…」省略，点条目进入
+ * DiaryDetailActivity 展示全文。
+ *
+ * 数据来源：隐藏的 1px WebView 带着 WebView 登录 Cookie 打开
+ * https://icity.ly/u/<账号>/posts（?page=N 翻页），每页加载完注入 DiaryScraper.SCRAPE_JS 抓取，
+ * 合并后写入本地缓存（DiaryStore），先展示缓存再后台同步。
+ */
+public class DiaryActivity extends Activity {
+
+    private static final String TAG = "iCityDiary";
+    private static final int MAX_PAGES = 20;
+    private static final long RENDER_WAIT_MS = 800L;
+
+    private FrameLayout root;
+    private LinearLayout listBox;
+    private TextView statusView;
+    private TextView syncButton;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final List<Diary> all = new ArrayList<Diary>();
+
+    private WebView fetchWeb;
+    private boolean syncing = false;
+    private int page = 1;
+    private boolean pageHandled = false;   // 每页只处理一次 onPageFinished（防重定向重复触发）
+    private String baseUrl = "";
+    private String emptyMsg = "正在同步往期日记…";
+    private boolean emptyNeedLogin = false;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        ThemeManager.apply(this);
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_diary);
+
+        root = findViewById(R.id.diary_root);
+        root.setBackground(Glass.page(this));
+        listBox = findViewById(R.id.diary_list);
+        statusView = findViewById(R.id.diary_status);
+        syncButton = findViewById(R.id.btn_sync);
+        syncButton.setBackground(Glass.ghostButton(this));
+        syncButton.setOnClickListener(v -> startSync(false));
+
+        // 底部导航：首页 / 日记（当前） / 设置
+        findViewById(R.id.nav_home).setOnClickListener(v -> goHome());
+        findViewById(R.id.nav_settings).setOnClickListener(v -> {
+            startActivity(new Intent(this, AppSettingsActivity.class));
+            finish();
+        });
+
+        // 先展示本地缓存（离线也能翻看往期记录）
+        all.clear();
+        all.addAll(DiaryStore.load(this));
+        if (!all.isEmpty()) {
+            statusView.setText("已记录 " + all.size() + " 篇，正在同步最新往期日记…");
+        }
+        renderList();
+
+        setupFetchWeb();
+        startSync(true);
+    }
+
+    private void goHome() {
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(i);
+        finish();
+    }
+
+    // ===== 隐藏 WebView：带登录 Cookie 抓取往期日记页 =====
+
+    private void setupFetchWeb() {
+        fetchWeb = new WebView(getApplicationContext());
+        fetchWeb.setAlpha(0f);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(1, 1, Gravity.TOP | Gravity.START);
+        root.addView(fetchWeb, lp);
+
+        WebSettings s = fetchWeb.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        }
+        s.setUserAgentString(s.getUserAgentString() + " iCityApp/" + Updater.currentVersionName(this) + " (Android)");
+
+        fetchWeb.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (!syncing || pageHandled) return;
+                if (url == null || !url.contains("icity.ly")) return;
+                pageHandled = true;
+                // 等站点脚本渲染完再抓取
+                ui.postDelayed(DiaryActivity.this::scrapeCurrentPage, RENDER_WAIT_MS);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && request != null && request.isForMainFrame()) {
+                    onFetchError();
+                }
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) onFetchError();
+            }
+        });
+    }
+
+    private void onFetchError() {
+        ui.post(() -> {
+            if (!syncing) return;
+            finishSync(all.isEmpty() ? "网络不可用，暂时读不到往期日记" : "网络不可用，显示上次记录");
+            Toast.makeText(this, "同步失败，请检查网络后重试", Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void startSync(boolean silent) {
+        if (syncing) return;
+        String account = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
+                .getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]).trim();
+        String user = account.startsWith("@") ? account.substring(1) : account;
+        if (user.isEmpty()) user = WidgetProvider.DEFAULTS[1].substring(1);
+
+        // 个人日记时间线：/u/<账号>/posts，翻页用 ?page=N
+        baseUrl = "https://icity.ly/u/" + Uri.encode(user) + "/posts";
+        page = 1;
+        syncing = true;
+        syncButton.setEnabled(false);
+        syncButton.setAlpha(0.5f);
+        emptyNeedLogin = false;
+        emptyMsg = "正在同步往期日记…";
+        statusView.setText("正在同步 @" + user + " 的往期日记…");
+        if (all.isEmpty()) renderList();
+        loadPage(1);
+    }
+
+    private void loadPage(int n) {
+        if (!syncing) return;
+        pageHandled = false;
+        fetchWeb.loadUrl(n <= 1 ? baseUrl : baseUrl + "?page=" + n);
+    }
+
+    private void scrapeCurrentPage() {
+        if (!syncing) return;
+        fetchWeb.evaluateJavascript(DiaryScraper.SCRAPE_JS, value -> onScraped(value));
+    }
+
+    private void onScraped(String jsValue) {
+        if (!syncing) return;
+        DiaryScraper.Result r = DiaryScraper.decodeAndParse(jsValue);
+        if (r.error != null && !r.error.isEmpty()) {
+            Log.w(TAG, "scrape failed: " + r.error);
+            finishSync(all.isEmpty() ? "读取日记失败，请稍后点「同步」重试" : "同步失败，显示上次记录");
+            return;
+        }
+        if (r.needLogin) {
+            emptyNeedLogin = true;
+            finishSync(all.isEmpty()
+                    ? "尚未登录 icity.ly：请先到首页登录，再回来点「同步」"
+                    : "尚未登录 icity.ly，显示上次记录");
+            return;
+        }
+        int before = all.size();
+        List<Diary> merged = Diary.merge(all, r.items);
+        all.clear();
+        all.addAll(merged);
+        int added = all.size() - before;
+
+        if (r.items.isEmpty() || added == 0 || page >= MAX_PAGES) {
+            DiaryStore.save(this, all);
+            String msg;
+            if (all.isEmpty()) {
+                msg = "还没有读到日记：请确认已登录 icity.ly，且该账号发过日记";
+            } else {
+                msg = "共记录 " + all.size() + " 篇往期日记";
+            }
+            finishSync(msg);
+            return;
+        }
+        // 继续翻下一页
+        page++;
+        statusView.setText("正在同步第 " + page + " 页…（已记录 " + all.size() + " 篇）");
+        renderList();
+        loadPage(page);
+    }
+
+    private void finishSync(String msg) {
+        syncing = false;
+        pageHandled = false;
+        ui.removeCallbacksAndMessages(null);
+        if (fetchWeb != null) fetchWeb.stopLoading();
+        syncButton.setEnabled(true);
+        syncButton.setAlpha(1f);
+        if (all.isEmpty()) emptyMsg = msg;
+        statusView.setText(msg);
+        if (!all.isEmpty()) DiaryStore.save(this, all);
+        renderList();
+    }
+
+    // ===== 列表渲染 =====
+
+    private void renderList() {
+        if (listBox == null) return;
+        listBox.removeAllViews();
+        if (all.isEmpty()) {
+            listBox.addView(buildEmptyState());
+            return;
+        }
+        for (Diary d : all) {
+            listBox.addView(buildItem(d));
+        }
+    }
+
+    private View buildEmptyState() {
+        GlassCard card = new GlassCard(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int pad = Glass.dp(this, 20);
+        card.setPadding(pad, pad, pad, pad);
+
+        TextView msg = new TextView(this);
+        msg.setText(emptyMsg);
+        msg.setTextSize(14);
+        msg.setTextColor(Glass.textSecondary(this));
+        msg.setLineSpacing(Glass.dp(this, 2), 1f);
+        card.addView(msg, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView btn = new TextView(this);
+        btn.setText(emptyNeedLogin ? "去首页登录" : "重新同步");
+        btn.setTextSize(14);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setTextColor(0xFFFFFFFF);
+        btn.setGravity(Gravity.CENTER);
+        btn.setClickable(true);
+        btn.setFocusable(true);
+        btn.setBackground(Glass.button(this));
+        btn.setPadding(0, Glass.dp(this, 11), 0, Glass.dp(this, 11));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = Glass.dp(this, 16);
+        card.addView(btn, blp);
+        if (emptyNeedLogin) {
+            btn.setOnClickListener(v -> goHome());
+        } else {
+            btn.setOnClickListener(v -> startSync(false));
+        }
+        return card;
+    }
+
+    /** 单条日记卡片：账号名称 + 正文（3 行截断，结尾淡化 + …）+「图片」/「视频」标签；不显示头像。 */
+    private View buildItem(final Diary d) {
+        final GlassCard card = new GlassCard(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int hPad = Glass.dp(this, 16);
+        int vPad = Glass.dp(this, 14);
+        card.setPadding(hPad, vPad, hPad, vPad);
+        // 玻璃底 + 点击涟漪
+        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), Glass.card(this), null));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.bottomMargin = Glass.dp(this, 12);
+        card.setLayoutParams(clp);
+        card.setClickable(true);
+
+        int primary = Glass.textPrimary(this);
+        int hint = Glass.textHint(this);
+        int accent = Glass.accent(this);
+
+        // 头部：账号名称（+ @标识 + 时间）
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        String account = (d.account != null && !d.account.isEmpty()) ? d.account
+                : getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
+                .getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
+        TextView name = new TextView(this);
+        name.setText(account);
+        name.setTextSize(15);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setTextColor(primary);
+        name.setSingleLine(true);
+        header.addView(name);
+
+        if (d.handle != null && !d.handle.isEmpty() && !d.handle.equalsIgnoreCase("@" + account)) {
+            TextView handle = new TextView(this);
+            handle.setText(d.handle);
+            handle.setTextSize(12);
+            handle.setTextColor(accent);
+            handle.setSingleLine(true);
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hlp.leftMargin = Glass.dp(this, 6);
+            header.addView(handle, hlp);
+        }
+        if (d.time != null && !d.time.isEmpty()) {
+            TextView time = new TextView(this);
+            time.setText(d.time);
+            time.setTextSize(11);
+            time.setTextColor(hint);
+            time.setSingleLine(true);
+            time.setGravity(Gravity.END);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tlp.leftMargin = Glass.dp(this, 8);
+            header.addView(time, tlp);
+        }
+        card.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 正文：超出显示范围时结尾淡化并省略（FadeTextView），点击进次级页看全文
+        FadeTextView body = new FadeTextView(this);
+        body.setText(d.content);
+        body.setTextSize(15);
+        body.setTextColor(primary);
+        body.setLineSpacing(Glass.dp(this, 3), 1f);
+        body.setMaxLines(3);
+        body.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = Glass.dp(this, 8);
+        card.addView(body, blp);
+
+        // 底部：媒体标签直接显示「图片」或「视频」 + 查看全文提示
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        if (d.hasMedia()) {
+            TextView chip = new TextView(this);
+            chip.setText(d.mediaLabel());
+            chip.setTextSize(11);
+            chip.setTypeface(Typeface.DEFAULT_BOLD);
+            chip.setTextColor(accent);
+            chip.setPadding(Glass.dp(this, 10), Glass.dp(this, 3), Glass.dp(this, 10), Glass.dp(this, 3));
+            GradientDrawable cg = new GradientDrawable();
+            cg.setCornerRadius(Glass.dp(this, 11));
+            cg.setColor((accent & 0x00FFFFFF) | 0x24000000);
+            chip.setBackground(cg);
+            footer.addView(chip);
+        }
+        TextView more = new TextView(this);
+        more.setText("查看全文 ›");
+        more.setTextSize(12);
+        more.setTextColor(hint);
+        more.setGravity(Gravity.END);
+        footer.addView(more, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp.topMargin = Glass.dp(this, 10);
+        card.addView(footer, flp);
+
+        card.setOnClickListener(v -> {
+            Intent i = new Intent(this, DiaryDetailActivity.class);
+            i.putExtra(DiaryDetailActivity.EXTRA_KEY, d.key());
+            startActivity(i);
+        });
+        return card;
+    }
+
+    @Override
+    protected void onDestroy() {
+        syncing = false;
+        ui.removeCallbacksAndMessages(null);
+        if (fetchWeb != null) {
+            fetchWeb.setWebViewClient(null);
+            fetchWeb.stopLoading();
+            fetchWeb.destroy();
+            fetchWeb = null;
+        }
+        super.onDestroy();
+    }
+}

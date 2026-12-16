@@ -31,6 +31,7 @@ final class StaticGuardTest {
         imageGuards();
         updateGuards();
         widgetGuards();
+        diaryGuards();
         releaseGuards();
     }
 
@@ -51,10 +52,18 @@ final class StaticGuardTest {
 
     // ---------- 命名 ----------
     private static void namingGuards() {
-        Assert.ok("strings.xml app_name = iCity安卓网页封装", read("res/values/strings.xml").contains(">iCity安卓网页封装<"));
+        String strings = read("res/values/strings.xml");
+        Assert.ok("strings.xml app_name = iCity", strings.contains(">iCity<"));
+        Assert.ok("应用名不再带「安卓网页封装」后缀", !strings.contains("安卓网页封装"));
         Assert.ok("Manifest 应用 label 引用 @string/app_name", read("AndroidManifest.xml").contains("android:label=\"@string/app_name\""));
-        Assert.ok("设置页显示应用名", read("res/layout/activity_app_settings.xml").contains("iCity安卓网页封装"));
-        Assert.ok("设置页页脚运行时带版本号", read(PKG + "AppSettingsActivity.java").contains("iCity安卓网页封装 "));
+        String settingsXml = read("res/layout/activity_app_settings.xml");
+        Assert.ok("设置页显示应用名 iCity（无旧长名）",
+                settingsXml.contains("android:text=\"iCity\"") && !settingsXml.contains("iCity安卓网页封装"));
+        Assert.ok("设置页页脚运行时带版本号（iCity <版本>）",
+                read(PKG + "AppSettingsActivity.java").contains("\"iCity \" + Updater.currentVersionName"));
+        String infoXml = read("res/layout/activity_app_info.xml");
+        Assert.ok("应用介绍页标题为 iCity（无旧长名）",
+                infoXml.contains("android:text=\"iCity\"") && !infoXml.contains("iCity安卓网页封装"));
     }
 
     // ---------- 主题 / 去粉 / 原色 ----------
@@ -97,9 +106,85 @@ final class StaticGuardTest {
         Assert.ok("编辑页跟随主题（setContentView 前 ThemeManager.apply）", before(profile, "ThemeManager.apply(this)", "setContentView("));
         Assert.ok("Manifest 注册 ProfileEditActivity", read("AndroidManifest.xml").contains(".ProfileEditActivity"));
 
+        Assert.ok("展开头部含个性签名（A：微信式资料头部）", card.contains("KEY_BIO") && card.contains("个性签名"));
+        Assert.ok("展开内容含天气胶囊", card.contains("weatherPill") && card.contains("Glass.pill(activity)"));
+        Assert.ok("展开内容含小部件预览卡（C）", card.contains("buildWidgetPreview") && card.contains("桌面小部件预览"));
+        Assert.ok("展开内容含数字概览（E：往期日记/资料完整度/版本）",
+                card.contains("statTile") && card.contains("DiaryStore.count")
+                        && card.contains("往期日记") && card.contains("资料完整度"));
+        Assert.ok("展开详情整页可滚动（ScrollView）",
+                card.contains("new ScrollView(activity)") && card.contains("scroll.addView(box"));
+        Assert.ok("小部件预览正文也用结尾淡化控件", card.contains("new FadeTextView(activity)"));
+
         String main = read(PKG + "MainActivity.java");
         Assert.ok("首页收到 open_profile_edit 打开 users/edit", main.contains("https://icity.ly/users/edit"));
         Assert.ok("首页地址为 https://icity.ly", main.contains("https://icity.ly"));
+    }
+
+    // ---------- 日记页签（往期日记缩列 / 长文淡化省略 / 次级全文页） ----------
+    private static void diaryGuards() {
+        String main = read(PKG + "MainActivity.java");
+        Assert.ok("底部导航新增「日记」页签并跳 DiaryActivity",
+                main.contains("\"日记\"") && main.contains("DiaryActivity.class") && main.contains("ic_diary"));
+        Assert.ok("首页底栏为 首页 | 日记 | 设置 三项", main.contains("bar.addView(diary") && count(main, "navItem(") >= 4);
+        String manifest = read("AndroidManifest.xml");
+        Assert.ok("Manifest 注册 DiaryActivity 与 DiaryDetailActivity",
+                manifest.contains(".DiaryActivity") && manifest.contains(".DiaryDetailActivity"));
+        String settingsXml = read("res/layout/activity_app_settings.xml");
+        Assert.ok("设置页底栏同步为三项（含 nav_diary）",
+                settingsXml.contains("nav_diary") && settingsXml.contains("nav_home"));
+        String diaryXml = read("res/layout/activity_diary.xml");
+        Assert.ok("日记页底栏：首页 / 日记(当前) / 设置",
+                diaryXml.contains("nav_home") && diaryXml.contains("nav_settings") && diaryXml.contains("android:text=\"日记\""));
+        Assert.ok("日记页签图标资源存在",
+                new File(ROOT, "res/drawable/ic_diary.xml").isFile()
+                        && new File(ROOT, "res/drawable/ic_diary_light.xml").isFile());
+
+        String diary = read(PKG + "DiaryActivity.java");
+        Assert.ok("日记页用隐藏 WebView 同步往期日记（/posts 分页）",
+                diary.contains("new WebView(") && diary.contains("/posts") && diary.contains("?page="));
+        Assert.ok("日记页注入抓取脚本并解析",
+                diary.contains("DiaryScraper.SCRAPE_JS") && diary.contains("DiaryScraper.decodeAndParse"));
+        Assert.ok("同步结果合并并写入本地缓存",
+                diary.contains("Diary.merge(") && diary.contains("DiaryStore.save(") && diary.contains("DiaryStore.load("));
+        Assert.ok("列表项不显示头像（无 ImageView / ic_launcher）",
+                !diary.contains("ImageView") && !diary.contains("ic_launcher") && !diaryXml.contains("<ImageView"));
+        Assert.ok("列表项显示账号名称与正文",
+                diary.contains("d.account") && diary.contains("d.content") && diary.contains("d.handle"));
+        Assert.ok("列表正文超过 3 行截断并淡化（FadeTextView）",
+                diary.contains("setMaxLines(3)") && diary.contains("new FadeTextView("));
+        Assert.ok("条目点击进入次级页看全文",
+                diary.contains("DiaryDetailActivity.class") && diary.contains("EXTRA_KEY"));
+
+        String model = read(PKG + "Diary.java");
+        Assert.ok("媒体标签直接为「图片」/「视频」", model.contains("\"视频\"") && model.contains("\"图片\""));
+        Assert.ok("日记模型不记录头像字段", !model.toLowerCase().contains("avatar"));
+        String scraper = read(PKG + "DiaryScraper.java");
+        Assert.ok("抓取脚本含 posts-list 结构与登录态判断",
+                scraper.contains("ul.posts-list") && scraper.contains("needLogin"));
+
+        String fade = read(PKG + "FadeTextView.java");
+        Assert.ok("FadeTextView 用线性渐变着色器做结尾淡化",
+                fade.contains("LinearGradient") && fade.contains("setShader("));
+        Assert.ok("FadeTextView 依据省略状态判断是否淡化",
+                fade.contains("getEllipsisCount(") && fade.contains("TruncateAt.END"));
+        Assert.ok("FadeTextView 不盖底色（透明渐变适配玻璃卡片）", !fade.contains("drawRect("));
+
+        String detailXml = read("res/layout/activity_diary_detail.xml");
+        String detail = read(PKG + "DiaryDetailActivity.java");
+        Assert.ok("次级页展示全文",
+                detailXml.contains("detail_content") && detail.contains("contentView.setText(diary.content)"));
+        Assert.ok("次级页显示账号名称与媒体标签",
+                detail.contains("detail_account") && detail.contains("mediaLabel()"));
+        Assert.ok("次级页「查看原帖」跳回首页 WebView",
+                detail.contains("open_url") && main.contains("open_url") && main.contains("isCityUrl"));
+        Assert.ok("次级页跟随主题", before(detail, "ThemeManager.apply(this)", "setContentView("));
+        Assert.ok("日记页跟随主题", before(diary, "ThemeManager.apply(this)", "setContentView("));
+        String store = read(PKG + "DiaryStore.java");
+        Assert.ok("往期日记持久化到 diaries.json", store.contains("diaries.json"));
+        String infoXml = read("res/layout/activity_app_info.xml");
+        Assert.ok("应用介绍页补充日记页签与账号卡片说明",
+                infoXml.contains("日记页签") && infoXml.contains("小部件预览"));
     }
 
     // ---------- 软件更新 ----------

@@ -20,6 +20,8 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 "$JAVAC" -encoding UTF-8 -d "$OUT" \
   "$PROJ"/tests/shim/org/json/*.java \
   "$PROJ/java/com/icity/app/UpdateChecker.java" \
+  "$PROJ/java/com/icity/app/Diary.java" \
+  "$PROJ/java/com/icity/app/DiaryScraper.java" \
   "$PROJ"/tests/src/com/icity/app/*.java || { echo "测试代码编译失败"; exit 1; }
 "$JAVA" -cp "$OUT" -Dicity.root="$PROJ" com.icity.app.TestMain
 RC=$?
@@ -34,7 +36,7 @@ else
   BADGE="$("$AAPT2" dump badging "$APK" 2>/dev/null)"
   LABEL="$(echo "$BADGE" | sed -n "s/.*application-label:'\(.*\)'/\1/p" | head -1)"
   VNAME="$(echo "$BADGE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)"
-  [ "$LABEL" = "iCity安卓网页封装" ] && echo "  PASS  APK 应用名 = $LABEL" || { echo "  FAIL  APK 应用名 = $LABEL"; FAIL=1; }
+  [ "$LABEL" = "iCity" ] && echo "  PASS  APK 应用名 = $LABEL" || { echo "  FAIL  APK 应用名 = $LABEL"; FAIL=1; }
   MANIFEST_V="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$PROJ/AndroidManifest.xml" | head -1)"
   [ "$VNAME" = "$MANIFEST_V" ] && echo "  PASS  APK versionName = $VNAME 与 Manifest 一致" || { echo "  FAIL  APK versionName=$VNAME Manifest=$MANIFEST_V"; FAIL=1; }
   CERTS="$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null | grep 'certificate SHA-256 digest' | head -1)"

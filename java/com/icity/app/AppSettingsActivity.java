@@ -73,11 +73,15 @@ public class AppSettingsActivity extends Activity {
                         .setNegativeButton("取消", null)
                         .show());
 
-        // 底部导航：首页（关闭设置页回到主页）
-        findViewById(R.id.nav_home).setOnClickListener(v -> finish());
+        // 底部导航：首页 / 日记 / 设置（当前）
+        findViewById(R.id.nav_home).setOnClickListener(v -> goHome());
+        findViewById(R.id.nav_diary).setOnClickListener(v -> {
+            startActivity(new Intent(this, DiaryActivity.class));
+            finish();
+        });
 
         TextView footer = findViewById(R.id.version_footer);
-        footer.setText("iCity安卓网页封装 " + Updater.currentVersionName(this) + " · 个人封装版");
+        footer.setText("iCity " + Updater.currentVersionName(this) + " · 个人封装版");
         TextView updateValue = findViewById(R.id.update_value);
         updateValue.setText("当前版本 " + Updater.currentVersionName(this));
 
@@ -120,6 +124,13 @@ public class AppSettingsActivity extends Activity {
                 })
                 .setNegativeButton("取消", null)
                 .show();
+    }
+
+    private void goHome() {
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(i);
+        finish();
     }
 
     private void refreshSelection() {

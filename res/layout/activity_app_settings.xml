@@ -126,7 +126,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="iCity安卓网页封装"
+                        android:text="iCity"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
                     <TextView
@@ -322,7 +322,7 @@
                         android:id="@+id/update_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="当前版本 1.1"
+                        android:text="当前版本 1.3"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
                     <TextView
@@ -430,14 +430,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:text="iCity安卓网页封装 1.1 · 个人封装版"
+                android:text="iCity 1.3 · 个人封装版"
                 android:textSize="12sp"
                 android:textColor="?attr/icityTextHint"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
     </ScrollView>
 
-    <!-- 底部导航（与首页同款：通栏 + 顶部细分隔线，选中项用强调色） -->
+    <!-- 底部导航（与首页同款：通栏 + 顶部细分隔线，选中项用强调色）：首页 | 日记 | 设置 -->
     <LinearLayout
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
@@ -462,6 +462,24 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="首页"
+                android:textSize="15sp"
+                android:textColor="?attr/icityNavInactive" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_diary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:background="@drawable/row_ripple"
+            android:clickable="true"
+            android:focusable="true">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="日记"
                 android:textSize="15sp"
                 android:textColor="?attr/icityNavInactive" />
         </LinearLayout>

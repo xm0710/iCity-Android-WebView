@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">iCity安卓网页封装</string>
+    <!-- 应用显示名：iCity（仓库名 iCity-Android-WebView 只是项目名称，不再作为应用名） -->
+    <string name="app_name">iCity</string>
 </resources>
