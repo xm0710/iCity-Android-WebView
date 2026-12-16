@@ -422,33 +422,7 @@ public class MainActivity extends Activity {
 
     // ===== 抓取当前日记页 -> 保存并刷新小部件 =====
     private void captureDiaryToWidget() {
-        String js =
-            "(function(){" +
-            "try{" +
-            "var body=document.body.innerText||'';" +
-            "var title='';" +
-            "var hs=document.querySelectorAll('h1,h2,h3,.nickname,.user-name,.name');" +
-            "for(var i=0;i<hs.length;i++){var t=(hs[i].innerText||'').trim();if(t&&t.length<30){title=t;break;}}" +
-            "var bestEl=null,bestLen=0;var sels=['article','.content','.diary','.digest','.post','.entry','[class*=content]','[class*=diary]'];" +
-            "for(var s=0;s<sels.length;s++){var els=document.querySelectorAll(sels[s]);for(var j=0;j<els.length;j++){" +
-            "var t=(els[j].innerText||'').trim();if(t.length>bestLen&&t.length<2000){bestLen=t.length;bestEl=els[j];}}}" +
-            "var content='';" +
-            "if(bestEl){" +
-            "var clone=bestEl.cloneNode(true);" +
-            "var imgs=clone.querySelectorAll('img');" +
-            "for(var k=0;k<imgs.length;k++){imgs[k].parentNode.replaceChild(document.createTextNode(' \\u3010IMG\\u3011 '),imgs[k]);}" +
-            "var btns=clone.querySelectorAll('button');" +
-            "for(var b=0;b<btns.length;b++){if(btns[b].parentNode)btns[b].parentNode.removeChild(btns[b]);}" +
-            "content=(clone.innerText||clone.textContent||'').trim();" +
-            "}" +
-            "if(!content)content=body;" +
-            "var acc='';var m=body.match(/@[A-Za-z0-9_\\u4e00-\\u9fa5]+/);if(m)acc=m[0];" +
-            "var av='';var imgs2=document.querySelectorAll('img');for(var q=0;q<imgs2.length;q++){" +
-            "var src=imgs2[q].currentSrc||imgs2[q].src||'';if(src&&(imgs2[q].naturalWidth>50)){av=src;break;}}" +
-            "return JSON.stringify({title:title,account:acc,content:content.slice(0,1000),avatar:av});" +
-            "}catch(e){return JSON.stringify({error:String(e)});}" +
-            "})();";
-
+        String js = DiaryScraper.CAPTURE_JS;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             webView.evaluateJavascript(js, value -> handleCaptured(value));
         } else {

@@ -16,10 +16,12 @@ import java.util.List;
 /**
  * 往期日记本地缓存（filesDir/diaries.json）。
  * 首页同步前先展示缓存，离线也能翻看往期日记；同步成功后合并写回。
+ * v2 格式：{"version":2,"items":[...]}；旧版（直接数组）缓存视为无效并丢弃，避免 v1.3 抓错的旧数据残留。
  */
 public final class DiaryStore {
 
     private static final String FILE_NAME = "diaries.json";
+    private static final int SCHEMA = 2;
 
     private DiaryStore() {
     }
@@ -33,8 +35,11 @@ public final class DiaryStore {
         File f = file(c);
         if (!f.exists()) return out;
         try {
-            String json = new String(readAll(f), StandardCharsets.UTF_8);
-            JSONArray arr = new JSONArray(json);
+            String json = new String(readAll(f), StandardCharsets.UTF_8).trim();
+            JSONObject root = new JSONObject(json);
+            if (root.optInt("version", 0) != SCHEMA) return out;
+            JSONArray arr = root.optJSONArray("items");
+            if (arr == null) return out;
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
                 if (o == null) continue;
@@ -70,7 +75,10 @@ public final class DiaryStore {
                     arr.put(o);
                 }
             }
-            writeAll(file(c), arr.toString().getBytes(StandardCharsets.UTF_8));
+            JSONObject root = new JSONObject();
+            root.put("version", SCHEMA);
+            root.put("items", arr);
+            writeAll(file(c), root.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
         }
     }

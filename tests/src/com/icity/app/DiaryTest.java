@@ -70,6 +70,45 @@ final class DiaryTest {
         Assert.ok("SCRAPE_JS 返回 JSON 字符串", DiaryScraper.SCRAPE_JS.contains("JSON.stringify"));
         Assert.ok("SCRAPE_JS 抽取 .comment 正文", DiaryScraper.SCRAPE_JS.contains(".comment"));
 
+        // ---- 全量翻页脚本与工具（v1.4）----
+        Assert.ok("SCRAPE_ALL_JS 使用站点 IC-Load-More 头翻页",
+                DiaryScraper.SCRAPE_ALL_JS.contains("IC-Load-More"));
+        Assert.ok("SCRAPE_ALL_JS 识别「载入更多」游标参数",
+                DiaryScraper.SCRAPE_ALL_JS.contains("load-more-trigger")
+                        && DiaryScraper.SCRAPE_ALL_JS.contains("online_bottom_time"));
+        Assert.ok("SCRAPE_ALL_JS 用 fetch 在页面内逐页拉取",
+                DiaryScraper.SCRAPE_ALL_JS.contains("fetch(") && DiaryScraper.SCRAPE_ALL_JS.contains("DOMParser"));
+        Assert.ok("SCRAPE_ALL_JS 把结果写入 window.__icityDiaryResult",
+                DiaryScraper.SCRAPE_ALL_JS.contains("window.__icityDiaryResult"));
+        Assert.ok("SCRAPE_ALL_JS 进度写入 window.__icityDiaryStatus",
+                DiaryScraper.SCRAPE_ALL_JS.contains("window.__icityDiaryStatus"));
+        Assert.ok("翻页脚本按 url/id 去重", DiaryScraper.SCRAPE_ALL_JS.contains("seen[key]"));
+        Assert.ok("时间选择器排除回复区", DiaryScraper.SCRAPE_JS.contains(".comment,.comments,.replies"));
+        Assert.ok("CAPTURE_JS 抓取当前日记并返回 JSON", DiaryScraper.CAPTURE_JS.contains("JSON.stringify")
+                && DiaryScraper.CAPTURE_JS.contains("avatar"));
+
+        // ---- unquote / 纯媒体占位 ----
+        Assert.eq("unquote 剥掉 JS 字符串引号", "{\"a\":1}", DiaryScraper.unquote("\"{\\\"a\\\":1}\""));
+        Assert.eq("unquote 处理 undefined → 空", "", DiaryScraper.unquote("undefined"));
+        Assert.eq("unquote 处理 null → 空", "", DiaryScraper.unquote("null"));
+        Assert.eq("unquote 空值 → 空", "", DiaryScraper.unquote(null));
+        Assert.eq("decodeAndParse 解析剥引号后的结果", 1,
+                DiaryScraper.decodeAndParse("\"{\\\"items\\\":[{\\\"content\\\":\\\"x\\\"}]}\"").items.size());
+        Diary imgOnly = new Diary();
+        imgOnly.media = "image";
+        Assert.eq("纯图片日记 isUsable=true", true, imgOnly.isUsable());
+        Assert.eq("纯图片日记 displayContent=［图片］", "［图片］", imgOnly.displayContent());
+        Diary vidOnly = new Diary();
+        vidOnly.media = "video";
+        Assert.eq("纯视频日记 displayContent=［视频］", "［视频］", vidOnly.displayContent());
+        Diary withText = new Diary();
+        withText.media = "image";
+        withText.content = "有字有图";
+        Assert.eq("有正文时 displayContent 返回正文", "有字有图", withText.displayContent());
+        Diary emptyD = new Diary();
+        Assert.eq("空日记 isUsable=false", false, emptyD.isUsable());
+        Assert.eq("空日记 displayContent 为空", "", emptyD.displayContent());
+
         // ---- 去重合并 ----
         Diary a = diary("https://icity.ly/a/1", "1", "第一条");
         Diary b = diary("https://icity.ly/a/2", "2", "第二条");

@@ -35,8 +35,17 @@ public class Diary {
         return "c:" + c.hashCode() + ":" + c.length();
     }
 
+    /** 有正文或有媒体（纯图片/视频日记也算一条，不记录头像）。 */
     public boolean isUsable() {
-        return content != null && !content.trim().isEmpty();
+        return (content != null && !content.trim().isEmpty()) || hasMedia();
+    }
+
+    /** 展示用正文：纯媒体日记没有文字时，用「［图片］」/「［视频］」占位。 */
+    public String displayContent() {
+        String c = content == null ? "" : content.trim();
+        if (!c.isEmpty()) return c;
+        if (hasMedia()) return "［" + mediaLabel() + "］";
+        return "";
     }
 
     /**

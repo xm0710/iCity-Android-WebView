@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.3 |
+| 文档版本 | v1.4 |
 | 日期 | 2026-12-16 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 21 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryActivity` `DiaryDetailActivity` `FadeTextView`） |
+| 源码 | `java/com/icity/app/` 21 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryActivity` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版） |
 | 资源 | 11 个布局（v1.3 新增 `activity_diary` / `activity_diary_detail`；另有 `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、新增 `drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`：285,122 字节，SHA-256 `6c1656eb…7a88190c`，versionName 1.3 / versionCode 4 |
-| 测试 | `test.sh`：JVM 196 项（A 逻辑 28 + 46 + B 结构 122）+ APK 核对 3 项 = 199 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.3`（历史 `v1.1` / `v1.2`） |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.4 重新构建），versionName 1.4 / versionCode 5 |
+| 测试 | `test.sh`：JVM 234 项（UpdateChecker 28 + Diary 76 + 结构守卫 130）+ APK 核对 3 项 = 237 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.4`（历史 `v1.1` / `v1.2` / `v1.3`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -52,7 +52,12 @@ v1.3  ✅ 已完成并发布（2026-12-16 21:20）
  ├─ 阶段 15 FadeTextView 结尾淡化省略 + DiaryDetailActivity 次级全文页 + 查看原帖
  └─ 阶段 16 账号卡片展开 A+C+E（个人资料头部 / 小部件预览卡 / 数字概览）
 
-v1.4+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.4  ✅ 已完成并发布（2026-12-16）
+ ├─ 阶段 17 日记全量同步（IC-Load-More 站内翻页 + 缓存 v2 重置 + 正文/时间修正 + 头部限宽）
+ ├─ 阶段 18 小部件 4×2（额头 26dp、紧凑排版）+ 账号名称左对齐 + 地区天气选填
+ └─ 阶段 19 纯媒体日记占位 / 测试与文档同步
+
+v1.5+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -115,7 +120,17 @@ v1.4+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.4+ 候选清单（未排期，需用户拍板）
+## 2.3 v1.4 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 17 日记全量同步 | 同步所有往期日记，不只更新后新发的；修正文/时间与列表裁切 | `DiaryScraper.SCRAPE_ALL_JS`（页面内 `fetch` + `IC-Load-More: true` + `data-online-bottom-time` / `data-load-more-page` 游标，最多 200 页）、`CAPTURE_JS`、`icNextLink`；`div.comment` 正文、排除回复区的 `time.timeago` 时间；`DiaryActivity` 轮询 `window.__icityDiaryResult` / `__icityDiaryStatus` + `DiaryScraper.unquote`；`DiaryStore` 缓存 v2；`Diary.displayContent()`；列表头部账号/时间限宽（90dp/104dp）省略 | 守卫（SCRAPE_ALL_JS / __icityDiaryResult / unquote / IC-Load-More / div.comment / 排除回复区 / 缓存 v2 / 头部限宽 / displayContent）+ DiaryTest 新增 30 项；装机同步旧日记确认全量与时间正确 |
+| 18 小部件 4×2 + 账号/地区 | 小部件改 4×2、额头更小；账号名称移到左边；地区选填 | `widget_info.xml` 250dp×110dp；4 套布局重排（标题栏 26dp、返回 18dp、标题 12sp 左对齐、头像 28dp、正文 2 行、天气+时间同行、底栏 28dp）；`WidgetProvider` 天气空时隐藏 `widget_weather_row`；`ProfileEditActivity` / `WidgetConfigActivity` 天气可清空；`AccountCardController` 天气空时隐藏胶囊与预览天气、完整度改 x/4 | 守卫（尺寸/26dp/左对齐/2 行/隐藏天气行/原样写入 KEY_WEATHER/卡片与预览隐藏）+ 装机看 4×2 桌面与清空地区效果 |
+| 19 收尾 | 纯媒体日记占位、测试与文档、发版 | `Diary.isUsable/displayContent`、v1.4 公告、README/页面设计/测试说明/项目手册/本计划、测试扩到 237 项 | `bash test.sh` 237 全绿 + APK 1.4 校验 + GitHub Release v1.4 |
+
+---
+
+## 3. v1.5+ 候选清单（未排期，需用户拍板）
 
 | 编号 | 候选 | 动机 | 验收标准 | 状态 |
 |---|---|---|---|---|

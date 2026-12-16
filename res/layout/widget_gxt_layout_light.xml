@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 谷歌·推特风（浅色）：Material You + Twitter，保留原生风的全部结构与 id -->
+<!-- 谷歌·推特风（浅色）· 4×2：Material You + Twitter，额头 26dp，账号名称左对齐 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -7,20 +7,20 @@
     android:orientation="vertical"
     android:background="@drawable/widget_gxt_card_bg_light">
 
-    <!-- 标题栏：返回箭头 + 居中标题 -->
+    <!-- 标题栏（额头 26dp）：返回箭头 + 左对齐标题 -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="26dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:background="@drawable/widget_gxt_header_bg_light"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp">
+        android:paddingLeft="10dp"
+        android:paddingRight="10dp">
 
         <ImageView
             android:id="@+id/widget_back"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:src="@drawable/ic_gxt_back_light"
             android:scaleType="centerInside"
             android:clickable="true" />
@@ -30,18 +30,19 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:gravity="center"
+            android:layout_marginLeft="4dp"
+            android:gravity="start|center_vertical"
             android:singleLine="true"
             android:ellipsize="end"
             android:text="希望永远自由 · 日记"
-            android:textSize="15sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="#FF1A73E8"
             android:clickable="true" />
 
         <ImageView
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:src="@drawable/ic_gxt_back_light"
             android:alpha="0" />
     </LinearLayout>
@@ -58,13 +59,13 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:paddingLeft="20dp"
-        android:paddingRight="20dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="14dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="3dp"
         android:clickable="true">
 
-        <!-- 头像（蓝色描边）+ 昵称 + @账号 -->
+        <!-- 头像（蓝色描边）+ 账号名称（左对齐）+ @账号 -->
         <LinearLayout
             android:id="@+id/widget_profile"
             android:layout_width="match_parent"
@@ -74,16 +75,16 @@
             android:clickable="true">
 
             <FrameLayout
-                android:layout_width="52dp"
-                android:layout_height="52dp">
+                android:layout_width="28dp"
+                android:layout_height="28dp">
                 <ImageView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:src="@drawable/widget_gxt_avatar_ring" />
                 <ImageView
                     android:id="@+id/widget_avatar"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:layout_gravity="center"
                     android:src="@drawable/widget_avatar"
                     android:scaleType="centerCrop"
@@ -95,7 +96,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:paddingLeft="14dp">
+                android:gravity="start"
+                android:paddingLeft="8dp">
 
                 <TextView
                     android:id="@+id/widget_nickname"
@@ -104,7 +106,7 @@
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:text="希望永远自由"
-                    android:textSize="18sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:textColor="#FF202124" />
 
@@ -115,8 +117,8 @@
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:text="@YuleBest"
-                    android:textSize="13sp"
-                    android:layout_marginTop="3dp"
+                    android:textSize="10sp"
+                    android:layout_marginTop="1dp"
                     android:textColor="#FF5F6368" />
             </LinearLayout>
         </LinearLayout>
@@ -126,13 +128,13 @@
             android:id="@+id/widget_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:maxLines="5"
+            android:layout_marginTop="4dp"
+            android:maxLines="2"
             android:ellipsize="end"
             android:text="我再也不要再当舔狗了"
-            android:textSize="20sp"
+            android:textSize="13sp"
             android:textStyle="bold"
-            android:lineSpacingExtra="3dp"
+            android:lineSpacingExtra="1dp"
             android:textColor="#FF202124"
             android:clickable="true" />
 
@@ -141,60 +143,66 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- 天气 -->
+        <!-- 天气 + 时间同一行 -->
         <LinearLayout
-            android:id="@+id/widget_weather_row"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:clickable="true">
+            android:gravity="center_vertical">
 
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_gxt_weather_light"
-                android:scaleType="centerInside" />
-
-            <TextView
-                android:id="@+id/widget_weather"
+            <LinearLayout
+                android:id="@+id/widget_weather_row"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:singleLine="true"
-                android:ellipsize="end"
-                android:text="肇庆市 25°C"
-                android:textSize="12sp"
-                android:layout_marginLeft="9dp"
-                android:textColor="#FF5F6368" />
-        </LinearLayout>
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:clickable="true">
 
-        <!-- 时间 -->
-        <LinearLayout
-            android:id="@+id/widget_time_row"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingTop="5dp"
-            android:clickable="true">
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:src="@drawable/ic_gxt_weather_light"
+                    android:scaleType="centerInside" />
 
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_gxt_clock_light"
-                android:scaleType="centerInside" />
+                <TextView
+                    android:id="@+id/widget_weather"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="肇庆市 25°C"
+                    android:textSize="10sp"
+                    android:layout_marginLeft="4dp"
+                    android:textColor="#FF5F6368" />
+            </LinearLayout>
 
-            <TextClock
-                android:id="@+id/widget_time"
+            <LinearLayout
+                android:id="@+id/widget_time_row"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:format24Hour="yyyy-MM-dd HH:mm"
-                android:format12Hour="yyyy-MM-dd HH:mm"
-                android:textSize="12sp"
-                android:layout_marginLeft="9dp"
-                android:textColor="#FF5F6368" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginLeft="8dp"
+                android:clickable="true">
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:src="@drawable/ic_gxt_clock_light"
+                    android:scaleType="centerInside" />
+
+                <TextClock
+                    android:id="@+id/widget_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:format24Hour="yyyy-MM-dd HH:mm"
+                    android:format12Hour="yyyy-MM-dd HH:mm"
+                    android:textSize="10sp"
+                    android:layout_marginLeft="4dp"
+                    android:textColor="#FF5F6368" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
@@ -206,7 +214,7 @@
     <!-- 功能栏 -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="28dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
@@ -219,8 +227,8 @@
             android:gravity="center"
             android:clickable="true">
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
                 android:src="@drawable/ic_gxt_like_light"
                 android:scaleType="centerInside" />
             <TextView
@@ -228,8 +236,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="喜欢"
-                android:textSize="12sp"
-                android:layout_marginLeft="6dp"
+                android:textSize="10sp"
+                android:layout_marginLeft="4dp"
                 android:textColor="#FF5F6368" />
         </LinearLayout>
 
@@ -242,8 +250,8 @@
             android:gravity="center"
             android:clickable="true">
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
                 android:src="@drawable/ic_gxt_save_light"
                 android:scaleType="centerInside" />
             <TextView
@@ -251,8 +259,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="存为图片"
-                android:textSize="12sp"
-                android:layout_marginLeft="6dp"
+                android:textSize="10sp"
+                android:layout_marginLeft="4dp"
                 android:textColor="#FF5F6368" />
         </LinearLayout>
 
@@ -264,8 +272,8 @@
             android:gravity="center"
             android:clickable="true">
             <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_gxt_more_light"
                 android:scaleType="centerInside" />
         </LinearLayout>

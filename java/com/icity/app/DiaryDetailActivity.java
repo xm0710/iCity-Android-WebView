@@ -60,7 +60,7 @@ public class DiaryDetailActivity extends Activity {
         } else {
             timeView.setVisibility(View.GONE);
         }
-        contentView.setText(diary.content);
+        contentView.setText(diary.displayContent());
 
         if (diary.hasMedia()) {
             mediaView.setText(diary.mediaLabel());

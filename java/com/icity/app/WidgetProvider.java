@@ -19,6 +19,7 @@ import android.os.Bundle;
 import android.text.Html;
 import android.text.Spanned;
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.RemoteViews;
 
 public class WidgetProvider extends AppWidgetProvider {
@@ -131,7 +132,10 @@ public class WidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_nickname, nickname);
         views.setTextViewText(R.id.widget_title, nickname + " · 日记");
         views.setTextViewText(R.id.widget_account, account);
-        views.setTextViewText(R.id.widget_weather, weather);
+        // 地区/天气为选填：留空就整行隐藏，不再硬塞默认城市
+        boolean hasWeather = weather != null && !weather.trim().isEmpty();
+        views.setViewVisibility(R.id.widget_weather_row, hasWeather ? View.VISIBLE : View.GONE);
+        views.setTextViewText(R.id.widget_weather, hasWeather ? weather.trim() : "");
         Spanned contentSpan = buildContentSpan(content, night, gxt);
         views.setTextViewText(R.id.widget_content, contentSpan);
 

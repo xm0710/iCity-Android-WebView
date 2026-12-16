@@ -53,7 +53,8 @@ public class WidgetConfigActivity extends Activity {
                 if (!n.isEmpty()) e.putString(WidgetProvider.KEY_NICKNAME, n);
                 if (!a.isEmpty()) e.putString(WidgetProvider.KEY_ACCOUNT, a);
                 if (!c.isEmpty()) e.putString(WidgetProvider.KEY_CONTENT, c);
-                if (!w.isEmpty()) e.putString(WidgetProvider.KEY_WEATHER, w);
+                // 天气允许留空（清空后小部件隐藏天气行）
+                e.putString(WidgetProvider.KEY_WEATHER, w);
                 e.apply();
 
                 // 刷新小部件

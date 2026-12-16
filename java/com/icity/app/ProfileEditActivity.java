@@ -149,8 +149,9 @@ public class ProfileEditActivity extends Activity {
         }
         SharedPreferences.Editor e = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE).edit();
         e.putString(WidgetProvider.KEY_NICKNAME, nick);
-        if (!acc.isEmpty()) e.putString(WidgetProvider.KEY_ACCOUNT, acc);
-        if (!weather.isEmpty()) e.putString(WidgetProvider.KEY_WEATHER, weather);
+        // 账号 / 地点天气均为选填：原样写入（留空即清空，小部件与卡片隐藏天气行）
+        e.putString(WidgetProvider.KEY_ACCOUNT, acc);
+        e.putString(WidgetProvider.KEY_WEATHER, weather);
         e.putString(WidgetProvider.KEY_BIO, bio);
         e.apply();
         refreshWidgets();

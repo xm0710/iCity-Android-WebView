@@ -372,21 +372,23 @@ public class AccountCardController {
         headerLp.topMargin = dp(12);
         box.addView(header, headerLp);
 
-        // 微信式信息条：天气胶囊
-        LinearLayout pillsRow = new LinearLayout(activity);
-        pillsRow.setOrientation(LinearLayout.HORIZONTAL);
-        pillsRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView weatherPill = new TextView(activity);
-        weatherPill.setText("◉ " + weather);
-        weatherPill.setTextSize(12);
-        weatherPill.setTextColor(second);
-        weatherPill.setPadding(dp(12), dp(6), dp(12), dp(6));
-        weatherPill.setBackground(Glass.pill(activity));
-        pillsRow.addView(weatherPill);
-        LinearLayout.LayoutParams pillsLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pillsLp.topMargin = dp(14);
-        box.addView(pillsRow, pillsLp);
+        // 微信式信息条：天气胶囊（地区选填，留空则整行不显示）
+        if (!weather.isEmpty()) {
+            LinearLayout pillsRow = new LinearLayout(activity);
+            pillsRow.setOrientation(LinearLayout.HORIZONTAL);
+            pillsRow.setGravity(Gravity.CENTER_VERTICAL);
+            TextView weatherPill = new TextView(activity);
+            weatherPill.setText("◉ " + weather);
+            weatherPill.setTextSize(12);
+            weatherPill.setTextColor(second);
+            weatherPill.setPadding(dp(12), dp(6), dp(12), dp(6));
+            weatherPill.setBackground(Glass.pill(activity));
+            pillsRow.addView(weatherPill);
+            LinearLayout.LayoutParams pillsLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            pillsLp.topMargin = dp(14);
+            box.addView(pillsRow, pillsLp);
+        }
 
         View div = new View(activity);
         div.setBackgroundColor(dividerColor);
@@ -417,7 +419,6 @@ public class AccountCardController {
         int filled = 0;
         if (!nick.trim().isEmpty()) filled++;
         if (!acc.trim().isEmpty()) filled++;
-        if (!sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]).trim().isEmpty()) filled++;
         if (!bio.isEmpty()) filled++;
         if (avatarBm != null) filled++;
 
@@ -425,7 +426,7 @@ public class AccountCardController {
         stats.setOrientation(LinearLayout.HORIZONTAL);
         stats.addView(statTile(String.valueOf(diaryCount), "往期日记 · 篇", accent, second, gxt),
                 statLp(0, 10));
-        stats.addView(statTile(filled + "/5", "资料完整度", accent, second, gxt),
+        stats.addView(statTile(filled + "/4（天气选填）", "资料完整度", accent, second, gxt),
                 statLp(0, 10));
         stats.addView(statTile("v" + Updater.currentVersionName(activity), "当前版本", accent, second, gxt),
                 statLp(0, 0));
@@ -476,7 +477,7 @@ public class AccountCardController {
         bg.setStroke(Math.max(1, dp(1)), gxt ? 0xFF2F3B48 : 0xFFE1EAF5);
         card.setBackground(bg);
 
-        // 顶行：圆形小头像 + 昵称/账号 + 天气
+        // 顶行：圆形小头像 + 昵称/账号（左对齐）+ 天气（选填，留空不显示）
         LinearLayout topRow = new LinearLayout(activity);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -519,12 +520,14 @@ public class AccountCardController {
         nameCol.addView(a);
         topRow.addView(nameCol, ncLp);
 
-        TextView w = new TextView(activity);
-        w.setText(weather);
-        w.setTextSize(11);
-        w.setTextColor(wSecond);
-        w.setSingleLine(true);
-        topRow.addView(w);
+        if (!weather.trim().isEmpty()) {
+            TextView w = new TextView(activity);
+            w.setText(weather.trim());
+            w.setTextSize(11);
+            w.setTextColor(wSecond);
+            w.setSingleLine(true);
+            topRow.addView(w);
+        }
         card.addView(topRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 

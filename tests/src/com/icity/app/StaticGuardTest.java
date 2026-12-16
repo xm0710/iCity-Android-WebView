@@ -107,8 +107,11 @@ final class StaticGuardTest {
         Assert.ok("Manifest 注册 ProfileEditActivity", read("AndroidManifest.xml").contains(".ProfileEditActivity"));
 
         Assert.ok("展开头部含个性签名（A：微信式资料头部）", card.contains("KEY_BIO") && card.contains("个性签名"));
-        Assert.ok("展开内容含天气胶囊", card.contains("weatherPill") && card.contains("Glass.pill(activity)"));
-        Assert.ok("展开内容含小部件预览卡（C）", card.contains("buildWidgetPreview") && card.contains("桌面小部件预览"));
+        Assert.ok("展开内容含天气胶囊（留空时隐藏）",
+                card.contains("weatherPill") && card.contains("Glass.pill(activity)")
+                        && card.contains("if (!weather.isEmpty())"));
+        Assert.ok("小部件预览天气留空时不显示", card.contains("if (!weather.trim().isEmpty())"));
+        Assert.ok("展开头部含小部件预览卡（C）", card.contains("buildWidgetPreview") && card.contains("桌面小部件预览"));
         Assert.ok("展开内容含数字概览（E：往期日记/资料完整度/版本）",
                 card.contains("statTile") && card.contains("DiaryStore.count")
                         && card.contains("往期日记") && card.contains("资料完整度"));
@@ -141,18 +144,24 @@ final class StaticGuardTest {
                         && new File(ROOT, "res/drawable/ic_diary_light.xml").isFile());
 
         String diary = read(PKG + "DiaryActivity.java");
-        Assert.ok("日记页用隐藏 WebView 同步往期日记（/posts 分页）",
-                diary.contains("new WebView(") && diary.contains("/posts") && diary.contains("?page="));
-        Assert.ok("日记页注入抓取脚本并解析",
-                diary.contains("DiaryScraper.SCRAPE_JS") && diary.contains("DiaryScraper.decodeAndParse"));
+        Assert.ok("日记页用隐藏 WebView 同步往期日记（/posts + 站内全量翻页）",
+                diary.contains("new WebView(") && diary.contains("/posts") && diary.contains("SCRAPE_ALL_JS"));
+        Assert.ok("日记页轮询页面内全量抓取结果（__icityDiaryResult + unquote）",
+                diary.contains("__icityDiaryResult") && diary.contains("DiaryScraper.unquote")
+                        && diary.contains("handleScrapeResult"));
         Assert.ok("同步结果合并并写入本地缓存",
                 diary.contains("Diary.merge(") && diary.contains("DiaryStore.save(") && diary.contains("DiaryStore.load("));
         Assert.ok("列表项不显示头像（无 ImageView / ic_launcher）",
                 !diary.contains("ImageView") && !diary.contains("ic_launcher") && !diaryXml.contains("<ImageView"));
         Assert.ok("列表项显示账号名称与正文",
                 diary.contains("d.account") && diary.contains("d.content") && diary.contains("d.handle"));
+        Assert.ok("列表头部时间/账号限宽防横向裁切",
+                diary.contains("setMaxWidth(Glass.dp(this, 104))") && diary.contains("setMaxWidth(Glass.dp(this, 90))")
+                        && diary.contains("setEllipsize(TextUtils.TruncateAt.END)"));
         Assert.ok("列表正文超过 3 行截断并淡化（FadeTextView）",
                 diary.contains("setMaxLines(3)") && diary.contains("new FadeTextView("));
+        Assert.ok("列表正文用 displayContent（纯媒体日记显示占位）",
+                diary.contains("d.displayContent()"));
         Assert.ok("条目点击进入次级页看全文",
                 diary.contains("DiaryDetailActivity.class") && diary.contains("EXTRA_KEY"));
 
@@ -162,6 +171,13 @@ final class StaticGuardTest {
         String scraper = read(PKG + "DiaryScraper.java");
         Assert.ok("抓取脚本含 posts-list 结构与登录态判断",
                 scraper.contains("ul.posts-list") && scraper.contains("needLogin"));
+        Assert.ok("全量抓取按站点「载入更多」协议翻页（IC-Load-More）",
+                scraper.contains("IC-Load-More") && scraper.contains("load-more-trigger")
+                        && scraper.contains("icNextLink") && scraper.contains("SCRAPE_ALL_JS"));
+        Assert.ok("正文只取 div.comment（不与 a.comment 回复元信息混用）",
+                scraper.contains("querySelector('div.comment')") && scraper.contains("a.comment"));
+        Assert.ok("时间排除评论/回复区内的 time 元素",
+                scraper.contains(".comment,.comments,.replies,.reply,a.comment"));
 
         String fade = read(PKG + "FadeTextView.java");
         Assert.ok("FadeTextView 用线性渐变着色器做结尾淡化",
@@ -173,7 +189,7 @@ final class StaticGuardTest {
         String detailXml = read("res/layout/activity_diary_detail.xml");
         String detail = read(PKG + "DiaryDetailActivity.java");
         Assert.ok("次级页展示全文",
-                detailXml.contains("detail_content") && detail.contains("contentView.setText(diary.content)"));
+                detailXml.contains("detail_content") && detail.contains("contentView.setText(diary.displayContent())"));
         Assert.ok("次级页显示账号名称与媒体标签",
                 detail.contains("detail_account") && detail.contains("mediaLabel()"));
         Assert.ok("次级页「查看原帖」跳回首页 WebView",
@@ -182,6 +198,8 @@ final class StaticGuardTest {
         Assert.ok("日记页跟随主题", before(diary, "ThemeManager.apply(this)", "setContentView("));
         String store = read(PKG + "DiaryStore.java");
         Assert.ok("往期日记持久化到 diaries.json", store.contains("diaries.json"));
+        Assert.ok("缓存结构带版本号（v2 丢弃旧版错抓缓存）",
+                store.contains("SCHEMA = 2") && store.contains("optInt(\"version\"") && store.contains("optJSONArray(\"items\")"));
         String infoXml = read("res/layout/activity_app_info.xml");
         Assert.ok("应用介绍页补充日记页签与账号卡片说明",
                 infoXml.contains("日记页签") && infoXml.contains("小部件预览"));
@@ -250,6 +268,16 @@ final class StaticGuardTest {
             Assert.ok(path + " 不含 include/merge", !xml.contains("<include") && !xml.contains("<merge"));
         }
         Assert.ok("widget_info.xml 不含 targetCell（Android 12+ 兼容坑）", !read("res/xml/widget_info.xml").contains("targetCell"));
+        String wInfo = read("res/xml/widget_info.xml");
+        Assert.ok("小部件改为 4×2 尺寸（250dp × 110dp）",
+                wInfo.contains("android:minWidth=\"250dp\"") && wInfo.contains("android:minHeight=\"110dp\""));
+        for (String path : layouts) {
+            String x = read(path);
+            Assert.ok(path + " 额头收窄到 26dp", x.contains("android:layout_height=\"26dp\""));
+            Assert.ok(path + " 账号名称左对齐（标题栏与资料列）",
+                    x.contains("android:gravity=\"start|center_vertical\"") && x.contains("android:gravity=\"start\""));
+            Assert.ok(path + " 正文收窄为 2 行", x.contains("android:maxLines=\"2\""));
+        }
 
         // 原生风浅色布局：浅色卡片底 + 白色标题栏，与浅色文字对比（此前误用深色底导致字看不见）
         String nativeLight = read("res/layout/widget_layout_light.xml");
@@ -265,6 +293,10 @@ final class StaticGuardTest {
         Assert.ok("头像预裁成圆形位图（修推特风边角外露）",
                 wp.contains("circleCrop(") && wp.contains("setImageViewBitmap(R.id.widget_avatar, circleCrop("));
         Assert.ok("小部件文字颜色全部运行时强制指定（≥8 处 setTextColor）", count(wp, "\"setTextColor\"") >= 8);
+        Assert.ok("地区天气选填：小部件留空时隐藏天气行",
+                wp.contains("setViewVisibility(R.id.widget_weather_row") && wp.contains("View.GONE"));
+        Assert.ok("个人信息编辑页天气可清空（原样写入 KEY_WEATHER）",
+                read(PKG + "ProfileEditActivity.java").contains("putString(WidgetProvider.KEY_WEATHER, weather)"));
     }
 
     // ---------- 发版流程 / 公告 ----------

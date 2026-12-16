@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
@@ -36,15 +37,18 @@ import java.util.List;
  * 以及「图片」/「视频」媒体标签。正文超过 3 行时结尾淡化并用「…」省略，点条目进入
  * DiaryDetailActivity 展示全文。
  *
- * 数据来源：隐藏的 1px WebView 带着 WebView 登录 Cookie 打开
- * https://icity.ly/u/<账号>/posts（?page=N 翻页），每页加载完注入 DiaryScraper.SCRAPE_JS 抓取，
- * 合并后写入本地缓存（DiaryStore），先展示缓存再后台同步。
+ * 数据来源（v1.4）：隐藏的 1px WebView 带着 WebView 登录 Cookie 打开
+ * https://icity.ly/u/<账号>/posts，页面渲染完后注入 DiaryScraper.SCRAPE_ALL_JS：
+ * 脚本在页面内按站点自己的「载入更多」翻页游标（IC-Load-More 请求头）用 fetch 逐页取回
+ * 全部往期日记（不再只抓第 1 页；也不再用 ?page=N 硬翻导致只能看到最新几条），
+ * 合并去重后写入本地缓存（DiaryStore），先展示缓存再后台同步。
  */
 public class DiaryActivity extends Activity {
 
     private static final String TAG = "iCityDiary";
-    private static final int MAX_PAGES = 20;
-    private static final long RENDER_WAIT_MS = 800L;
+    private static final long RENDER_WAIT_MS = 900L;      // 等站点脚本渲染完
+    private static final long POLL_MS = 350L;            // 轮询页面内抓取结果
+    private static final long SYNC_TIMEOUT_MS = 180000L; // 全量同步最长 3 分钟
 
     private FrameLayout root;
     private LinearLayout listBox;
@@ -56,8 +60,8 @@ public class DiaryActivity extends Activity {
 
     private WebView fetchWeb;
     private boolean syncing = false;
-    private int page = 1;
-    private boolean pageHandled = false;   // 每页只处理一次 onPageFinished（防重定向重复触发）
+    private boolean pageHandled = false;   // onPageFinished 只处理一次（防重定向重复触发）
+    private long syncStartedAt = 0L;
     private String baseUrl = "";
     private String emptyMsg = "正在同步往期日记…";
     private boolean emptyNeedLogin = false;
@@ -102,7 +106,7 @@ public class DiaryActivity extends Activity {
         finish();
     }
 
-    // ===== 隐藏 WebView：带登录 Cookie 抓取往期日记页 =====
+    // ===== 隐藏 WebView：带登录 Cookie 打开时间线，再在页面内全量翻页抓取 =====
 
     private void setupFetchWeb() {
         fetchWeb = new WebView(getApplicationContext());
@@ -127,8 +131,8 @@ public class DiaryActivity extends Activity {
                 if (!syncing || pageHandled) return;
                 if (url == null || !url.contains("icity.ly")) return;
                 pageHandled = true;
-                // 等站点脚本渲染完再抓取
-                ui.postDelayed(DiaryActivity.this::scrapeCurrentPage, RENDER_WAIT_MS);
+                // 等站点脚本渲染完再注入全量抓取脚本
+                ui.postDelayed(DiaryActivity.this::startScrape, RENDER_WAIT_MS);
             }
 
             @Override
@@ -161,33 +165,54 @@ public class DiaryActivity extends Activity {
         String user = account.startsWith("@") ? account.substring(1) : account;
         if (user.isEmpty()) user = WidgetProvider.DEFAULTS[1].substring(1);
 
-        // 个人日记时间线：/u/<账号>/posts，翻页用 ?page=N
+        // 个人日记时间线：/u/<账号>/posts（第 1 页，之后的翻页由页面内抓取脚本按站点游标完成）
         baseUrl = "https://icity.ly/u/" + Uri.encode(user) + "/posts";
-        page = 1;
+        pageHandled = false;
         syncing = true;
+        syncStartedAt = SystemClock.uptimeMillis();
         syncButton.setEnabled(false);
         syncButton.setAlpha(0.5f);
         emptyNeedLogin = false;
         emptyMsg = "正在同步往期日记…";
         statusView.setText("正在同步 @" + user + " 的往期日记…");
         if (all.isEmpty()) renderList();
-        loadPage(1);
+        fetchWeb.loadUrl(baseUrl);
     }
 
-    private void loadPage(int n) {
-        if (!syncing) return;
-        pageHandled = false;
-        fetchWeb.loadUrl(n <= 1 ? baseUrl : baseUrl + "?page=" + n);
+    /** 注入全量抓取脚本（异步执行：逐页 fetch，进度/结果写到 window 变量，由 pollSync 轮询读取）。 */
+    private void startScrape() {
+        if (!syncing || fetchWeb == null) return;
+        fetchWeb.evaluateJavascript(DiaryScraper.SCRAPE_ALL_JS, value -> {
+            // 脚本立即返回 undefined；真实结果通过 window.__icityDiaryResult 轮询读取
+        });
+        ui.postDelayed(this::pollSync, POLL_MS);
     }
 
-    private void scrapeCurrentPage() {
-        if (!syncing) return;
-        fetchWeb.evaluateJavascript(DiaryScraper.SCRAPE_JS, value -> onScraped(value));
+    private void pollSync() {
+        if (!syncing || fetchWeb == null) return;
+        if (SystemClock.uptimeMillis() - syncStartedAt > SYNC_TIMEOUT_MS) {
+            finishSync(all.isEmpty() ? "同步超时，请检查网络后点「同步」重试" : "同步超时，显示上次记录");
+            return;
+        }
+        fetchWeb.evaluateJavascript("(window.__icityDiaryResult||'')", value -> {
+            if (!syncing) return;
+            String json = DiaryScraper.unquote(value);
+            if (json != null && !json.isEmpty()) {
+                handleScrapeResult(json);
+                return;
+            }
+            fetchWeb.evaluateJavascript("(window.__icityDiaryStatus||'')", sv -> {
+                if (!syncing) return;
+                String st = DiaryScraper.unquote(sv);
+                if (st != null && !st.isEmpty()) statusView.setText(st);
+                ui.postDelayed(DiaryActivity.this::pollSync, POLL_MS);
+            });
+        });
     }
 
-    private void onScraped(String jsValue) {
+    private void handleScrapeResult(String rawJson) {
         if (!syncing) return;
-        DiaryScraper.Result r = DiaryScraper.decodeAndParse(jsValue);
+        DiaryScraper.Result r = DiaryScraper.parse(rawJson);
         if (r.error != null && !r.error.isEmpty()) {
             Log.w(TAG, "scrape failed: " + r.error);
             finishSync(all.isEmpty() ? "读取日记失败，请稍后点「同步」重试" : "同步失败，显示上次记录");
@@ -200,28 +225,18 @@ public class DiaryActivity extends Activity {
                     : "尚未登录 icity.ly，显示上次记录");
             return;
         }
-        int before = all.size();
-        List<Diary> merged = Diary.merge(all, r.items);
-        all.clear();
-        all.addAll(merged);
-        int added = all.size() - before;
-
-        if (r.items.isEmpty() || added == 0 || page >= MAX_PAGES) {
-            DiaryStore.save(this, all);
-            String msg;
-            if (all.isEmpty()) {
-                msg = "还没有读到日记：请确认已登录 icity.ly，且该账号发过日记";
-            } else {
-                msg = "共记录 " + all.size() + " 篇往期日记";
-            }
-            finishSync(msg);
+        if (r.items.isEmpty()) {
+            finishSync(all.isEmpty()
+                    ? "还没有读到往期日记：请确认已登录 icity.ly，且该账号发过日记"
+                    : "未读到新的往期日记，显示上次记录");
             return;
         }
-        // 继续翻下一页
-        page++;
-        statusView.setText("正在同步第 " + page + " 页…（已记录 " + all.size() + " 篇）");
+        List<Diary> merged = Diary.merge(r.items, all);
+        all.clear();
+        all.addAll(merged);
+        DiaryStore.save(this, all);
         renderList();
-        loadPage(page);
+        finishSync("共记录 " + all.size() + " 篇往期日记");
     }
 
     private void finishSync(String msg) {
@@ -306,7 +321,7 @@ public class DiaryActivity extends Activity {
         int hint = Glass.textHint(this);
         int accent = Glass.accent(this);
 
-        // 头部：账号名称（+ @标识 + 时间）
+        // 头部：账号名称（左，剩余宽度）+ @标识 + 时间（右侧固定，不再被挤掉或横向裁切）
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -314,13 +329,17 @@ public class DiaryActivity extends Activity {
         String account = (d.account != null && !d.account.isEmpty()) ? d.account
                 : getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
                 .getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
+        account = account.replace("\n", " ").trim();
+
         TextView name = new TextView(this);
         name.setText(account);
         name.setTextSize(15);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setTextColor(primary);
         name.setSingleLine(true);
-        header.addView(name);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        header.addView(name, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         if (d.handle != null && !d.handle.isEmpty() && !d.handle.equalsIgnoreCase("@" + account)) {
             TextView handle = new TextView(this);
@@ -328,6 +347,8 @@ public class DiaryActivity extends Activity {
             handle.setTextSize(12);
             handle.setTextColor(accent);
             handle.setSingleLine(true);
+            handle.setEllipsize(TextUtils.TruncateAt.END);
+            handle.setMaxWidth(Glass.dp(this, 90));
             LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             hlp.leftMargin = Glass.dp(this, 6);
@@ -339,9 +360,10 @@ public class DiaryActivity extends Activity {
             time.setTextSize(11);
             time.setTextColor(hint);
             time.setSingleLine(true);
-            time.setGravity(Gravity.END);
+            time.setEllipsize(TextUtils.TruncateAt.END);
+            time.setMaxWidth(Glass.dp(this, 104));
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             tlp.leftMargin = Glass.dp(this, 8);
             header.addView(time, tlp);
         }
@@ -349,17 +371,20 @@ public class DiaryActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // 正文：超出显示范围时结尾淡化并省略（FadeTextView），点击进次级页看全文
-        FadeTextView body = new FadeTextView(this);
-        body.setText(d.content);
-        body.setTextSize(15);
-        body.setTextColor(primary);
-        body.setLineSpacing(Glass.dp(this, 3), 1f);
-        body.setMaxLines(3);
-        body.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.topMargin = Glass.dp(this, 8);
-        card.addView(body, blp);
+        String bodyText = d.displayContent();
+        if (!bodyText.isEmpty()) {
+            FadeTextView body = new FadeTextView(this);
+            body.setText(bodyText);
+            body.setTextSize(15);
+            body.setTextColor(primary);
+            body.setLineSpacing(Glass.dp(this, 3), 1f);
+            body.setMaxLines(3);
+            body.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            blp.topMargin = Glass.dp(this, 8);
+            card.addView(body, blp);
+        }
 
         // 底部：媒体标签直接显示「图片」或「视频」 + 查看全文提示
         LinearLayout footer = new LinearLayout(this);
