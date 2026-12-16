@@ -130,7 +130,7 @@ public class WidgetProvider extends AppWidgetProvider {
 
         // 文本
         views.setTextViewText(R.id.widget_nickname, nickname);
-        views.setTextViewText(R.id.widget_title, nickname + " · 日记");
+        views.setTextViewText(R.id.widget_title, "日记");
         views.setTextViewText(R.id.widget_account, account);
         // 地区/天气为选填：留空就整行隐藏，不再硬塞默认城市
         boolean hasWeather = weather != null && !weather.trim().isEmpty();

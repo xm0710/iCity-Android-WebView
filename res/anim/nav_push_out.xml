@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 推进：旧页轻微向左 -8dp，透明度降到 0.6（280ms ease-out） -->
+<!-- 推进：旧页同步向左整页移出（与新页横向并排，透明始终保持 1；280ms FastOutSlowIn） -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:duration="280"
     android:interpolator="@android:interpolator/fast_out_slow_in">
     <translate
-        android:fromXDelta="0dp"
-        android:toXDelta="-8dp" />
-    <alpha
-        android:fromAlpha="1.0"
-        android:toAlpha="0.6" />
+        android:fromXDelta="0"
+        android:toXDelta="-100%p" />
 </set>

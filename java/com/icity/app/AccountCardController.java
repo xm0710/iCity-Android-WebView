@@ -552,9 +552,9 @@ public class AccountCardController {
         card.addView(topRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // 标题行：昵称 · 日记
+        // 标题行：日记（顶部不再重复显示昵称）
         TextView title = new TextView(activity);
-        title.setText(nick + " · 日记");
+        title.setText("日记");
         title.setTextSize(12);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(wAccent);

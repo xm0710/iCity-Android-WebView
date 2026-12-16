@@ -278,6 +278,17 @@ final class StaticGuardTest {
             Assert.ok(path + " 账号名称左对齐（标题栏与资料列）",
                     x.contains("android:gravity=\"start|center_vertical\"") && x.contains("android:gravity=\"start\""));
             Assert.ok(path + " 正文收窄为 2 行", x.contains("android:maxLines=\"2\""));
+            Assert.ok(path + " 顶部只保留返回箭头与「日记」（不再重复昵称）",
+                    x.contains("android:id=\"@+id/widget_back\"")
+                            && x.contains("android:id=\"@+id/widget_title\"")
+                            && x.contains("android:text=\"日记\"")
+                            && !x.contains("· 日记"));
+            Assert.ok(path + " 卡片内保留头像/昵称/账号/正文/时间",
+                    x.contains("android:id=\"@+id/widget_avatar\"")
+                            && x.contains("android:id=\"@+id/widget_nickname\"")
+                            && x.contains("android:id=\"@+id/widget_account\"")
+                            && x.contains("android:id=\"@+id/widget_content\"")
+                            && x.contains("android:id=\"@+id/widget_time\""));
         }
 
         // 原生风浅色布局：浅色卡片底 + 白色标题栏，与浅色文字对比（此前误用深色底导致字看不见）
@@ -298,28 +309,39 @@ final class StaticGuardTest {
                 wp.contains("setViewVisibility(R.id.widget_weather_row") && wp.contains("View.GONE"));
         Assert.ok("个人信息编辑页天气可清空（原样写入 KEY_WEATHER）",
                 read(PKG + "ProfileEditActivity.java").contains("putString(WidgetProvider.KEY_WEATHER, weather)"));
+        Assert.ok("小部件顶部标题固定为「日记」（不再拼接昵称）",
+                wp.contains("setTextViewText(R.id.widget_title, \"日记\")") && !wp.contains("· 日记"));
+        Assert.ok("小部件预览卡与存为图片同步只显示「日记」",
+                read(PKG + "AccountCardController.java").contains("title.setText(\"日记\")")
+                        && !read(PKG + "AccountCardController.java").contains("· 日记")
+                        && read(PKG + "SaveImageActivity.java").contains("c.drawText(\"日记\"")
+                        && !read(PKG + "SaveImageActivity.java").contains("· 日记"));
     }
 
     // ---------- 导航转场统一（v1.5） ----------
     private static void navGuards() {
-        // 1) 四套推进/返回动画 + 减弱动态淡入淡出
+        // 1) 四套推进/返回动画 + 减弱动态淡入淡出（v1.6 整页并排滑动）
         String pushIn = read("res/anim/nav_push_in.xml");
         String pushOut = read("res/anim/nav_push_out.xml");
         String popIn = read("res/anim/nav_pop_in.xml");
         String popOut = read("res/anim/nav_pop_out.xml");
-        Assert.ok("推进动画：新页 +24dp→0 淡入、280ms、fast_out_slow_in",
-                pushIn.contains("android:duration=\"280\"") && pushIn.contains("fromXDelta=\"24dp\"")
-                        && pushIn.contains("fromAlpha=\"0.0\"") && pushIn.contains("toAlpha=\"1.0\"")
-                        && pushIn.contains("fast_out_slow_in"));
-        Assert.ok("推进动画：旧页 0→-8dp、alpha 1→0.6",
-                pushOut.contains("toXDelta=\"-8dp\"") && pushOut.contains("toAlpha=\"0.6\"")
-                        && pushOut.contains("android:duration=\"280\""));
-        Assert.ok("返回动画：上一页 -8dp/0.6→1",
-                popIn.contains("fromXDelta=\"-8dp\"") && popIn.contains("toXDelta=\"0dp\"")
-                        && popIn.contains("fromAlpha=\"0.6\"") && popIn.contains("toAlpha=\"1.0\""));
-        Assert.ok("返回动画：当前页 0→+24dp 淡出",
-                popOut.contains("toXDelta=\"24dp\"") && popOut.contains("toAlpha=\"0.0\"")
-                        && popOut.contains("android:duration=\"280\""));
+        Assert.ok("推进动画：新页整页宽度从右滑入、280ms、fast_out_slow_in",
+                pushIn.contains("android:duration=\"280\"") && pushIn.contains("fromXDelta=\"100%p\"")
+                        && pushIn.contains("toXDelta=\"0\"") && pushIn.contains("fast_out_slow_in"));
+        Assert.ok("推进动画：旧页同步向左整页移出",
+                pushOut.contains("android:duration=\"280\"") && pushOut.contains("fromXDelta=\"0\"")
+                        && pushOut.contains("toXDelta=\"-100%p\"") && pushOut.contains("fast_out_slow_in"));
+        Assert.ok("返回动画：上一页从左侧整页滑回",
+                popIn.contains("android:duration=\"280\"") && popIn.contains("fromXDelta=\"-100%p\"")
+                        && popIn.contains("toXDelta=\"0\"") && popIn.contains("fast_out_slow_in"));
+        Assert.ok("返回动画：当前页同步向右整页移出",
+                popOut.contains("android:duration=\"280\"") && popOut.contains("fromXDelta=\"0\"")
+                        && popOut.contains("toXDelta=\"100%p\"") && popOut.contains("fast_out_slow_in"));
+        String[] sheetAnims = {pushIn, pushOut, popIn, popOut};
+        for (String a : sheetAnims) {
+            Assert.ok("并排滑动不做淡入淡出/缩放（透明保持 1，无 alpha/scale）",
+                    !a.contains("<alpha") && !a.contains("Alpha") && !a.contains("scale"));
+        }
         Assert.ok("减弱动态：120ms 淡入/淡出、不做位移",
                 read("res/anim/nav_fade_in.xml").contains("android:duration=\"120\"")
                         && read("res/anim/nav_fade_out.xml").contains("android:duration=\"120\"")
@@ -361,10 +383,26 @@ final class StaticGuardTest {
                 api34.contains("new OnBackAnimationCallback()") && api34.contains("onBackProgressed")
                         && api34.contains("backEvent.getProgress()") && api34.contains("onBackCancelled()"));
         String pageBack = read(PKG + "PageBack.java");
-        Assert.ok("页面手势 1:1 跟手，取消/提交从当前位置补完（不重播）",
-                pageBack.contains("setTranslationX(distancePx * p)") && pageBack.contains("setAlpha(1f - p)")
+        Assert.ok("页面手势 1:1 跟手（整页宽度并排，两页同步反向），取消/提交从当前位置补完",
+                pageBack.contains("decor.setTranslationX(widthPx * p)")
+                        && pageBack.contains("prevDecor.setTranslationX(-widthPx * (1f - p))")
+                        && pageBack.contains("NavTransitions.previousOf(activity)")
                         && pageBack.contains("NavTransitions.DURATION_MS * delta")
+                        && !pageBack.contains("setAlpha") && !pageBack.contains("setScale")
                         && !pageBack.contains("setLayoutParams"));
+        Assert.ok("手势取消/提交都复位上一页与当前页位移（不重播）",
+                pageBack.contains("prevDecor.setTranslationX(0f)")
+                        && pageBack.contains("decor.setTranslationX(0f)")
+                        && pageBack.contains("finishAtEnd()"));
+        Assert.ok("活跃页面栈用弱引用维护，找到当前页下面的上一页",
+                nav.contains("ArrayList<WeakReference<Activity>> LIVE")
+                        && nav.contains("static void onActivityResumed(Activity activity)")
+                        && nav.contains("static void onActivityDestroyed(Activity activity)")
+                        && nav.contains("static Activity previousOf(Activity activity)"));
+        Assert.ok("NavActivity 生命周期登记/出栈（关闭页立即移出，避免误当上一页）",
+                navAct.contains("NavTransitions.onActivityResumed(this)")
+                        && navAct.contains("if (isFinishing()) NavTransitions.onActivityDestroyed(this)")
+                        && navAct.contains("NavTransitions.onActivityDestroyed(this)"));
         Assert.ok("手势提交后无动画关闭（不重播关闭动画）",
                 api34.contains("finishNoAnimation") && nav.contains("finishWithoutTransition"));
 

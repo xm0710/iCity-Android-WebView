@@ -8,21 +8,23 @@ import android.view.View;
 import android.view.animation.PathInterpolator;
 
 /**
- * 页面级返回手势驱动：把系统返回手势进度 1:1 映射为 pop 退出（+24dp / alpha→0）。
- * 取消时从当前位置回到 0（不重播），提交时从当前位置补完剩余距离再无动画关闭。
+ * 页面级返回手势驱动（整页并排滑动，v1.6）：
+ * - 当前页从 0 跟手向右移出整页宽度；上一页同步从 -整页宽度 回到 0，两页始终横向并排；
+ * - 透明度保持 1，不淡入淡出、不缩放、不叠加遮罩；
+ * - 取消时从当前位置回到 0；提交时从当前位置补完剩余宽度再无动画关闭（不重播）。
  */
 final class PageBack implements NavBack {
 
     private final Activity activity;
     private final View decor;
-    private final int distancePx;
+    private int widthPx;
+    private View prevDecor;
     private float progress;
     private ValueAnimator anim;
 
     PageBack(Activity activity) {
         this.activity = activity;
         this.decor = activity.getWindow().getDecorView();
-        this.distancePx = Math.round(24f * activity.getResources().getDisplayMetrics().density);
     }
 
     @Override
@@ -39,6 +41,11 @@ final class PageBack implements NavBack {
     public void onGestureStart() {
         cancelAnim();
         progress = 0f;
+        widthPx = decor.getWidth() > 0 ? decor.getWidth()
+                : activity.getResources().getDisplayMetrics().widthPixels;
+        Activity prev = NavTransitions.previousOf(activity);
+        prevDecor = prev != null && prev.getWindow() != null
+                ? prev.getWindow().getDecorView() : null;
         apply(0f);
     }
 
@@ -59,9 +66,12 @@ final class PageBack implements NavBack {
         animateTo(1f, true);
     }
 
+    /** 两页横向并排：当前页向右移出 width*p，上一页同步从 -width 滑到 -width*(1-p)。 */
     private void apply(float p) {
-        decor.setTranslationX(distancePx * p);
-        decor.setAlpha(1f - p);
+        decor.setTranslationX(widthPx * p);
+        if (prevDecor != null) {
+            prevDecor.setTranslationX(-widthPx * (1f - p));
+        }
     }
 
     private void animateTo(final float target, final boolean finishAfter) {
@@ -70,7 +80,7 @@ final class PageBack implements NavBack {
         float delta = Math.abs(target - from);
         if (delta < 0.001f) {
             if (finishAfter) {
-                NavTransitions.finishWithoutTransition(activity);
+                finishAtEnd();
             } else {
                 reset();
             }
@@ -88,7 +98,7 @@ final class PageBack implements NavBack {
             public void onAnimationEnd(Animator a) {
                 anim = null;
                 if (finishAfter) {
-                    NavTransitions.finishWithoutTransition(activity);
+                    finishAtEnd();
                 } else {
                     reset();
                 }
@@ -98,9 +108,22 @@ final class PageBack implements NavBack {
         va.start();
     }
 
+    private void finishAtEnd() {
+        // 上一页已经回到 0；当前页保持移出屏幕，交给无动画关闭，避免回跳一帧
+        if (prevDecor != null) {
+            prevDecor.setTranslationX(0f);
+            prevDecor = null;
+        }
+        progress = 1f;
+        NavTransitions.finishWithoutTransition(activity);
+    }
+
     private void reset() {
         decor.setTranslationX(0f);
-        decor.setAlpha(1f);
+        if (prevDecor != null) {
+            prevDecor.setTranslationX(0f);
+            prevDecor = null;
+        }
         progress = 0f;
     }
 

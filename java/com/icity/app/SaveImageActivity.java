@@ -120,7 +120,7 @@ public class SaveImageActivity extends Activity {
         p.setTextSize(36);
         p.setTypeface(Typeface.DEFAULT_BOLD);
         p.setTextAlign(Paint.Align.CENTER);
-        c.drawText(nickname + " · 日记", W / 2f, headerH / 2f + 13, p);
+        c.drawText("日记", W / 2f, headerH / 2f + 13, p);
 
         // 头像
         int ax = PAD, ay = headerH + 28;

@@ -3,7 +3,7 @@
 把 https://icity.ly 网页封装成的 Android 应用（WebView 壳）。应用显示名为 **iCity**；仓库/项目名为 `iCity-Android-WebView`。
 
 - 发布仓库：https://github.com/xm0710/iCity-Android-WebView
-- 当前版本：**1.5**（versionCode 6）
+- 当前版本：**1.6**（versionCode 7）
 
 ## 文档
 
@@ -11,9 +11,9 @@
 |---|---|
 | `页面结构与交互设计.md` | 页面清单、逐页布局与交互、主题配色规范、小部件结构 |
 | `项目手册-环境与工作流程.md` | 环境/构建/测试命令、签名、版本规则、出包流程、公告规范、铁律、Git 规范 |
-| `测试流程说明.md` | 测试架构（JVM 逻辑与结构 277 + APK 核对 3）、怎么跑、守卫为什么存在、写测试规范 |
-| `导航转场统一方案.md` | v1.5 页面转场规范：导航入口清单、参数表、中断/减弱动态、Compose 对应目标 |
-| `iCity开发计划.md` | v1.1 / v1.2 / v1.3 / v1.4 / v1.5 已完成阶段回顾 + 后续候选清单 |
+| `测试流程说明.md` | 测试架构（JVM 逻辑与结构 294 + APK 核对 3）、怎么跑、守卫为什么存在、写测试规范 |
+| `导航转场统一方案.md` | 页面转场规范（v1.6 整页并排滑动）：导航入口清单、参数表、中断/减弱动态、Compose 对应目标 |
+| `iCity开发计划.md` | v1.1 ~ v1.6 已完成阶段回顾 + 后续候选清单 |
 
 ## 文件
 
@@ -21,7 +21,7 @@
 - `build.sh` —— 一键重新构建脚本（支持 `ANDROID_SDK` / `JAVA_HOME` / `VERSION_NAME` / `VERSION_CODE` 环境变量）
 - `java/` `res/` `AndroidManifest.xml` —— 源码与资源
 - `.github/workflows/release-apk.yml` —— 打 `v*` tag 时自动发 Release 并附上 `icity.apk`
-- `v1.5-changes.md` / `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
+- `v1.6-changes.md` / `v1.5-changes.md` / `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
 - `test.sh` + `tests/` —— 零依赖测试（JVM 逻辑/结构断言 + APK 成品核对）
 - `页面结构与交互设计.md` / `项目手册-环境与工作流程.md` / `测试流程说明.md` / `iCity开发计划.md` —— 项目流程文档
 
@@ -30,7 +30,7 @@
 | 项目 | 值 |
 |------|-----|
 | 包名 | com.icity.app |
-| 版本 | 1.5 (versionCode 6) |
+| 版本 | 1.6 (versionCode 7) |
 | 应用名 | iCity |
 | 最低系统 | Android 5.0 (API 21) |
 | 目标系统 | Android 14 (API 34) |
@@ -68,6 +68,12 @@
 - 右下角悬浮「◈ 存到小部件」按钮：把当前日记抓取到桌面小部件
 - 支持 JavaScript、Cookie 登录态、DOM Storage、图片/文件上传（可选中/拍照）、视频全屏、地理定位
 - 返回键优先在网页内回退，无历史时才退出应用
+
+## v1.6 更新
+
+- **小部件顶部不再重复昵称**：桌面小部件顶部导航栏只保留返回箭头与「日记」，不再显示「昵称 · 日记」；卡片内头像、昵称、账号、正文与时间位置不变；账号卡片里的小部件预览与「存为图片」同步
+- **页面切换改为整页并排滑动**：左右切换页面时新页从右侧整页滑入、旧页同步向左整页移出，两页在动画期间同时可见、横向并排；位移为完整页面宽度、透明度保持 1，不做淡入淡出、缩放或叠加遮罩
+- **返回反向且手势可打断**：返回时当前页向右移出、上一页从左侧滑回；预测性返回手势按整页宽度跟手（当前页与上一页同步并排移动），取消从当前位置滑回原位、提交从当前位置补完剩余距离后无动画关闭；时长 280ms、FastOutSlowIn；系统减弱动态仍降级为 120ms 淡入淡出或直接切换
 
 ## v1.5 更新
 
@@ -113,13 +119,14 @@
 - 检查地址：`https://api.github.com/repos/xm0710/iCity-Android-WebView/releases?per_page=20`
 - **镜像优先**：以上地址与安装包下载都会先拼 `https://gh-proxy.com/`（其次 `ghproxy.net`、`ghfast.top`），全部失败才回退直连
 - 入口：设置 → 软件更新（手动检查）；启动时也会静默检查（6 小时内最多一次，仅发现新版本才弹窗）
-- 发版流程：改版本号 → `bash build.sh` → 提交 → 打 tag `v1.5` 推送 → GitHub Actions 自动创建 Release 并上传 `icity.apk`
+- 发版流程：改版本号 → `bash build.sh` → 提交 → 打 tag `v1.6` 推送 → GitHub Actions 自动创建 Release 并上传 `icity.apk`
 
 ## 桌面小部件（仿 KWGT 样式）
 
 在桌面添加「iCity 日记」小部件（添加时会弹出配置页）。
 
 - **4×2 尺寸**（4 列 × 2 行，`250dp × 110dp`），额头 26dp 更薄
+- 顶部导航栏：返回箭头 +「日记」（不再重复显示昵称）
 - **两套主题 × 深浅色 = 4 种外观**，跟随 APP 主题与系统深浅色切换
 - 头像 / 昵称（左对齐）/ @账号 / 正文（2 行）/ 天气（选填，留空隐藏）/ 时钟 / 「喜欢 · 存为图片 · ···」底栏全部可交互
 - 「存为图片」把小部件卡片渲染成 1000px 宽 PNG 保存到相册 `Pictures/iCity/`

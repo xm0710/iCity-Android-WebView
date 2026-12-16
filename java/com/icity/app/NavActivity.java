@@ -60,4 +60,23 @@ public abstract class NavActivity extends Activity {
         if (navBack != null) navBack.onBack();
         else super.onBackPressed();
     }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        NavTransitions.onActivityResumed(this);
+    }
+
+    @Override
+    protected void onPause() {
+        // 正在关闭的页面立即出栈，避免上一页 onResume 后关闭页短暂仍被当成「上一页」
+        if (isFinishing()) NavTransitions.onActivityDestroyed(this);
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        NavTransitions.onActivityDestroyed(this);
+        super.onDestroy();
+    }
 }
