@@ -23,7 +23,7 @@ import java.io.File;
  * 编辑的是本地资料（昵称/账号/地点天气/个性签名/头像），保存后同步账号卡片与桌面小部件；
  * 需要改 icity.ly 站点资料时仍可从底部进入网页版编辑页。
  */
-public class ProfileEditActivity extends Activity {
+public class ProfileEditActivity extends NavActivity {
 
     private static final int REQ_PICK_AVATAR = 2001;
     private static final String AVATAR_FILE = "widget_avatar_local.png";
@@ -36,10 +36,11 @@ public class ProfileEditActivity extends Activity {
         ThemeManager.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_profile_edit);
+        installPopBack();
 
         findViewById(R.id.profile_root).setBackground(Glass.page(this));
 
-        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        findViewById(R.id.btn_back).setOnClickListener(v -> NavTransitions.pop(this));
 
         avatarImage = findViewById(R.id.avatar_image);
         avatarImage.setBackground(Glass.avatarRing(this));
@@ -81,9 +82,7 @@ public class ProfileEditActivity extends Activity {
         findViewById(R.id.btn_web_edit).setOnClickListener(v -> {
             Intent i = new Intent(this, MainActivity.class);
             i.putExtra("open_profile_edit", true);
-            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(i);
-            finish();
+            NavTransitions.backToRoot(this, i);
         });
     }
 
@@ -156,7 +155,7 @@ public class ProfileEditActivity extends Activity {
         e.apply();
         refreshWidgets();
         Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show();
-        finish();
+        NavTransitions.pop(this);
     }
 
     private void refreshWidgets() {

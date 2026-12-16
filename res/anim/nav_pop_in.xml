@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 返回：上一页从 -8dp / 0.6 复原（280ms ease-out） -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="280"
+    android:interpolator="@android:interpolator/fast_out_slow_in">
+    <translate
+        android:fromXDelta="-8dp"
+        android:toXDelta="0dp" />
+    <alpha
+        android:fromAlpha="0.6"
+        android:toAlpha="1.0" />
+</set>

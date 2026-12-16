@@ -11,16 +11,17 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 
-public class LicenseActivity extends Activity {
+public class LicenseActivity extends NavActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ThemeManager.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_license);
+        installPopBack();
         findViewById(R.id.license_root).setBackground(Glass.page(this));
 
-        findViewById(R.id.license_back).setOnClickListener(v -> finish());
+        findViewById(R.id.license_back).setOnClickListener(v -> NavTransitions.pop(this));
 
         TextView source = findViewById(R.id.license_source);
         source.setOnClickListener(v -> {

@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.4 |
+| 文档版本 | v1.5 |
 | 日期 | 2026-12-16 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 21 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryActivity` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版） |
+| 源码 | `java/com/icity/app/` 27 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryActivity` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34`） |
 | 资源 | 11 个布局（v1.3 新增 `activity_diary` / `activity_diary_detail`；另有 `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、新增 `drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.4 重新构建），versionName 1.4 / versionCode 5 |
-| 测试 | `test.sh`：JVM 234 项（UpdateChecker 28 + Diary 76 + 结构守卫 130）+ APK 核对 3 项 = 237 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.4`（历史 `v1.1` / `v1.2` / `v1.3`） |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.5 重新构建，297,829 字节，SHA-256 `0a422015…b89345b1`），versionName 1.5 / versionCode 6 |
+| 测试 | `test.sh`：JVM 277 项（UpdateChecker 28 + Diary 65 + 结构守卫 184）+ APK 核对 3 项 = 280 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.5`（历史 `v1.1` / `v1.2` / `v1.3` / `v1.4`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -57,7 +57,13 @@ v1.4  ✅ 已完成并发布（2026-12-16）
  ├─ 阶段 18 小部件 4×2（额头 26dp、紧凑排版）+ 账号名称左对齐 + 地区天气选填
  └─ 阶段 19 纯媒体日记占位 / 测试与文档同步
 
-v1.5+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.5  ✅ 已完成并发布（2026-12-16）
+ ├─ 阶段 20 统一页面转场（NavTransitions/NavActivity/NavBack/PageBack；push/pop 280ms；回根反向；320ms 转场锁）
+ ├─ 阶段 21 账号卡片 Container Transform 重写（MorphView + ClipFrame + alpha 分段；可中断；编辑页直接 push；离屏复位）
+ ├─ 阶段 22 预测性返回 / 减弱动态 / 二级页主题统一（API34 进度回调；120ms 淡入淡出；WindowDisablePreview）
+ └─ 阶段 23 测试与文档收尾（新增 40 项守卫；JVM 277 + APK 3 = 280 项；公告/计划/手册同步）
+
+v1.6+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -130,7 +136,18 @@ v1.5+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.5+ 候选清单（未排期，需用户拍板）
+## 2.4 v1.5 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 20 统一页面转场 | 首页→设置→二级方向统一、可中断、防堆叠 | `res/anim/nav_push_in/out`、`nav_pop_in/out`（280ms、fast_out_slow_in、+24dp/-8dp/0.6）、`nav_fade_in/out`（120ms）；`NavTransitions`（push/pushAndFinish/pop/backToRoot、320ms 锁、减弱动态）；`NavActivity/NavBack/PageBack`；`NavApi33/34`（API34 `OnBackAnimationCallback` 进度驱动） | 守卫 4 套动画参数/锁/回根反向/继承 NavActivity/预测性返回 + 装机看首页→设置→二级→返回/手势 |
+| 21 卡片 Container Transform | 不重排、不拉伸、可中断、不与页面动画叠加 | 重写 `AccountCardController`：`MorphView` 自绘圆角矩形、`ClipFrame` 裁剪切详情、alpha 分段 0–180/0–70/200–280ms、反向同轴、`resetCollapsed`；「个人信息编辑」直接 `NavTransitions.push`；`AppSettingsActivity.onStop` 复位 | 守卫（无 setLayoutParams/translationY、MorphView/ClipFrame、时间段、可中断、直接推页）+ 装机看展开/中途返回/再进编辑 |
+| 22 返回与主题收尾 | 手势可取消不重播；二级主题统一；无白闪/不重建跳动 | `AndroidManifest` `enableOnBackInvokedCallback`；WidgetConfig 设置入口 `ThemeManager.apply` + push、桌面入口 `AppTheme.WidgetDialog`；License `AppTheme.Native`；`windowDisablePreview`；`MainActivity.applyTheme` 仅主题变化才重建底栏；设置页 `recreating` 单次重建 + 保存滚动 | 守卫（Manifest/主题/disablePreview/底栏仅变化重建/recreating/STATE_SCROLL）+ 装机看深色切页、切主题、WidgetConfig |
+| 23 收尾 | 测试与文档、发版 | `StaticGuardTest.navGuards` 40 项；v1.5 公告；README/页面设计/测试说明/手册/本计划/转场方案同步 | `bash test.sh` JVM 277 + APK 3 全绿 + Release v1.5 |
+
+---
+
+## 3. v1.6+ 候选清单（未排期，需用户拍板）
 
 | 编号 | 候选 | 动机 | 验收标准 | 状态 |
 |---|---|---|---|---|

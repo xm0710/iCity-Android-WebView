@@ -3,6 +3,7 @@
     <!-- 原生浏览器风：白底 + 蓝色强调 -->
     <style name="AppTheme.Native" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:colorAccent">#1976D2</item>
         <item name="android:statusBarColor">#1976D2</item>
         <item name="android:windowNoTitle">true</item>
@@ -23,6 +24,7 @@
     <!-- 谷歌·推特风：深色 Material + 推特蓝强调 -->
     <style name="AppTheme.Gxt" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#15202B</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:colorAccent">#1D9BF0</item>
         <item name="android:statusBarColor">#15202B</item>
         <item name="android:windowNoTitle">true</item>
@@ -38,5 +40,21 @@
         <item name="icityIconBg">#1D9BF0</item>
         <item name="icityNavBg">#15202B</item>
         <item name="icityNavInactive">#8B98A5</item>
+    </style>
+    <!-- 桌面小部件配置：保留系统对话框形态，同时提供 App 主题语义色（供布局 attr 解析） -->
+    <style name="AppTheme.WidgetDialog" parent="@android:style/Theme.Material.Light.DialogWhenLarge">
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:colorAccent">#1976D2</item>
+        <item name="icityPageBg">#F5F5F5</item>
+        <item name="icityCardBg">#FFFFFF</item>
+        <item name="icityCardStroke">#E6E8EB</item>
+        <item name="icityTextPrimary">#1F1F1F</item>
+        <item name="icityTextSecondary">#5F6368</item>
+        <item name="icityTextHint">#9AA0A6</item>
+        <item name="icityAccent">#1976D2</item>
+        <item name="icityDivider">#ECECEC</item>
+        <item name="icityIconBg">#1976D2</item>
+        <item name="icityNavBg">#FFFFFF</item>
+        <item name="icityNavInactive">#5F6368</item>
     </style>
 </resources>

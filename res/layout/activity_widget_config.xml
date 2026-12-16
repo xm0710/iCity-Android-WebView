@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFF5F5F5">
+    android:background="?attr/icityPageBg">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,7 +16,7 @@
             android:text="iCity 小部件设置"
             android:textSize="20sp"
             android:textStyle="bold"
-            android:textColor="#FF222222"
+            android:textColor="?attr/icityTextPrimary"
             android:layout_marginBottom="20dp" />
 
         <TextView
@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:text="小部件显示内容（主题风格请在应用的「设置」中切换）"
             android:textSize="12sp"
-            android:textColor="#FF888888"
+            android:textColor="?attr/icityTextSecondary"
             android:layout_marginBottom="16dp" />
 
         <TextView
@@ -32,13 +32,14 @@
             android:layout_height="wrap_content"
             android:text="昵称"
             android:textSize="14sp"
-            android:textColor="#FF555555" />
+            android:textColor="?attr/icityTextSecondary" />
         <EditText
             android:id="@+id/input_nickname"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="希望永远自由"
             android:textSize="16sp"
+            android:textColor="?attr/icityTextPrimary"
             android:layout_marginBottom="16dp" />
 
         <TextView
@@ -46,13 +47,14 @@
             android:layout_height="wrap_content"
             android:text="账号（选填，@开头）"
             android:textSize="14sp"
-            android:textColor="#FF555555" />
+            android:textColor="?attr/icityTextSecondary" />
         <EditText
             android:id="@+id/input_account"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@YuleBest"
             android:textSize="16sp"
+            android:textColor="?attr/icityTextPrimary"
             android:layout_marginBottom="16dp" />
 
         <TextView
@@ -60,7 +62,7 @@
             android:layout_height="wrap_content"
             android:text="日记正文"
             android:textSize="14sp"
-            android:textColor="#FF555555" />
+            android:textColor="?attr/icityTextSecondary" />
         <EditText
             android:id="@+id/input_content"
             android:layout_width="match_parent"
@@ -69,6 +71,7 @@
             android:minLines="2"
             android:gravity="top"
             android:textSize="16sp"
+            android:textColor="?attr/icityTextPrimary"
             android:layout_marginBottom="16dp" />
 
         <TextView
@@ -76,13 +79,14 @@
             android:layout_height="wrap_content"
             android:text="地点与天气（选填，留空则不显示）"
             android:textSize="14sp"
-            android:textColor="#FF555555" />
+            android:textColor="?attr/icityTextSecondary" />
         <EditText
             android:id="@+id/input_weather"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="可不填，例如：肇庆市 25°C"
             android:textSize="16sp"
+            android:textColor="?attr/icityTextPrimary"
             android:layout_marginBottom="24dp" />
 
         <Button

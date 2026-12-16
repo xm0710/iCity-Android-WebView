@@ -43,7 +43,7 @@ import java.util.List;
  * 全部往期日记（不再只抓第 1 页；也不再用 ?page=N 硬翻导致只能看到最新几条），
  * 合并去重后写入本地缓存（DiaryStore），先展示缓存再后台同步。
  */
-public class DiaryActivity extends Activity {
+public class DiaryActivity extends NavActivity {
 
     private static final String TAG = "iCityDiary";
     private static final long RENDER_WAIT_MS = 900L;      // 等站点脚本渲染完
@@ -79,13 +79,14 @@ public class DiaryActivity extends Activity {
         syncButton = findViewById(R.id.btn_sync);
         syncButton.setBackground(Glass.ghostButton(this));
         syncButton.setOnClickListener(v -> startSync(false));
+        installPopBack();
 
         // 底部导航：首页 / 日记（当前） / 设置
+        // 日记 → 首页是向左回根：按返回方向（pop）反向播放
         findViewById(R.id.nav_home).setOnClickListener(v -> goHome());
-        findViewById(R.id.nav_settings).setOnClickListener(v -> {
-            startActivity(new Intent(this, AppSettingsActivity.class));
-            finish();
-        });
+        // 日记 → 设置是底栏顺序向右：按普通推进（push）
+        findViewById(R.id.nav_settings).setOnClickListener(v ->
+                NavTransitions.pushAndFinish(this, new Intent(this, AppSettingsActivity.class)));
 
         // 先展示本地缓存（离线也能翻看往期记录）
         all.clear();
@@ -100,10 +101,7 @@ public class DiaryActivity extends Activity {
     }
 
     private void goHome() {
-        Intent i = new Intent(this, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(i);
-        finish();
+        NavTransitions.backToRoot(this, new Intent(this, MainActivity.class));
     }
 
     // ===== 隐藏 WebView：带登录 Cookie 打开时间线，再在页面内全量翻页抓取 =====
@@ -418,7 +416,7 @@ public class DiaryActivity extends Activity {
         card.setOnClickListener(v -> {
             Intent i = new Intent(this, DiaryDetailActivity.class);
             i.putExtra(DiaryDetailActivity.EXTRA_KEY, d.key());
-            startActivity(i);
+            NavTransitions.push(this, i);
         });
         return card;
     }

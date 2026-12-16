@@ -46,7 +46,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-public class MainActivity extends Activity {
+public class MainActivity extends NavActivity {
     private static final String TAG = "iCityApp";
     private static final String HOME_URL = "https://icity.ly/";
     private static final int REQ_FILE_CHOOSER = 1001;
@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     // 主题随设置页切换：保存引用以便 onResume 重新着色
     private LinearLayout bottomNav;
     private TextView pinButton;
+    private boolean appliedGxt = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,6 +83,7 @@ public class MainActivity extends Activity {
 
         // 底部导航栏：首页 | 设置
         bottomNav = buildBottomNav();
+        appliedGxt = ThemeManager.isGxt(this);
         mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -101,6 +103,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         setupWebView();
+        installMainBack();
 
         // 来自账号卡片「编辑个人主页」或日记详情「查看原帖」的跳转
         Intent incoming = getIntent();
@@ -151,13 +154,12 @@ public class MainActivity extends Activity {
 
         // 日记：往期所有日记缩列记录（原生列表页，不含头像，长文淡化省略）
         LinearLayout diary = navItem(iconResDiary, "日记", textColor);
-        diary.setOnClickListener(v -> startActivity(new Intent(this, DiaryActivity.class)));
+        diary.setOnClickListener(v -> NavTransitions.push(this, new Intent(this, DiaryActivity.class)));
 
         // 设置：打开 APP 设置页（主题在这里切换，小部件跟随）
         LinearLayout settings = navItem(iconResSet, "设置", textColor);
         settings.setOnClickListener(v -> {
-            Intent i = new Intent(this, AppSettingsActivity.class);
-            startActivity(i);
+            NavTransitions.push(this, new Intent(this, AppSettingsActivity.class));
         });
 
         bar.addView(home, new LinearLayout.LayoutParams(0, dip(56), 1f));
@@ -252,13 +254,14 @@ public class MainActivity extends Activity {
         if (root != null) {
             root.setBackgroundColor(gxt ? 0xFF15202B : 0xFFFFFFFF);
         }
-        if (bottomNav != null) {
-            // 重建导航栏以同步图标配色（推特风深色底浅色图标 / 原生风白色底深色图标）
+        // 只有主题真正变化才重建底栏，避免每次 onResume 重建造成返回首页时跳动
+        if (bottomNav != null && appliedGxt != gxt) {
             mainColumn.removeView(bottomNav);
             bottomNav = buildBottomNav();
             mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        appliedGxt = gxt;
         if (pinButton != null) {
             // 圆角背景：原生风=蓝色，推特风=推特蓝
             GradientDrawable g = new GradientDrawable();
@@ -600,15 +603,46 @@ public class MainActivity extends Activity {
         webView.setVisibility(View.VISIBLE);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (customView != null) {
-            hideCustomView();
-        } else if (webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
+    /** 统一返回：视频全屏/网页历史优先，否则按 pop 反向离开首页。 */
+    private void installMainBack() {
+        final PageBack pageBack = new PageBack(this);
+        installBack(new NavBack() {
+            @Override
+            public void onBack() {
+                if (customView != null) {
+                    hideCustomView();
+                } else if (webView.canGoBack()) {
+                    webView.goBack();
+                } else {
+                    NavTransitions.pop(MainActivity.this);
+                }
+            }
+
+            @Override
+            public boolean canDriveGesture() {
+                return customView == null && !webView.canGoBack();
+            }
+
+            @Override
+            public void onGestureStart() {
+                pageBack.onGestureStart();
+            }
+
+            @Override
+            public void onGestureProgress(float progress) {
+                pageBack.onGestureProgress(progress);
+            }
+
+            @Override
+            public void onGestureCancel() {
+                pageBack.onGestureCancel();
+            }
+
+            @Override
+            public void onGestureInvoke() {
+                pageBack.onGestureInvoke();
+            }
+        });
     }
 
     @Override

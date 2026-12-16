@@ -1,0 +1,141 @@
+package com.icity.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.SystemClock;
+import android.provider.Settings;
+
+/**
+ * 统一导航转场（只处理页面切换，不含业务逻辑）。
+ *
+ * 规则（详见《导航转场统一方案.md》）：
+ * - 推进（push）：新页从右侧 +24dp 淡入；旧页向左 -8dp、alpha→0.6；280ms ease-out；
+ * - 返回（pop）：完全镜像（当前页 +24dp 淡出；上一页 -8dp/0.6→0 复原）；
+ * - 底栏页顺序：首页 0 < 日记 1 < 设置 2，序号变大 push、变小 pop；
+ * - 越过已有页面回根（首页/日记/网页版编辑/查看原帖）：按 pop 反向播放；
+ * - 系统「移除动画」/ 动画比例 0：改为 120ms 淡入淡出或直接切换；
+ * - 转场锁：约 320ms 内忽略重复前进点击，避免堆叠多个 Activity。
+ */
+public final class NavTransitions {
+
+    public static final long DURATION_MS = 280L;
+    public static final long FADE_MS = 120L;
+    public static final long PUSH_LOCK_MS = 320L;
+
+    public static final int TAB_HOME = 0;
+    public static final int TAB_DIARY = 1;
+    public static final int TAB_SETTINGS = 2;
+
+    private static long lastPushAt = 0L;
+
+    private NavTransitions() {
+    }
+
+    /** 系统「移除动画」或动画比例被设为 0 时返回 true（优先读应用动画比例）。 */
+    public static boolean isReducedMotion(Context c) {
+        try {
+            float anim = Settings.Global.getFloat(c.getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+            if (anim == 0f) return true;
+            float trans = Settings.Global.getFloat(c.getContentResolver(),
+                    Settings.Global.TRANSITION_ANIMATION_SCALE, 1f);
+            return trans == 0f;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 底栏同层切换：目标 tab 序号更大 = 向右推进；更小 = 反向。 */
+    public static boolean isForwardTab(int fromTab, int toTab) {
+        return toTab > fromTab;
+    }
+
+    /** 普通推进：保留上一页在栈内（如首页 → 设置 / 首页 → 日记 / 一级 → 二级）。 */
+    public static boolean push(Activity from, Intent intent) {
+        return doForward(from, intent, false);
+    }
+
+    /** 推进并结束当前页（如日记 → 设置，或同层前进且不保留旧页）。 */
+    public static boolean pushAndFinish(Activity from, Intent intent) {
+        return doForward(from, intent, true);
+    }
+
+    private static boolean doForward(Activity from, Intent intent, boolean finishFrom) {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastPushAt < PUSH_LOCK_MS) return false;
+        lastPushAt = now;
+        boolean reduced = isReducedMotion(from);
+        int enter = reduced ? R.anim.nav_fade_in : R.anim.nav_push_in;
+        int exit = reduced ? R.anim.nav_fade_out : R.anim.nav_push_out;
+        if (Build.VERSION.SDK_INT >= 34) {
+            NavApi34.overrideOpen(from, enter, exit);
+            from.startActivity(intent);
+        } else {
+            from.startActivity(intent);
+            //noinspection deprecation
+            from.overridePendingTransition(enter, exit);
+        }
+        if (finishFrom) from.finish();
+        return true;
+    }
+
+    /** 返回 / 向左切 tab / 二级返回：完全镜像执行 pop 动画并关闭当前页。 */
+    public static void pop(Activity activity) {
+        boolean reduced = isReducedMotion(activity);
+        int enter = reduced ? R.anim.nav_fade_in : R.anim.nav_pop_in;
+        int exit = reduced ? R.anim.nav_fade_out : R.anim.nav_pop_out;
+        if (Build.VERSION.SDK_INT >= 34) {
+            NavApi34.overrideClose(activity, enter, exit);
+            activity.finish();
+        } else {
+            activity.finish();
+            //noinspection deprecation
+            activity.overridePendingTransition(enter, exit);
+        }
+    }
+
+    /**
+     * 回到根页 / 向左切到已存在的底栏页（首页 ↔ 日记 ↔ 设置、查看原帖、网页版编辑）：
+     * 启动语义仍用 CLEAR_TOP|SINGLE_TOP，但动画按返回（pop）反向播放。
+     */
+    public static boolean backToRoot(Activity from, Intent intent) {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastPushAt < PUSH_LOCK_MS) return false;
+        lastPushAt = now;
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        boolean reduced = isReducedMotion(from);
+        int enter = reduced ? R.anim.nav_fade_in : R.anim.nav_pop_in;
+        int exit = reduced ? R.anim.nav_fade_out : R.anim.nav_pop_out;
+        if (Build.VERSION.SDK_INT >= 34) {
+            NavApi34.overrideOpen(from, enter, exit);
+            from.startActivity(intent);
+        } else {
+            from.startActivity(intent);
+            //noinspection deprecation
+            from.overridePendingTransition(enter, exit);
+        }
+        from.finish();
+        return true;
+    }
+
+    /** 返回手势已把页面带到终点：直接关闭，不再重播关闭动画。 */
+    public static void finishWithoutTransition(Activity activity) {
+        if (Build.VERSION.SDK_INT >= 34) NavApi34.finishNoAnimation(activity);
+        else {
+            activity.finish();
+            //noinspection deprecation
+            activity.overridePendingTransition(0, 0);
+        }
+    }
+
+    /** 安装返回处理器（API 34+ 带手势进度，API 33 仅回调，旧系统走 onBackPressed）。 */
+    public static void installBack(Activity activity, NavBack handler) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            NavApi34.registerBack(activity, handler);
+        } else if (Build.VERSION.SDK_INT >= 33) {
+            NavApi33.registerBack(activity, handler);
+        }
+    }
+}

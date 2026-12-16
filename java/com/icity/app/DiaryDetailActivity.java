@@ -14,7 +14,7 @@ import android.widget.Toast;
  * 日记次级页：展示单篇日记的完整内容（列表里被淡化省略的正文在这里全文显示），
  * 同时显示账号名称、时间与「图片」/「视频」标签（不显示头像）；可「查看原帖」回到首页 WebView。
  */
-public class DiaryDetailActivity extends Activity {
+public class DiaryDetailActivity extends NavActivity {
 
     public static final String EXTRA_KEY = "diary_key";
 
@@ -23,10 +23,11 @@ public class DiaryDetailActivity extends Activity {
         ThemeManager.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_diary_detail);
+        installPopBack();
 
         findViewById(R.id.detail_root).setBackground(Glass.page(this));
-        findViewById(R.id.btn_detail_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_back_list).setOnClickListener(v -> finish());
+        findViewById(R.id.btn_detail_back).setOnClickListener(v -> NavTransitions.pop(this));
+        findViewById(R.id.btn_back_list).setOnClickListener(v -> NavTransitions.pop(this));
         findViewById(R.id.btn_back_list).setBackground(Glass.ghostButton(this));
         TextView openPost = findViewById(R.id.btn_open_post);
         openPost.setBackground(Glass.button(this));
@@ -34,7 +35,7 @@ public class DiaryDetailActivity extends Activity {
         final Diary diary = DiaryStore.find(this, getIntent().getStringExtra(EXTRA_KEY));
         if (diary == null) {
             Toast.makeText(this, "日记不存在或已失效", Toast.LENGTH_SHORT).show();
-            finish();
+            NavTransitions.pop(this);
             return;
         }
 
@@ -81,9 +82,7 @@ public class DiaryDetailActivity extends Activity {
             openPost.setOnClickListener(v -> {
                 Intent i = new Intent(this, MainActivity.class);
                 i.putExtra("open_url", diary.url);
-                i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(i);
-                finish();
+                NavTransitions.backToRoot(this, i);
             });
         }
     }

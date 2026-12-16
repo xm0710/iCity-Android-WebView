@@ -9,14 +9,18 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -28,26 +32,37 @@ import java.io.File;
 
 /**
  * 账号信息卡片 + Container Transform（容器变换）展开/收起动画。
- * 纯原生实现：通过改变容器 layout bounds（文字不拉伸）+ 动态圆角 + 遮罩 + 内容错峰淡入。
- * 卡片收起态固定在设置页顶部的 slot 中；展开层覆盖整个 Activity。
- * 展开后显示个人信息名称，旁边保留「个人信息编辑」按钮，点按钮进入原生 ProfileEditActivity。
+ * 纯原生实现（只做 bounds/clip/alpha，不做布局重排、不缩放文字）：
+ * - 容器表面由 MorphView 按动画矩形 + 圆角自绘（不触发 requestLayout）；
+ * - 详情内容始终按最终全屏布局排版，用 ClipFrame 的 canvas.clipRect 逐步揭示；
+ * - 摘要层只淡出/淡入；详情在容器稳定（180ms）后再淡入（200–280ms）；
+ * - 收起沿同一时间轴反向播放；任意时刻可打断，从当前进度继续。
+ * 卡片收起态固定在设置页顶部 slot 中；展开层覆盖整个 Activity。
  */
 public class AccountCardController {
 
     private final Activity activity;
     private final FrameLayout root;   // 全屏根容器：承载遮罩与展开层
-    private final int DUR = 300;      // ms
+    private final int DUR = (int) NavTransitions.DURATION_MS; // 280ms
+    private static final float MORPH_END = 180f / 280f;   // 容器/圆角/遮罩完成
+    private static final float SUMMARY_END = 70f / 280f;  // 摘要淡出完成
+    private static final float DETAIL_START = 200f / 280f; // 详情淡入开始
+    private final PathInterpolator ease = new PathInterpolator(0.4f, 0.0f, 0.2f, 1.0f);
 
     private FrameLayout card;
     private int[] startRect = new int[4]; // 相对 root 的 left, top, width, height
 
     private View scrim;
-    private FrameLayout expandCard;
-    private GradientDrawable expandBg;
+    private FrameLayout overlay;      // 全屏展开层（静态布局，不做每帧 LayoutParams）
+    private MorphView morphView;      // 自绘卡片表面（矩形 + 圆角）
+    private ClipFrame detailClip;     // 按动画矩形裁剪详情
     private View summaryView;
-    private View detailView;   // 展开层内容（ScrollView：A 个人资料头部 + C 小部件预览 + E 数字概览）
+    private View detailView;          // 展开层内容（ScrollView：A 个人资料头部 + C 小部件预览 + E 数字概览）
+    private final RectF morphRect = new RectF();
+    private ValueAnimator anim;
+    private float progress = 0f;      // 0=收起，1=展开（当前呈现进度，可中断）
+    private float targetProgress = 0f;
     private boolean expanded = false;
-    private boolean animating = false;
 
     private TextView nickView, accView;
     private int radiusCollapsed, radiusExpanded;
@@ -174,50 +189,57 @@ public class AccountCardController {
     }
 
     public boolean isExpanded() {
-        return expanded;
+        return expanded || overlay != null;
     }
 
     // ============ 展开 ============
     private void expand() {
-        if (animating || expanded) return;
+        if (overlay != null) return;
         computeStartRect();
-        buildExpandLayer();
-        animate(true);
+        buildOverlay();
+        expanded = true;
+        progress = 0f;
+        applyProgress(0f);
+        animateTo(1f);
     }
 
-    private void buildExpandLayer() {
+    private void buildOverlay() {
         boolean gxt = isGxt();
         int cardBg = gxt ? 0xFF15202B : 0xFFFFFFFF;
 
         scrim = new View(activity);
         scrim.setBackgroundColor(0xFF000000);
         scrim.setAlpha(0f);
+        scrim.setOnClickListener(v -> collapse());
         root.addView(scrim, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        expandCard = new FrameLayout(activity);
-        expandBg = new GradientDrawable();
-        expandBg.setColor(cardBg);
-        expandBg.setCornerRadius(radiusCollapsed);
-        expandCard.setBackground(expandBg);
-        expandCard.setElevation(20f);
-        root.addView(expandCard, new FrameLayout.LayoutParams(
-                startRect[2], startRect[3], Gravity.TOP | Gravity.LEFT) {{
-            leftMargin = startRect[0];
-            topMargin = startRect[1];
-        }});
-
-        summaryView = buildSummary();
-        expandCard.addView(summaryView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP));
-
-        detailView = buildDetail(gxt);
-        detailView.setAlpha(0f);
-        expandCard.addView(detailView, new FrameLayout.LayoutParams(
+        overlay = new FrameLayout(activity);
+        root.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        scrim.setOnClickListener(v -> collapse());
+        morphView = new MorphView(activity, cardBg);
+        overlay.addView(morphView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // 详情始终按最终全屏排版（不缩放、不逐帧重排文字），只按动画矩形裁剪 + 淡入
+        detailView = buildDetail(gxt);
+        detailView.setAlpha(0f);
+        detailClip = new ClipFrame(activity);
+        detailClip.addView(detailView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.addView(detailClip, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // 摘要固定在原卡片位置，只负责淡出/淡入
+        summaryView = buildSummary();
+        summaryView.setAlpha(1f);
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(startRect[2], startRect[3]);
+        slp.leftMargin = startRect[0];
+        slp.topMargin = startRect[1];
+        overlay.addView(summaryView, slp);
+
+        card.setVisibility(View.INVISIBLE);
     }
 
     private View buildSummary() {
@@ -333,9 +355,8 @@ public class AccountCardController {
         eb.setCornerRadius(dp(18));
         edit.setBackground(eb);
         edit.setOnClickListener(v -> {
-            collapse();
-            // 进入原生「个人信息编辑」页（中文界面、可换头像）；网页版入口留在该页底部
-            activity.startActivity(new Intent(activity, ProfileEditActivity.class));
+            // 直接按普通二级页推进；卡片状态在设置页 onStop 时无动画重置，返回看到普通卡片
+            NavTransitions.push(activity, new Intent(activity, ProfileEditActivity.class));
         });
         LinearLayout.LayoutParams editLP = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -611,73 +632,164 @@ public class AccountCardController {
         return lp;
     }
 
-    // ============ 动画 ============
-    private void animate(final boolean expanding) {
-        animating = true;
-        final int rootW = root.getWidth();
-        final int rootH = root.getHeight();
-        final int[] end = new int[]{0, 0, rootW, rootH};
-        final int[] from = expanding ? startRect : end;
-        final int[] to = expanding ? end : startRect;
-
-        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
-        va.setDuration(DUR);
-        va.setInterpolator(new DecelerateInterpolator()); // ease-out
+    // ============ 动画（只动 bounds/clip/alpha，可从当前进度反向） ============
+    private void animateTo(final float target) {
+        if (anim != null) {
+            anim.removeAllUpdateListeners();
+            anim.removeAllListeners();
+            anim.cancel();
+            anim = null;
+        }
+        targetProgress = target;
+        final float from = progress;
+        if (NavTransitions.isReducedMotion(activity)) {
+            // 减弱动态：直接到达终态（不位移、不形变）
+            progress = target;
+            applyProgress(progress);
+            settle(target);
+            return;
+        }
+        float delta = Math.abs(target - from);
+        if (delta < 0.0005f) {
+            settle(target);
+            return;
+        }
+        ValueAnimator va = ValueAnimator.ofFloat(from, target);
+        va.setDuration(Math.max(1L, Math.round(DUR * delta)));
+        va.setInterpolator(new LinearInterpolator()); // 进度=时间位置，各阶段在 applyProgress 内 ease-out
         va.addUpdateListener(a -> {
-            float t = (float) a.getAnimatedValue();
-            int l = lerp(from[0], to[0], t);
-            int tp = lerp(from[1], to[1], t);
-            int w = lerp(from[2], to[2], t);
-            int h = lerp(from[3], to[3], t);
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) expandCard.getLayoutParams();
-            lp.leftMargin = l; lp.topMargin = tp; lp.width = w; lp.height = h;
-            expandCard.setLayoutParams(lp);
-            float radius = lerp(radiusCollapsed, radiusExpanded, expanding ? t : 1f - t);
-            expandBg.setCornerRadius(radius);
-            scrim.setAlpha((expanding ? t : 1f - t) * 0.55f);
-
-            float sumA = expanding ? 1f - clamp(t / 0.4f) : clamp((t - 0.6f) / 0.4f);
-            summaryView.setAlpha(sumA);
-
-            float dA = expanding ? clamp((t - 0.5f) / 0.5f) : 1f - clamp(t / 0.4f);
-            detailView.setAlpha(dA);
-            detailView.setTranslationY((1f - dA) * dp(18));
+            progress = (float) a.getAnimatedValue();
+            applyProgress(progress);
         });
         va.addListener(new AnimatorListenerAdapter() {
             @Override
-            public void onAnimationEnd(Animator animation) {
-                animating = false;
-                if (expanding) {
-                    expanded = true;
-                    summaryView.setVisibility(View.GONE);
-                } else {
-                    expanded = false;
-                    root.removeView(scrim);
-                    root.removeView(expandCard);
-                    scrim = null;
-                    expandCard = null;
-                    summaryView = null;
-                    detailView = null;
-                    card.setVisibility(View.VISIBLE);
-                }
+            public void onAnimationEnd(Animator a) {
+                anim = null;
+                settle(target);
             }
         });
-        if (expanding) card.setVisibility(View.INVISIBLE);
+        anim = va;
         va.start();
     }
 
-    /** 外部（返回键）调用收起 */
+    /** 按进度 t（0..1）应用矩形/圆角/遮罩/摘要/详情，不触发任何 requestLayout。 */
+    private void applyProgress(float t) {
+        if (overlay == null) return;
+        float m = ease.getInterpolation(clamp(t / MORPH_END));
+        float left = startRect[0] + (0f - startRect[0]) * m;
+        float top = startRect[1] + (0f - startRect[1]) * m;
+        float right = (startRect[0] + startRect[2]) + (root.getWidth() - (startRect[0] + startRect[2])) * m;
+        float bottom = (startRect[1] + startRect[3]) + (root.getHeight() - (startRect[1] + startRect[3])) * m;
+        morphRect.set(left, top, right, bottom);
+        morphView.setMorph(morphRect, radiusCollapsed + (radiusExpanded - radiusCollapsed) * m);
+        detailClip.setClipRect(morphRect);
+        scrim.setAlpha(0.55f * m);
+
+        float sumA = 1f - ease.getInterpolation(clamp(t / SUMMARY_END));
+        if (sumA <= 0.002f) {
+            if (summaryView.getVisibility() != View.INVISIBLE) summaryView.setVisibility(View.INVISIBLE);
+        } else {
+            if (summaryView.getVisibility() != View.VISIBLE) summaryView.setVisibility(View.VISIBLE);
+            summaryView.setAlpha(sumA);
+        }
+
+        float dA = ease.getInterpolation(clamp((t - DETAIL_START) / (1f - DETAIL_START)));
+        detailView.setAlpha(dA);
+    }
+
+    private void settle(float target) {
+        if (target >= 1f) {
+            progress = 1f;
+            applyProgress(1f);
+            if (summaryView != null) summaryView.setVisibility(View.INVISIBLE);
+            expanded = true;
+        } else {
+            cleanupCollapsed();
+        }
+    }
+
+    private void cleanupCollapsed() {
+        if (anim != null) {
+            anim.removeAllUpdateListeners();
+            anim.removeAllListeners();
+            anim.cancel();
+            anim = null;
+        }
+        progress = 0f;
+        targetProgress = 0f;
+        expanded = false;
+        if (overlay != null) {
+            root.removeView(scrim);
+            root.removeView(overlay);
+        }
+        scrim = null;
+        overlay = null;
+        morphView = null;
+        detailClip = null;
+        summaryView = null;
+        detailView = null;
+        if (card != null) card.setVisibility(View.VISIBLE);
+    }
+
+    /** 外部（返回键）调用收起：若正在展开则从当前进度反向，若正在收起则忽略重复。 */
     public boolean collapse() {
-        if (!expanded || animating) return expanded;
-        animate(false);
+        if (overlay == null) return false;
+        if (anim != null && targetProgress == 0f) return true;
+        animateTo(0f);
         return true;
     }
 
-    private static int lerp(int a, int b, float t) {
-        return (int) (a + (b - a) * t);
+    /** 离开设置页时无动画复位为普通收起卡片（返回时看到普通卡片，不重播收起动画）。 */
+    public void resetCollapsed() {
+        if (overlay != null || anim != null) cleanupCollapsed();
     }
 
     private static float clamp(float v) {
         return v < 0 ? 0 : (v > 1 ? 1 : v);
+    }
+
+    /** 自绘动画容器表面：圆角矩形随 bounds 变化，不涉及子 View 布局。 */
+    private static final class MorphView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private float radius;
+
+        MorphView(Context context, int color) {
+            super(context);
+            paint.setColor(color);
+        }
+
+        void setMorph(RectF r, float rad) {
+            rect.set(r);
+            radius = rad;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            canvas.drawRoundRect(rect, radius, radius, paint);
+        }
+    }
+
+    /** 全屏布局 + 画布裁剪：详情文字按最终尺寸排版，不缩放、不重排。 */
+    private static final class ClipFrame extends FrameLayout {
+        private final RectF clip = new RectF();
+
+        ClipFrame(Context context) {
+            super(context);
+        }
+
+        void setClipRect(RectF r) {
+            clip.set(r);
+            invalidate();
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            int save = canvas.save();
+            canvas.clipRect(clip);
+            super.dispatchDraw(canvas);
+            canvas.restoreToCount(save);
+        }
     }
 }

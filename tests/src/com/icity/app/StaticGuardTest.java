@@ -32,6 +32,7 @@ final class StaticGuardTest {
         updateGuards();
         widgetGuards();
         diaryGuards();
+        navGuards();
         releaseGuards();
     }
 
@@ -297,6 +298,185 @@ final class StaticGuardTest {
                 wp.contains("setViewVisibility(R.id.widget_weather_row") && wp.contains("View.GONE"));
         Assert.ok("个人信息编辑页天气可清空（原样写入 KEY_WEATHER）",
                 read(PKG + "ProfileEditActivity.java").contains("putString(WidgetProvider.KEY_WEATHER, weather)"));
+    }
+
+    // ---------- 导航转场统一（v1.5） ----------
+    private static void navGuards() {
+        // 1) 四套推进/返回动画 + 减弱动态淡入淡出
+        String pushIn = read("res/anim/nav_push_in.xml");
+        String pushOut = read("res/anim/nav_push_out.xml");
+        String popIn = read("res/anim/nav_pop_in.xml");
+        String popOut = read("res/anim/nav_pop_out.xml");
+        Assert.ok("推进动画：新页 +24dp→0 淡入、280ms、fast_out_slow_in",
+                pushIn.contains("android:duration=\"280\"") && pushIn.contains("fromXDelta=\"24dp\"")
+                        && pushIn.contains("fromAlpha=\"0.0\"") && pushIn.contains("toAlpha=\"1.0\"")
+                        && pushIn.contains("fast_out_slow_in"));
+        Assert.ok("推进动画：旧页 0→-8dp、alpha 1→0.6",
+                pushOut.contains("toXDelta=\"-8dp\"") && pushOut.contains("toAlpha=\"0.6\"")
+                        && pushOut.contains("android:duration=\"280\""));
+        Assert.ok("返回动画：上一页 -8dp/0.6→1",
+                popIn.contains("fromXDelta=\"-8dp\"") && popIn.contains("toXDelta=\"0dp\"")
+                        && popIn.contains("fromAlpha=\"0.6\"") && popIn.contains("toAlpha=\"1.0\""));
+        Assert.ok("返回动画：当前页 0→+24dp 淡出",
+                popOut.contains("toXDelta=\"24dp\"") && popOut.contains("toAlpha=\"0.0\"")
+                        && popOut.contains("android:duration=\"280\""));
+        Assert.ok("减弱动态：120ms 淡入/淡出、不做位移",
+                read("res/anim/nav_fade_in.xml").contains("android:duration=\"120\"")
+                        && read("res/anim/nav_fade_out.xml").contains("android:duration=\"120\"")
+                        && !read("res/anim/nav_fade_in.xml").contains("<translate")
+                        && !read("res/anim/nav_fade_out.xml").contains("<translate"));
+
+        // 2) 统一转场工具
+        String nav = read(PKG + "NavTransitions.java");
+        Assert.ok("转场时长统一 280ms、淡入淡出 120ms、转场锁 320ms",
+                nav.contains("DURATION_MS = 280L") && nav.contains("FADE_MS = 120L")
+                        && nav.contains("PUSH_LOCK_MS = 320L"));
+        Assert.ok("推进带转场锁（防重复点击堆叠跳转）",
+                nav.contains("now - lastPushAt < PUSH_LOCK_MS") && nav.contains("return false;"));
+        Assert.ok("推进/返回/回根分别走 push/pop/backToRoot",
+                nav.contains("doForward(from, intent, false)")
+                        && nav.contains("doForward(from, intent, true)")
+                        && nav.contains("public static void pop(Activity activity)")
+                        && nav.contains("public static boolean backToRoot(Activity from, Intent intent)"));
+        Assert.ok("越级回根用返回动画（CLEAR_TOP + nav_pop_in/out）",
+                nav.contains("FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP")
+                        && nav.contains("R.anim.nav_pop_in") && nav.contains("R.anim.nav_pop_out"));
+        Assert.ok("减弱动态读取系统动画比例",
+                nav.contains("ANIMATOR_DURATION_SCALE") && nav.contains("TRANSITION_ANIMATION_SCALE")
+                        && nav.contains("R.anim.nav_fade_in") && nav.contains("R.anim.nav_fade_out"));
+        Assert.ok("API 34+ 用 overrideActivityTransition，旧系统回退 overridePendingTransition",
+                read(PKG + "NavApi34.java").contains("OVERRIDE_TRANSITION_OPEN")
+                        && read(PKG + "NavApi34.java").contains("OVERRIDE_TRANSITION_CLOSE")
+                        && nav.contains("overridePendingTransition(enter, exit)")
+                        && nav.contains("overridePendingTransition(0, 0)"));
+
+        // 3) 返回：NavActivity + API 34 手势进度可中断
+        String navAct = read(PKG + "NavActivity.java");
+        Assert.ok("NavActivity 基类统一接管返回并支持 installPopBack",
+                navAct.contains("public abstract class NavActivity extends Activity")
+                        && navAct.contains("protected final void installPopBack()")
+                        && navAct.contains("if (navBack != null) navBack.onBack()"));
+        String api34 = read(PKG + "NavApi34.java");
+        Assert.ok("API 34 手势回调用 OnBackAnimationCallback 回传进度",
+                api34.contains("new OnBackAnimationCallback()") && api34.contains("onBackProgressed")
+                        && api34.contains("backEvent.getProgress()") && api34.contains("onBackCancelled()"));
+        String pageBack = read(PKG + "PageBack.java");
+        Assert.ok("页面手势 1:1 跟手，取消/提交从当前位置补完（不重播）",
+                pageBack.contains("setTranslationX(distancePx * p)") && pageBack.contains("setAlpha(1f - p)")
+                        && pageBack.contains("NavTransitions.DURATION_MS * delta")
+                        && !pageBack.contains("setLayoutParams"));
+        Assert.ok("手势提交后无动画关闭（不重播关闭动画）",
+                api34.contains("finishNoAnimation") && nav.contains("finishWithoutTransition"));
+
+        // 4) Manifest / 主题：预测性返回、二级页主题统一、无启动白闪
+        String manifest = read("AndroidManifest.xml");
+        Assert.ok("Manifest 开启预测性返回回调", manifest.contains("android:enableOnBackInvokedCallback=\"true\""));
+        Assert.ok("WidgetConfig 与 License 统一为 AppTheme.Native（App 内普通页）",
+                manifest.contains(".WidgetConfigActivity") && manifest.contains(".LicenseActivity")
+                        && !manifest.contains("DialogWhenLarge") && !manifest.contains("Theme.Material.Light.NoActionBar"));
+        String styles = read("res/values/styles.xml");
+        Assert.ok("主题禁用启动预览（深色无白色 starting window 闪烁）",
+                count(styles, "android:windowDisablePreview\">true") >= 2);
+        Assert.ok("桌面小部件对话框主题保留但补齐 App 语义色（布局 attr 可解析）",
+                styles.contains("name=\"AppTheme.WidgetDialog\"")
+                        && styles.contains("Theme.Material.Light.DialogWhenLarge")
+                        && styles.contains("icityPageBg"));
+        String wcLayout = read("res/layout/activity_widget_config.xml");
+        Assert.ok("小部件配置布局改用主题色（不再硬编码浅灰/深字）",
+                wcLayout.contains("?attr/icityPageBg") && wcLayout.contains("?attr/icityTextPrimary")
+                        && !wcLayout.contains("#FFF5F5F5"));
+
+        // 5) 各页面统一接入
+        String main = read(PKG + "MainActivity.java");
+        Assert.ok("MainActivity 继承 NavActivity 并统一返回",
+                main.contains("public class MainActivity extends NavActivity")
+                        && main.contains("installMainBack()") && !main.contains("public void onBackPressed"));
+        Assert.ok("首页底栏：日记/设置走 NavTransitions.push",
+                main.contains("NavTransitions.push(this, new Intent(this, DiaryActivity.class))")
+                        && main.contains("NavTransitions.push(this, new Intent(this, AppSettingsActivity.class))"));
+        Assert.ok("首页只在主题变化时重建底栏（返回不跳动）",
+                main.contains("appliedGxt != gxt") && main.contains("appliedGxt = gxt"));
+
+        String settings = read(PKG + "AppSettingsActivity.java");
+        Assert.ok("设置页：应用介绍/许可/小部件编辑走二级 push",
+                settings.contains("NavTransitions.push(this, new Intent(this, AppInfoActivity.class))")
+                        && settings.contains("NavTransitions.push(this, new Intent(this, LicenseActivity.class))")
+                        && settings.contains("NavTransitions.push(this, i)"));
+        Assert.ok("设置页：回首页/切日记按返回方向反向（backToRoot）",
+                settings.contains("NavTransitions.backToRoot(this, new Intent(this, MainActivity.class))")
+                        && settings.contains("NavTransitions.backToRoot(this, new Intent(this, DiaryActivity.class))"));
+        Assert.ok("设置页：卡片展开时返回先收卡片（手势不退出页面）",
+                settings.contains("installSettingsBack()")
+                        && settings.contains("accountCard.collapse()")
+                        && settings.contains("return !(accountCard != null && accountCard.isExpanded());"));
+        Assert.ok("设置页：离屏无动画复位卡片 + 主题只重建一次 + 保留滚动",
+                settings.contains("accountCard.resetCollapsed()") && settings.contains("recreating")
+                        && settings.contains("STATE_SCROLL"));
+        Assert.ok("设置页不再覆写旧 onBackPressed", !settings.contains("public void onBackPressed"));
+
+        String diary = read(PKG + "DiaryActivity.java");
+        Assert.ok("日记页：继承 NavActivity，二级详情 push、去设置 pushAndFinish、回首页 backToRoot",
+                diary.contains("public class DiaryActivity extends NavActivity")
+                        && diary.contains("installPopBack()")
+                        && diary.contains("NavTransitions.push(this, i)")
+                        && diary.contains("NavTransitions.pushAndFinish(this, new Intent(this, AppSettingsActivity.class))")
+                        && diary.contains("NavTransitions.backToRoot(this, new Intent(this, MainActivity.class))"));
+        String detail = read(PKG + "DiaryDetailActivity.java");
+        Assert.ok("日记详情：继承 NavActivity，返回 pop、查看原帖 backToRoot",
+                detail.contains("public class DiaryDetailActivity extends NavActivity")
+                        && detail.contains("installPopBack()")
+                        && detail.contains("NavTransitions.pop(this)")
+                        && detail.contains("NavTransitions.backToRoot(this, i)")
+                        && !detail.contains("startActivity("));
+        String profile = read(PKG + "ProfileEditActivity.java");
+        Assert.ok("个人信息编辑：继承 NavActivity，返回/保存 pop、网页版编辑 backToRoot",
+                profile.contains("public class ProfileEditActivity extends NavActivity")
+                        && profile.contains("installPopBack()")
+                        && profile.contains("NavTransitions.pop(this)")
+                        && profile.contains("NavTransitions.backToRoot(this, i)"));
+        String info = read(PKG + "AppInfoActivity.java");
+        String lic = read(PKG + "LicenseActivity.java");
+        Assert.ok("应用介绍/开源许可：继承 NavActivity，返回 pop",
+                info.contains("public class AppInfoActivity extends NavActivity")
+                        && info.contains("installPopBack()") && info.contains("NavTransitions.pop(this)")
+                        && lic.contains("public class LicenseActivity extends NavActivity")
+                        && lic.contains("installPopBack()") && lic.contains("NavTransitions.pop(this)"));
+        Assert.ok("二级页返回按钮不再直接 finish()",
+                !info.contains("setOnClickListener(v -> finish())")
+                        && !lic.contains("setOnClickListener(v -> finish())")
+                        && !profile.contains("setOnClickListener(v -> finish())")
+                        && !detail.contains("setOnClickListener(v -> finish())"));
+
+        String wc = read(PKG + "WidgetConfigActivity.java");
+        Assert.ok("小部件编辑：设置内入口跟随主题并 pop，桌面入口保留 WidgetDialog 主题",
+                wc.contains("public class WidgetConfigActivity extends NavActivity")
+                        && wc.contains("ThemeManager.apply(this)")
+                        && wc.contains("setTheme(R.style.AppTheme_WidgetDialog)")
+                        && wc.contains("installPopBack()")
+                        && wc.contains("NavTransitions.pop(WidgetConfigActivity.this)"));
+
+        // 6) 账号卡片 Container Transform：只做 bounds/clip/alpha，不重排、不拉伸、可中断
+        String card = read(PKG + "AccountCardController.java");
+        Assert.ok("卡片动画时间轴：280ms、容器 0–180ms、摘要 0–70ms、详情 200–280ms",
+                card.contains("DUR = (int) NavTransitions.DURATION_MS")
+                        && card.contains("MORPH_END = 180f / 280f")
+                        && card.contains("SUMMARY_END = 70f / 280f")
+                        && card.contains("DETAIL_START = 200f / 280f"));
+        Assert.ok("卡片容器自绘圆角矩形、详情用画布裁剪（不缩放文字）",
+                card.contains("new MorphView(") && card.contains("drawRoundRect(")
+                        && card.contains("new ClipFrame(") && card.contains("canvas.clipRect(clip)")
+                        && !card.contains("expandCard") && !card.contains("expandBg"));
+        Assert.ok("卡片动画不再每帧改 LayoutParams / translationY",
+                !card.contains("setTranslationY") && !card.contains("lp.width")
+                        && !card.contains("animating") && card.contains("new LinearInterpolator()"));
+        Assert.ok("卡片可从当前进度反向、离屏无动画复位",
+                card.contains("public boolean isExpanded()") && card.contains("return expanded || overlay != null;")
+                        && card.contains("targetProgress == 0f") && card.contains("public void resetCollapsed()"));
+        Assert.ok("卡片在系统减弱动态下直接到达终态",
+                card.contains("NavTransitions.isReducedMotion(activity)"));
+        Assert.ok("卡片「个人信息编辑」直接推页，不再并行收起",
+                card.contains("NavTransitions.push(activity, new Intent(activity, ProfileEditActivity.class))")
+                        && !card.contains("collapse();\n            // 进入原生"));
     }
 
     // ---------- 发版流程 / 公告 ----------

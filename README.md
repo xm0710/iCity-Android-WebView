@@ -3,7 +3,7 @@
 把 https://icity.ly 网页封装成的 Android 应用（WebView 壳）。应用显示名为 **iCity**；仓库/项目名为 `iCity-Android-WebView`。
 
 - 发布仓库：https://github.com/xm0710/iCity-Android-WebView
-- 当前版本：**1.4**（versionCode 5）
+- 当前版本：**1.5**（versionCode 6）
 
 ## 文档
 
@@ -11,8 +11,9 @@
 |---|---|
 | `页面结构与交互设计.md` | 页面清单、逐页布局与交互、主题配色规范、小部件结构 |
 | `项目手册-环境与工作流程.md` | 环境/构建/测试命令、签名、版本规则、出包流程、公告规范、铁律、Git 规范 |
-| `测试流程说明.md` | 测试架构（JVM 逻辑与结构 234 + APK 核对 3）、怎么跑、守卫为什么存在、写测试规范 |
-| `iCity开发计划.md` | v1.1 / v1.2 / v1.3 / v1.4 已完成阶段回顾 + 后续候选清单 |
+| `测试流程说明.md` | 测试架构（JVM 逻辑与结构 277 + APK 核对 3）、怎么跑、守卫为什么存在、写测试规范 |
+| `导航转场统一方案.md` | v1.5 页面转场规范：导航入口清单、参数表、中断/减弱动态、Compose 对应目标 |
+| `iCity开发计划.md` | v1.1 / v1.2 / v1.3 / v1.4 / v1.5 已完成阶段回顾 + 后续候选清单 |
 
 ## 文件
 
@@ -20,7 +21,7 @@
 - `build.sh` —— 一键重新构建脚本（支持 `ANDROID_SDK` / `JAVA_HOME` / `VERSION_NAME` / `VERSION_CODE` 环境变量）
 - `java/` `res/` `AndroidManifest.xml` —— 源码与资源
 - `.github/workflows/release-apk.yml` —— 打 `v*` tag 时自动发 Release 并附上 `icity.apk`
-- `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
+- `v1.5-changes.md` / `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
 - `test.sh` + `tests/` —— 零依赖测试（JVM 逻辑/结构断言 + APK 成品核对）
 - `页面结构与交互设计.md` / `项目手册-环境与工作流程.md` / `测试流程说明.md` / `iCity开发计划.md` —— 项目流程文档
 
@@ -29,7 +30,7 @@
 | 项目 | 值 |
 |------|-----|
 | 包名 | com.icity.app |
-| 版本 | 1.4 (versionCode 5) |
+| 版本 | 1.5 (versionCode 6) |
 | 应用名 | iCity |
 | 最低系统 | Android 5.0 (API 21) |
 | 目标系统 | Android 14 (API 34) |
@@ -68,6 +69,14 @@
 - 支持 JavaScript、Cookie 登录态、DOM Storage、图片/文件上传（可选中/拍照）、视频全屏、地理定位
 - 返回键优先在网页内回退，无历史时才退出应用
 
+## v1.5 更新
+
+- **页面切换统一**：统一唯一一套 280ms 转场 —— 推进（首页→设置、一级→二级、首页→日记）新页从右侧 +24dp 淡入、旧页向左 -8dp 且透明度降到 0.6；返回与底栏向左切换完全反向镜像（当前页 +24dp 淡出、上一页 -8dp/0.6 复原）；二级页「查看原帖/网页版编辑」回首页也按反向播放；ease-out、无缩放/旋转/弹跳
+- **账号卡片 Container Transform 重写**：容器表面自绘圆角矩形 + 详情全屏静态排版/画布裁剪 + 透明度分段（总 280ms：容器 0–180ms、摘要 0–70ms 淡出、详情 200–280ms 淡入），不再每帧改 `LayoutParams`、不重排/不拉伸文字；收起沿原时间轴反向，可随时从当前进度反向；点「个人信息编辑」直接推页不与收起并行，离开设置页无动画复位
+- **返回统一**：返回键/系统返回/手势返回统一走 `NavActivity + NavBack + PageBack`；Android 14+ 接入预测性返回进度 1:1 跟手（可取消、从当前位置继续、提交不重播）；旧系统 `overridePendingTransition` 兼容；约 320ms 转场锁防重复点击叠页
+- **减弱动态**：系统「移除动画」/动画比例 0 时页面改 120ms 淡入淡出（无位移），卡片直接到达终态
+- **二级页主题与稳定性**：设置内进入「编辑小部件内容」改为普通 App 主题页面并走 push（桌面小部件选择器进入仍保留系统对话框）；「开源许可」统一 App 主题；主题禁用启动预览，深色不再闪白；设置页切主题只重建一次并保留滚动位置；首页仅在主题真正变化时重建底部导航栏
+
 ## v1.4 更新
 
 - **日记同步全量翻页**：修复只拿到更新后新发日记的问题——按 icity.ly「载入更多」协议（`IC-Load-More: true` + 翻页游标）逐页取回全部往期日记；缓存升级 v2，自动丢弃旧版错抓数据
@@ -104,7 +113,7 @@
 - 检查地址：`https://api.github.com/repos/xm0710/iCity-Android-WebView/releases?per_page=20`
 - **镜像优先**：以上地址与安装包下载都会先拼 `https://gh-proxy.com/`（其次 `ghproxy.net`、`ghfast.top`），全部失败才回退直连
 - 入口：设置 → 软件更新（手动检查）；启动时也会静默检查（6 小时内最多一次，仅发现新版本才弹窗）
-- 发版流程：改版本号 → `bash build.sh` → 提交 → 打 tag `v1.4` 推送 → GitHub Actions 自动创建 Release 并上传 `icity.apk`
+- 发版流程：改版本号 → `bash build.sh` → 提交 → 打 tag `v1.5` 推送 → GitHub Actions 自动创建 Release 并上传 `icity.apk`
 
 ## 桌面小部件（仿 KWGT 样式）
 
@@ -139,6 +148,6 @@ BUILD_TOOLS="E:/DevTools/android-sdk/build-tools/34.0.0" \
 bash test.sh
 ```
 
-- 零依赖自写断言器（`tests/`）：纯 JVM 跑 `UpdateChecker`（28 项）+ `Diary` 解析/去重/全量翻页脚本（76 项）+ 源码/资源结构守卫（130 项）= 234 项；
-- 再用 aapt2 / apksigner 核对 `icity.apk` 的应用名、版本号、签名指纹 3 项，共 237 项；
+- 零依赖自写断言器（`tests/`）：纯 JVM 跑 `UpdateChecker`（28 项）+ `Diary` 解析/去重/全量翻页脚本（65 项）+ 源码/资源结构守卫（184 项）= **277 项**；
+- 再用 aapt2 / apksigner 核对 `icity.apk` 的应用名、版本号、签名指纹 3 项，共 **280 项**；
 - 详见 `测试流程说明.md`。

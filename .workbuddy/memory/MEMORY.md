@@ -18,7 +18,11 @@
 - 小部件头像必须 `WidgetProvider.circleCrop` 预裁圆（≤200px）；浅色布局只用 `*_light` 背景，卡片/标题栏同色。
 
 - 日记页签（v1.3）：底部导航 首页 | 日记 | 设置；`DiaryActivity` 用 1px 隐藏 WebView（共享登录 Cookie）翻页 `/u/<账号>/posts?page=N`，注入 `DiaryScraper.SCRAPE_JS`，`Diary.merge` 去重（url > id > 正文哈希，新抓取在前）后写 `filesDir/diaries.json`（`DiaryStore`）。
+- 日记页签（v1.4 已改）：不再 `?page=N` 硬翻/SCRAPE_JS；用 `SCRAPE_ALL_JS` 在页面内按站点「载入更多」协议（`IC-Load-More: true` + `data-online-bottom-time` / `data-load-more-page` 游标）fetch 全量翻页，轮询 `window.__icityDiaryResult`；正文只取 `div.comment`（避开 `a.comment` 回复元信息），时间取 `time.timeago` 并排除 `.comment/.comments/.replies/.reply/a.comment`；`DiaryStore` 为 `{"version":2,"items":[...]}`；`Diary.displayContent()` 纯媒体占位。
+- 小部件（v1.4）：4×2（250dp×110dp），标题栏 26dp，标题/昵称/账号左对齐，正文 2 行，天气与时间同一行；天气留空时 `widget_weather_row` 设为 GONE（ProfileEdit/WidgetConfig 可清空，AccountCard 同步隐藏）。
 - 日记条目不记头像（`Diary` 无头像字段，列表不得加 ImageView）；只记账号名称/完整正文/媒体标签（`image`→「图片」、`video`→「视频」）/时间/链接。
 - 长文截断用 `FadeTextView`（`LinearGradient` 着色器淡出 + `ellipsize=END`，按 `getEllipsisCount` 判断，不盖底色），日记列表 3 行、小部件预览 2 行；点条目进 `DiaryDetailActivity` 展示全文，「查看原帖」经 `MainActivity(open_url)` 只允许 icity.ly 链接。
 - 账号卡片展开内容 = A+C+E（A 微信式资料头部：大头像/昵称/编辑按钮/账号/签名/天气胶囊；C 小部件预览卡 `buildWidgetPreview`；E 数字概览 `statTile`：往期日记篇数 / 资料完整度 x/5 / 当前版本），整页 ScrollView。
 - 应用介绍页需同步新功能文案（日记页签、账号卡片 A+C+E）。
+- 转场统一（v1.5）：所有导航 Activity 继承 `NavActivity`，统一走 `NavTransitions.push/pushAndFinish/backToRoot/pop`（280ms fast_out_slow_in；push 新页 +24dp、旧页 -8dp/0.6；pop 完全镜像；回根也用 pop；320ms 转场锁）；`PageBack` + API34 `OnBackAnimationCallback` 驱动预测性返回；减弱动态改 120ms 淡入淡出；`AndroidManifest` enableOnBackInvokedCallback=true，主题 windowDisablePreview（无白闪）；WidgetConfig 设置内入口走 App 主题 push、桌面入口 AppTheme.WidgetDialog，License 用 AppTheme.Native。
+- 账号卡片（v1.5 重写）：`AccountCardController` 用 `MorphView` 自绘圆角矩形 + `ClipFrame` canvas.clipRect + alpha 分段（280ms：容器 0–180 / 摘要 0–70 / 详情 200–280），禁止 setLayoutParams/translationY；可中断从当前进度反向；`resetCollapsed()` 在设置页 onStop 调用；点「个人信息编辑」直接 push，返回看到普通卡片。

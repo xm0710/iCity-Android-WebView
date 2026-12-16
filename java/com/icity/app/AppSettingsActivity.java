@@ -11,14 +11,19 @@ import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebStorage;
 import android.widget.FrameLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-public class AppSettingsActivity extends Activity {
+public class AppSettingsActivity extends NavActivity {
+
+    private static final String STATE_SCROLL = "settings_scroll_y";
 
     private TextView themeValue;
     private AccountCardController accountCard;
+    private ScrollView settingsScroll;
     private boolean shownGxt;
+    private boolean recreating;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,6 +35,11 @@ public class AppSettingsActivity extends Activity {
         // 液态玻璃页面底 + 账号卡片（Container Transform）固定在设置页顶部插槽
         FrameLayout root = findViewById(R.id.settings_root);
         root.setBackground(Glass.page(this));
+        settingsScroll = findViewById(R.id.settings_scroll);
+        if (savedInstanceState != null && settingsScroll != null) {
+            final int y = savedInstanceState.getInt(STATE_SCROLL, 0);
+            settingsScroll.post(() -> settingsScroll.scrollTo(0, y));
+        }
         ViewGroup slot = findViewById(R.id.account_card_slot);
         accountCard = new AccountCardController(this, root);
         accountCard.attach(slot);
@@ -43,18 +53,16 @@ public class AppSettingsActivity extends Activity {
             Intent i = new Intent(this, WidgetConfigActivity.class);
             i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID);
-            startActivity(i);
+            NavTransitions.push(this, i);
         });
 
         findViewById(R.id.row_update).setOnClickListener(v -> Updater.promptIfNew(this, true));
 
-        findViewById(R.id.row_app_info).setOnClickListener(v -> {
-            startActivity(new Intent(this, AppInfoActivity.class));
-        });
+        findViewById(R.id.row_app_info).setOnClickListener(v ->
+                NavTransitions.push(this, new Intent(this, AppInfoActivity.class)));
 
-        findViewById(R.id.row_license).setOnClickListener(v -> {
-            startActivity(new Intent(this, LicenseActivity.class));
-        });
+        findViewById(R.id.row_license).setOnClickListener(v ->
+                NavTransitions.push(this, new Intent(this, LicenseActivity.class)));
 
         findViewById(R.id.row_clear_cache).setOnClickListener(v ->
                 new AlertDialog.Builder(this)
@@ -75,10 +83,9 @@ public class AppSettingsActivity extends Activity {
 
         // 底部导航：首页 / 日记 / 设置（当前）
         findViewById(R.id.nav_home).setOnClickListener(v -> goHome());
-        findViewById(R.id.nav_diary).setOnClickListener(v -> {
-            startActivity(new Intent(this, DiaryActivity.class));
-            finish();
-        });
+        // 设置 → 日记是向左的底栏切换：按返回方向（pop）反向播放
+        findViewById(R.id.nav_diary).setOnClickListener(v ->
+                NavTransitions.backToRoot(this, new Intent(this, DiaryActivity.class)));
 
         TextView footer = findViewById(R.id.version_footer);
         footer.setText("iCity " + Updater.currentVersionName(this) + " · 个人封装版");
@@ -86,27 +93,71 @@ public class AppSettingsActivity extends Activity {
         updateValue.setText("当前版本 " + Updater.currentVersionName(this));
 
         refreshSelection();
+        installSettingsBack();
+    }
+
+    private void installSettingsBack() {
+        final PageBack pageBack = new PageBack(this);
+        installBack(new NavBack() {
+            @Override
+            public void onBack() {
+                if (accountCard != null && accountCard.isExpanded()) accountCard.collapse();
+                else NavTransitions.pop(AppSettingsActivity.this);
+            }
+
+            @Override
+            public boolean canDriveGesture() {
+                // 卡片展开时手势只负责收起卡片，不退出设置页
+                return !(accountCard != null && accountCard.isExpanded());
+            }
+
+            @Override
+            public void onGestureStart() {
+                pageBack.onGestureStart();
+            }
+
+            @Override
+            public void onGestureProgress(float progress) {
+                pageBack.onGestureProgress(progress);
+            }
+
+            @Override
+            public void onGestureCancel() {
+                pageBack.onGestureCancel();
+            }
+
+            @Override
+            public void onGestureInvoke() {
+                pageBack.onGestureInvoke();
+            }
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // 从别处改了主题返回时，整套主题需要重建
-        if (shownGxt != ThemeManager.isGxt(this)) {
+        // 从别处改了主题返回时，整套主题只重建一次
+        if (!recreating && shownGxt != ThemeManager.isGxt(this)) {
+            recreating = true;
             recreate();
             return;
         }
+        recreating = false;
         refreshSelection();
         if (accountCard != null) accountCard.refresh();
     }
 
     @Override
-    public void onBackPressed() {
-        if (accountCard != null && accountCard.isExpanded()) {
-            accountCard.collapse();
-        } else {
-            super.onBackPressed();
-        }
+    protected void onStop() {
+        super.onStop();
+        // 离屏时无动画复位为普通收起卡片（进入编辑页再返回不会重播收起动画）
+        if (accountCard != null) accountCard.resetCollapsed();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (settingsScroll != null) outState.putInt(STATE_SCROLL, settingsScroll.getScrollY());
     }
 
     private void showThemeDialog() {
@@ -127,10 +178,7 @@ public class AppSettingsActivity extends Activity {
     }
 
     private void goHome() {
-        Intent i = new Intent(this, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(i);
-        finish();
+        NavTransitions.backToRoot(this, new Intent(this, MainActivity.class));
     }
 
     private void refreshSelection() {
@@ -152,7 +200,8 @@ public class AppSettingsActivity extends Activity {
         sp.edit().putString(WidgetProvider.KEY_THEME, theme).apply();
         refreshWidgets();
         Toast.makeText(this, "主题已切换，设置页、首页与小部件已更新", Toast.LENGTH_SHORT).show();
-        // 设置页自身立即按新主题重绘
+        // 设置页自身立即按新主题重绘（只重建一次，滚动位置由 onSaveInstanceState 保留）
+        recreating = true;
         recreate();
     }
 
