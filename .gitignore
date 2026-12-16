@@ -1,0 +1,13 @@
+# 构建中间产物
+build/
+*.class
+*.dex
+
+# 本地配置
+keystore.properties
+*.jks
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
