@@ -1,0 +1,60 @@
+name: 发布 APK 到 Releases
+
+# 打 tag（v*）时自动创建 Release，并把仓库根目录的 icity.apk 作为附件上传。
+# 版本约定：tag = v1.1  →  App 内 versionName = 1.1  →  更新检查用它比较版本。
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 定位 APK 并生成发布说明
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "icity.apk" ]; then
+            echo "::error::找不到仓库根目录的 icity.apk"
+            exit 1
+          fi
+          NOTES="/tmp/release-notes.md"
+          {
+            CHANGES="${TAG}-changes.md"
+            if [ -f "$CHANGES" ]; then
+              cat "$CHANGES"
+            else
+              echo "iCity ${TAG}"
+            fi
+          } > "$NOTES"
+          SHA="$(sha256sum icity.apk | awk '{print $1}')"
+          # 隐藏校验行：GitHub 渲染不可见，App 端解析读取用于安装前校验
+          printf '\n<!-- APK SHA-256: %s -->\n' "$SHA" >> "$NOTES"
+          echo "APK: $(du -h icity.apk | cut -f1)  SHA-256: $SHA"
+
+      - name: 创建或更新 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          NOTES: /tmp/release-notes.md
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，覆盖附件并刷新说明"
+            gh release upload "$TAG" icity.apk --clobber
+            gh release edit "$TAG" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" icity.apk \
+              --title "$TAG" \
+              --notes-file "$NOTES"
+          fi
+          echo "### 发布完成：$TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 附件：\`icity.apk\`" >> "$GITHUB_STEP_SUMMARY"

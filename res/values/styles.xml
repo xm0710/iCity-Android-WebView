@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 原生浏览器风：白底 + 蓝色强调 -->
+    <style name="AppTheme.Native" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:colorAccent">#1976D2</item>
+        <item name="android:statusBarColor">#1976D2</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="icityPageBg">#FFFFFF</item>
+        <item name="icityCardBg">#FFFFFF</item>
+        <item name="icityCardStroke">#E6E8EB</item>
+        <item name="icityTextPrimary">#1F1F1F</item>
+        <item name="icityTextSecondary">#5F6368</item>
+        <item name="icityTextHint">#9AA0A6</item>
+        <item name="icityAccent">#1976D2</item>
+        <item name="icityDivider">#ECECEC</item>
+        <item name="icityIconBg">#1976D2</item>
+        <item name="icityNavBg">#FFFFFF</item>
+        <item name="icityNavInactive">#5F6368</item>
+    </style>
+
+    <!-- 谷歌·推特风：深色 Material + 推特蓝强调 -->
+    <style name="AppTheme.Gxt" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#15202B</item>
+        <item name="android:colorAccent">#1D9BF0</item>
+        <item name="android:statusBarColor">#15202B</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="icityPageBg">#15202B</item>
+        <item name="icityCardBg">#1E2A36</item>
+        <item name="icityCardStroke">#2F3B48</item>
+        <item name="icityTextPrimary">#E7E9EA</item>
+        <item name="icityTextSecondary">#8B98A5</item>
+        <item name="icityTextHint">#6E7B88</item>
+        <item name="icityAccent">#1D9BF0</item>
+        <item name="icityDivider">#2F3B48</item>
+        <item name="icityIconBg">#1D9BF0</item>
+        <item name="icityNavBg">#15202B</item>
+        <item name="icityNavInactive">#8B98A5</item>
+    </style>
+</resources>

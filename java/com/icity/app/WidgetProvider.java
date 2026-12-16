@@ -1,0 +1,185 @@
+package com.icity.app;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.Html;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.widget.RemoteViews;
+
+public class WidgetProvider extends AppWidgetProvider {
+
+    public static final String PREFS = "icity_widget_prefs";
+    public static final String KEY_NICKNAME = "nickname";
+    public static final String KEY_ACCOUNT = "account";
+    public static final String KEY_CONTENT = "content";
+    public static final String KEY_WEATHER = "weather";
+    public static final String KEY_THEME = "theme";
+    public static final String THEME_NATIVE = "native"; // 原生浏览器风（KWGT 模板）
+    public static final String THEME_GXT = "gxt";       // 谷歌·推特风（Material You）
+    public static final String EXTRA_ACTION = "widget_action";
+
+    // 抓取时用于标记图片位置的占位符
+    private static final String IMG_TOKEN = "\u3010IMG\u3011"; // 【IMG】
+
+    // 运行时强制设色（避免 MIUI/HyperOS 深色模式强制反色导致黑字）
+    private static final int NIGHT_PRIMARY = 0xFFEDEDED;   // 深色模式主文字（白）
+    private static final int NIGHT_BODY = 0xFFF5F5F5;      // 深色模式正文（白）
+    private static final int NIGHT_SECOND = 0xFF9A9A9A;    // 深色模式次要文字（灰）
+    private static final int DAY_PRIMARY = 0xFF222222;     // 浅色模式主文字（黑）
+    private static final int DAY_BODY = 0xFF1A1A1A;        // 浅色模式正文（黑）
+    private static final int DAY_SECOND = 0xFF9E9E9E;      // 浅色模式次要文字（灰）
+
+    public static final String DEFAULTS[] = {
+        "希望永远自由", "@YuleBest", "我再也不要再当舔狗了", "肇庆市 25°C"
+    };
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        for (int id : appWidgetIds) {
+            updateWidget(context, appWidgetManager, id);
+        }
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if ("com.icity.app.UPDATE_WIDGET".equals(intent.getAction())) {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+            ComponentName cn = new ComponentName(context, WidgetProvider.class);
+            int[] ids = mgr.getAppWidgetIds(cn);
+            for (int id : ids) updateWidget(context, mgr, id);
+        }
+    }
+
+    private static int flags() {
+        int f = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) f |= PendingIntent.FLAG_IMMUTABLE;
+        return f;
+    }
+
+    // 打开应用（可带 action）
+    private static PendingIntent openApp(Context context, int reqCode, String action) {
+        Intent i = new Intent(context, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (action != null) i.putExtra(EXTRA_ACTION, action);
+        return PendingIntent.getActivity(context, reqCode, i, flags());
+    }
+
+    // 打开配置页
+    private static PendingIntent openConfig(Context context, int widgetId) {
+        Intent i = new Intent(context, WidgetConfigActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+        return PendingIntent.getActivity(context, 900 + widgetId, i, flags());
+    }
+
+    // 存为图片
+    private static PendingIntent openSaveImage(Context context) {
+        Intent i = new Intent(context, SaveImageActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(context, 1200, i, flags());
+    }
+
+    public static void updateWidget(Context context, AppWidgetManager mgr, int widgetId) {
+        SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String nickname = sp.getString(KEY_NICKNAME, DEFAULTS[0]);
+        String account = sp.getString(KEY_ACCOUNT, DEFAULTS[1]);
+        String content = sp.getString(KEY_CONTENT, DEFAULTS[2]);
+        String weather = sp.getString(KEY_WEATHER, DEFAULTS[3]);
+        String theme = sp.getString(KEY_THEME, THEME_NATIVE);
+        boolean gxt = THEME_GXT.equals(theme);
+
+        // 按主题 + 系统深浅色选择 4 套布局之一
+        boolean night = isNightMode(context);
+        int layoutId;
+        if (gxt) {
+            layoutId = night ? R.layout.widget_gxt_layout : R.layout.widget_gxt_layout_light;
+        } else {
+            layoutId = night ? R.layout.widget_layout : R.layout.widget_layout_light;
+        }
+        RemoteViews views = new RemoteViews(context.getPackageName(), layoutId);
+
+        // 头像：优先用抓取缓存
+        java.io.File avatarFile = new java.io.File(context.getFilesDir(), "widget_avatar_local.png");
+        if (avatarFile.exists()) {
+            android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(avatarFile.getAbsolutePath());
+            if (bm != null) views.setImageViewBitmap(R.id.widget_avatar, bm);
+        }
+
+        // 文本
+        views.setTextViewText(R.id.widget_nickname, nickname);
+        views.setTextViewText(R.id.widget_title, nickname + " · 日记");
+        views.setTextViewText(R.id.widget_account, account);
+        views.setTextViewText(R.id.widget_weather, weather);
+        Spanned contentSpan = buildContentSpan(content, night, gxt);
+        views.setTextViewText(R.id.widget_content, contentSpan);
+
+        // ===== 运行时强制设色（修复深色模式被强制反色成黑字）=====
+        // 按主题选择配色；gxt 主题标题/导航为 Google 蓝，正文近黑/近白
+        int primary, body, second;
+        if (gxt) {
+            primary = night ? 0xFF8AB4F8 : 0xFF1A73E8;  // 标题：Google 蓝
+            body = night ? 0xFFE8EAED : 0xFF202124;      // 正文
+            second = night ? 0xFF8B98A5 : 0xFF5F6368;    // 次要文字
+        } else {
+            primary = night ? NIGHT_PRIMARY : DAY_PRIMARY;
+            body = night ? NIGHT_BODY : DAY_BODY;
+            second = night ? NIGHT_SECOND : DAY_SECOND;
+        }
+        views.setInt(R.id.widget_title, "setTextColor", primary);
+        views.setInt(R.id.widget_nickname, "setTextColor", gxt ? body : primary);
+        views.setInt(R.id.widget_content, "setTextColor", body);
+        views.setInt(R.id.widget_account, "setTextColor", second);
+        views.setInt(R.id.widget_weather, "setTextColor", second);
+        views.setInt(R.id.widget_time, "setTextColor", second);
+        views.setInt(R.id.widget_like_text, "setTextColor", second);
+        views.setInt(R.id.widget_save_text, "setTextColor", second);
+
+        // ===== 全部按钮可交互 =====
+        views.setOnClickPendingIntent(R.id.widget_root, openApp(context, 0, null));
+        views.setOnClickPendingIntent(R.id.widget_back, openApp(context, 1, null));
+        views.setOnClickPendingIntent(R.id.widget_title, openApp(context, 2, null));
+        views.setOnClickPendingIntent(R.id.widget_profile, openApp(context, 3, null));
+        views.setOnClickPendingIntent(R.id.widget_avatar, openApp(context, 4, null));
+        views.setOnClickPendingIntent(R.id.widget_body, openApp(context, 5, null));
+        views.setOnClickPendingIntent(R.id.widget_content, openApp(context, 6, null));
+        views.setOnClickPendingIntent(R.id.widget_weather_row, openApp(context, 7, null));
+        views.setOnClickPendingIntent(R.id.widget_time_row, openApp(context, 8, null));
+
+        views.setOnClickPendingIntent(R.id.widget_like, openApp(context, 10, "like"));
+        views.setOnClickPendingIntent(R.id.widget_save, openSaveImage(context));
+        views.setOnClickPendingIntent(R.id.widget_more, openConfig(context, widgetId));
+
+        mgr.updateAppWidget(widgetId, views);
+    }
+
+    // 生成富文本：普通文字用系统默认色；【IMG】占位渲染为灰色「图片信息」
+    private static Spanned buildContentSpan(String raw, boolean night, boolean gxt) {
+        if (raw == null) raw = "";
+        String escaped = TextUtils.htmlEncode(raw);
+        String imgGray = gxt ? (night ? "#8B98A5" : "#9AA0A6") : (night ? "#8E8E8E" : "#9E9E9E");
+        String imgHtml = "<font color='" + imgGray + "'>［图片信息］</font>";
+        String html = escaped.replace(IMG_TOKEN, imgHtml);
+        html = html.replace("\n", "<br/>");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            return Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY);
+        } else {
+            return Html.fromHtml(html);
+        }
+    }
+
+    // 判断系统是否深色模式
+    private static boolean isNightMode(Context context) {
+        int ui = context.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return ui == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+}

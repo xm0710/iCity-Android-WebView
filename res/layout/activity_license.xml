@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#FFF7F7F9">
+
+    <!-- 顶部：返回箭头 + 标题（无 actionbar，跟截图一致） -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp"
+        android:paddingTop="28dp"
+        android:paddingBottom="18dp">
+
+        <ImageView
+            android:id="@+id/license_back"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:src="@drawable/ic_back_black"
+            android:scaleType="centerInside"
+            android:clickable="true" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="开源许可"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#FF1A1A1A"
+            android:layout_marginLeft="18dp" />
+    </LinearLayout>
+
+    <!-- 白色圆角卡片 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:background="@drawable/license_card_bg"
+        android:layout_marginLeft="14dp"
+        android:layout_marginRight="14dp"
+        android:layout_marginBottom="16dp"
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp"
+        android:paddingTop="22dp"
+        android:paddingBottom="22dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="AndroidLiquidGlass / Backdrop"
+            android:textSize="19sp"
+            android:textColor="#FF1A1A1A" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="版本 2.0.1 · Apache License 2.0"
+            android:textSize="14sp"
+            android:textColor="#FF8A8A8E"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:id="@+id/license_source"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="源码：https://github.com/Kyant0/AndroidLiquidGlass"
+            android:textSize="14sp"
+            android:textColor="#FF1A73E8"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="14dp" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+            <TextView
+                android:id="@+id/license_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp"
+                android:textColor="#FF4A4A4E" />
+        </ScrollView>
+    </LinearLayout>
+</LinearLayout>

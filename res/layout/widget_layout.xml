@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 深色（夜晚）版：严格按 KWGT 模板，额头收窄 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_card_bg">
+
+    <!-- 标题栏：返回箭头 + 居中标题 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/widget_header_bg"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp">
+
+        <ImageView
+            android:id="@+id/widget_back"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:src="@drawable/ic_back"
+            android:scaleType="centerInside"
+            android:clickable="true" />
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:text="希望永远自由 · 日记"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#FFEDEDED"
+            android:clickable="true" />
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:src="@drawable/ic_back"
+            android:alpha="0" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@drawable/widget_divider" />
+
+    <!-- 内容区 -->
+    <LinearLayout
+        android:id="@+id/widget_body"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="14dp"
+        android:clickable="true">
+
+        <!-- 头像 + 昵称 + @账号 -->
+        <LinearLayout
+            android:id="@+id/widget_profile"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clickable="true">
+
+            <ImageView
+                android:id="@+id/widget_avatar"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@drawable/widget_avatar"
+                android:scaleType="centerCrop"
+                android:clickable="true" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingLeft="13dp">
+
+                <TextView
+                    android:id="@+id/widget_nickname"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="希望永远自由"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="#FFEDEDED" />
+
+                <TextView
+                    android:id="@+id/widget_account"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="@YuleBest"
+                    android:textSize="12sp"
+                    android:layout_marginTop="3dp"
+                    android:textColor="#FF9A9A9A" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 正文（图片以灰色［图片信息］显示） -->
+        <TextView
+            android:id="@+id/widget_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:maxLines="5"
+            android:ellipsize="end"
+            android:text="我再也不要再当舔狗了"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:lineSpacingExtra="3dp"
+            android:textColor="#FFF5F5F5"
+            android:clickable="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- 天气 -->
+        <LinearLayout
+            android:id="@+id/widget_weather_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:clickable="true">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_weather"
+                android:scaleType="centerInside" />
+
+            <TextView
+                android:id="@+id/widget_weather"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:text="肇庆市 25°C"
+                android:textSize="12sp"
+                android:layout_marginLeft="9dp"
+                android:textColor="#FF9A9A9A" />
+        </LinearLayout>
+
+        <!-- 时间 -->
+        <LinearLayout
+            android:id="@+id/widget_time_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingTop="5dp"
+            android:clickable="true">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_clock"
+                android:scaleType="centerInside" />
+
+            <TextClock
+                android:id="@+id/widget_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format24Hour="yyyy-MM-dd HH:mm"
+                android:format12Hour="yyyy-MM-dd HH:mm"
+                android:textSize="12sp"
+                android:layout_marginLeft="9dp"
+                android:textColor="#FF9A9A9A" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@drawable/widget_divider" />
+
+    <!-- 功能底栏：喜欢 | 存为图片 | ··· -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:id="@+id/widget_like"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:clickable="true">
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_like"
+                android:scaleType="centerInside" />
+            <TextView
+                android:id="@+id/widget_like_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="喜欢"
+                android:textSize="12sp"
+                android:layout_marginLeft="6dp"
+                android:textColor="#FF9A9A9A" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="1dp"
+            android:layout_height="18dp"
+            android:background="@drawable/widget_divider" />
+
+        <LinearLayout
+            android:id="@+id/widget_save"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:clickable="true">
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_save"
+                android:scaleType="centerInside" />
+            <TextView
+                android:id="@+id/widget_save_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="存为图片"
+                android:textSize="12sp"
+                android:layout_marginLeft="6dp"
+                android:textColor="#FF9A9A9A" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="1dp"
+            android:layout_height="18dp"
+            android:background="@drawable/widget_divider" />
+
+        <LinearLayout
+            android:id="@+id/widget_more"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:clickable="true">
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@drawable/ic_more"
+                android:scaleType="centerInside" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

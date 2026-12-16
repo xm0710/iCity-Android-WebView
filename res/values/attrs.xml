@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 设置页跟随主题的语义色（由 AppTheme.Native / AppTheme.Gxt 赋值） -->
+    <attr name="icityPageBg" format="color" />
+    <attr name="icityCardBg" format="color" />
+    <attr name="icityCardStroke" format="color" />
+    <attr name="icityTextPrimary" format="color" />
+    <attr name="icityTextSecondary" format="color" />
+    <attr name="icityTextHint" format="color" />
+    <attr name="icityAccent" format="color" />
+    <attr name="icityDivider" format="color" />
+    <attr name="icityIconBg" format="color" />
+    <attr name="icityNavBg" format="color" />
+    <attr name="icityNavInactive" format="color" />
+</resources>
