@@ -1,11 +1,12 @@
-# iCity 项目长期约定
+# iCity 项目长期约定（应用名：iCity安卓网页封装）
 
+- 命名：应用显示名（strings.xml `app_name`、设置页应用名/页脚）为「iCity安卓网页封装」；GitHub 仓库名只允许 ASCII，用 `iCity-Android-WebView`（`UpdateChecker.REPO` 与之保持一致，改仓库名必须同步改它并重发版）。
 - 工作目录：`E:\Projects\icity-app`（纯 Android 框架 Java，无 Gradle；`build.sh` + aapt2/javac/d8/apksigner）。
-- 仓库：`https://github.com/xm0710/iCity`，分支 `main`；发版 = 打 tag `v<versionName>` 推上去，GitHub Actions（`.github/workflows/release-apk.yml`）自动把根目录 `icity.apk` 发到 Release，正文取 `v<tag>-changes.md` + 隐藏 `<!-- APK SHA-256: ... -->`。
+- 仓库：`https://github.com/xm0710/iCity-Android-WebView`，分支 `main`；发版 = 打 tag `v<versionName>` 推上去，GitHub Actions（`.github/workflows/release-apk.yml`）自动把根目录 `icity.apk` 发到 Release，正文取 `v<tag>-changes.md` + 隐藏 `<!-- APK SHA-256: ... -->`。
 - 版本：`AndroidManifest.xml` 的 versionName/versionCode 与 `build.sh`（`VERSION_NAME`/`VERSION_CODE` 默认值）一致；设置页页脚与 `update_value` 运行时读取 versionName。
 - 签名：debug.keystore 入库（证书 SHA-256 `7c904c52…3a6f329c`），务必不要换，否则无法覆盖安装。
 - 主题：`ThemeManager.apply()` 必须在 `setContentView` 前调用；设置页颜色全靠 `res/values/attrs.xml` 的 icity* 语义色 + `AppTheme.Native` / `AppTheme.Gxt`；不要写死粉色。
 - 首页 WebView 必须保持网页原色：禁止 setForceDark / algorithmic darkening，也不要加 CSS 滤镜。
-- 更新：`UpdateChecker` 锁定 `xm0710/iCity` Releases；只认非 draft / 非 prerelease 且有 .apk 附件的最高版本；下载到 `cache/update/icity.apk`，校验 body 中 SHA-256 后经 `UpdateFileProvider`(authority `com.icity.app.updatefile`) 调系统安装。
+- 更新：`UpdateChecker` 锁定 `xm0710/iCity-Android-WebView` Releases；只认非 draft / 非 prerelease 且有 .apk 附件的最高版本；下载到 `cache/update/icity.apk`，校验 body 中 SHA-256 后经 `UpdateFileProvider`(authority `com.icity.app.updatefile`) 调系统安装。
 - 网络：github.com 直连经常不通，api.github.com 可用；推送可用 GitHub REST API（Contents 初始化 → Git Data API 批量）或待网络恢复后用 git。
 - 日志：每日 `.workbuddy/memory/YYYY-MM-DD.md`。
