@@ -8,11 +8,12 @@ import java.util.regex.Pattern;
 
 /**
  * 线上更新纯逻辑：解析 GitHub Releases 列表，挑出可用的最新版本。
- * 发布仓库固定为 xm0710/iCity（发版时打 v* tag，由 GitHub Actions 自动把 icity.apk 挂到 Release）。
+ * 发布仓库固定为 xm0710/iCity-Android-WebView（iCity安卓网页封装；GitHub 仓库名不支持中文，故用英文名）
+ * 发版时打 v* tag，由 GitHub Actions 自动把 icity.apk 挂到 Release。
  */
 public final class UpdateChecker {
 
-    public static final String REPO = "xm0710/iCity";
+    public static final String REPO = "xm0710/iCity-Android-WebView";
     public static final String RELEASES_API =
             "https://api.github.com/repos/" + REPO + "/releases?per_page=20";
 

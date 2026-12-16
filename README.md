@@ -1,8 +1,8 @@
-# iCity Android App
+# iCity安卓网页封装
 
 把 https://icity.ly 网页封装成的 Android 应用（WebView 壳）。
 
-- 发布仓库：https://github.com/xm0710/iCity
+- 发布仓库：https://github.com/xm0710/iCity-Android-WebView
 - 当前版本：**1.1**（versionCode 2）
 
 ## 文件
@@ -19,7 +19,7 @@
 |------|-----|
 | 包名 | com.icity.app |
 | 版本 | 1.1 (versionCode 2) |
-| 应用名 | iCity |
+| 应用名 | iCity安卓网页封装 |
 | 最低系统 | Android 5.0 (API 21) |
 | 目标系统 | Android 14 (API 34) |
 | 签名 | v1 + v2 已签名（调试密钥，与 1.0 同一密钥可覆盖安装） |
@@ -39,7 +39,7 @@
   - **主题**：点击弹出选择框，原生浏览器风 / 谷歌·推特风二选一；切换后**设置页、首页原生 UI（导航条/悬浮钮）与桌面小部件一起更新**
   - 应用名称 / 语言（展示项）
   - 编辑小部件内容（昵称 / 日记 / 天气）
-  - **软件更新**：显示当前版本，点击检查 GitHub 仓库 `xm0710/iCity` 的新 Release
+  - **软件更新**：显示当前版本，点击检查 GitHub 仓库 `xm0710/iCity-Android-WebView` 的新 Release
   - 清除网页缓存（不删登录态）
   - **开源许可**：AndroidLiquidGlass / Backdrop 的 Apache License 2.0 全文
 - 右下角悬浮「◈ 存到小部件」按钮：把当前日记抓取到桌面小部件
@@ -59,7 +59,7 @@
 
 ## 软件更新
 
-- 检查地址：`https://api.github.com/repos/xm0710/iCity/releases?per_page=20`
+- 检查地址：`https://api.github.com/repos/xm0710/iCity-Android-WebView/releases?per_page=20`
 - 入口：设置 → 软件更新（手动检查）；启动时也会静默检查（6 小时内最多一次，仅发现新版本才弹窗）
 - 有新版本时：弹窗展示更新公告 → 点「立即更新」下载 `icity.apk` → 校验 SHA-256 → 调系统安装器
 - 首次安装需允许「安装未知来源应用」

@@ -72,7 +72,7 @@ public class AppSettingsActivity extends Activity {
         findViewById(R.id.nav_home).setOnClickListener(v -> finish());
 
         TextView footer = findViewById(R.id.version_footer);
-        footer.setText("iCity " + Updater.currentVersionName(this) + " · 个人封装版");
+        footer.setText("iCity安卓网页封装 " + Updater.currentVersionName(this) + " · 个人封装版");
         TextView updateValue = findViewById(R.id.update_value);
         updateValue.setText("当前版本 " + Updater.currentVersionName(this));
 

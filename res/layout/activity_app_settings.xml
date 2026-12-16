@@ -125,7 +125,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="iCity"
+                        android:text="iCity安卓网页封装"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
                     <TextView
@@ -382,7 +382,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:text="iCity 1.1 · 个人封装版"
+                android:text="iCity安卓网页封装 1.1 · 个人封装版"
                 android:textSize="12sp"
                 android:textColor="?attr/icityTextHint"
                 android:layout_marginTop="8dp" />
