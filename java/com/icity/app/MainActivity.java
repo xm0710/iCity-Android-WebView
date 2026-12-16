@@ -552,22 +552,44 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_FILE_CHOOSER) {
-            if (filePathCallback == null) return;
-            Uri[] results = null;
-            if (resultCode == RESULT_OK && data != null) {
-                ClipData clip = data.getClipData();
-                if (clip != null) {
-                    int n = clip.getItemCount();
-                    results = new Uri[n];
-                    for (int i = 0; i < n; i++) results[i] = clip.getItemAt(i).getUri();
-                } else if (data.getData() != null) {
-                    results = new Uri[]{data.getData()};
-                }
+        if (requestCode != REQ_FILE_CHOOSER) return;
+        if (filePathCallback == null) return;
+
+        final java.util.List<Uri> picked = new java.util.ArrayList<>();
+        if (resultCode == RESULT_OK && data != null) {
+            ClipData clip = data.getClipData();
+            if (clip != null) {
+                for (int i = 0; i < clip.getItemCount(); i++) picked.add(clip.getItemAt(i).getUri());
+            } else if (data.getData() != null) {
+                picked.add(data.getData());
             }
-            filePathCallback.onReceiveValue(results);
-            filePathCallback = null;
         }
+        final ValueCallback<Uri[]> callback = filePathCallback;
+        filePathCallback = null;
+        if (picked.isEmpty()) {
+            callback.onReceiveValue(null);
+            return;
+        }
+
+        // 大于 5MB 的图片自动压缩（后台线程，压缩完再交还给网页）
+        new Thread(() -> {
+            final Uri[] results = new Uri[picked.size()];
+            int compressed = 0;
+            for (int i = 0; i < picked.size(); i++) {
+                Uri raw = picked.get(i);
+                Uri out = ImageCompressor.compressIfNeeded(getApplicationContext(), raw);
+                if (out != raw) compressed++;
+                results[i] = out;
+            }
+            final int compressedCount = compressed;
+            runOnUiThread(() -> {
+                if (compressedCount > 0) {
+                    Toast.makeText(MainActivity.this,
+                            "图片超过 5MB，已自动压缩 " + compressedCount + " 张", Toast.LENGTH_SHORT).show();
+                }
+                callback.onReceiveValue(results);
+            });
+        }).start();
     }
 
     private void hideCustomView() {

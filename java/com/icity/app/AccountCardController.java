@@ -28,7 +28,7 @@ import java.io.File;
  * 账号信息卡片 + Container Transform（容器变换）展开/收起动画。
  * 纯原生实现：通过改变容器 layout bounds（文字不拉伸）+ 动态圆角 + 遮罩 + 内容错峰淡入。
  * 卡片收起态固定在设置页顶部的 slot 中；展开层覆盖整个 Activity。
- * 展开后显示个人信息名称，旁边保留「个人信息编辑」按钮，点按钮才跳转到 icity.ly 资料编辑页。
+ * 展开后显示个人信息名称，旁边保留「个人信息编辑」按钮，点按钮进入原生 ProfileEditActivity。
  */
 public class AccountCardController {
 
@@ -308,10 +308,8 @@ public class AccountCardController {
         edit.setBackground(eb);
         edit.setOnClickListener(v -> {
             collapse();
-            Intent i = new Intent(activity, MainActivity.class);
-            i.putExtra("open_profile_edit", true);
-            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            activity.startActivity(i);
+            // 进入原生「个人信息编辑」页（中文界面、可换头像）；网页版入口留在该页底部
+            activity.startActivity(new Intent(activity, ProfileEditActivity.class));
         });
         LinearLayout.LayoutParams editLP = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

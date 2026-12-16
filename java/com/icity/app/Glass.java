@@ -1,0 +1,151 @@
+package com.icity.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.util.TypedValue;
+
+/**
+ * 液态玻璃（Liquid Glass）材质工具：半透明渐变面 + 顶部高光 + 细描边 + 柔和阴影。
+ * 所有颜色跟随当前主题（原生浏览器风 = 浅色玻璃；谷歌·推特风 = 深色蓝玻璃）。
+ * 页面底层用 {@link #page(Context)} 的柔和渐变托底，玻璃卡片才有可透的层次。
+ */
+public final class Glass {
+
+    private Glass() {
+    }
+
+    public static int dp(Context c, float v) {
+        return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    public static boolean isGxt(Context c) {
+        SharedPreferences sp = c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
+        return WidgetProvider.THEME_GXT.equals(
+                sp.getString(WidgetProvider.KEY_THEME, WidgetProvider.THEME_NATIVE));
+    }
+
+    /** 解析主题语义色（?attr/icity*）。 */
+    public static int attr(Context c, int attrRes, int fallback) {
+        TypedValue tv = new TypedValue();
+        if (c.getTheme().resolveAttribute(attrRes, tv, true)) return tv.data;
+        return fallback;
+    }
+
+    public static int accent(Context c) {
+        return attr(c, R.attr.icityAccent, isGxt(c) ? 0xFF1D9BF0 : 0xFF1976D2);
+    }
+
+    public static int textPrimary(Context c) {
+        return attr(c, R.attr.icityTextPrimary, isGxt(c) ? 0xFFE7E9EA : 0xFF1F1F1F);
+    }
+
+    public static int textSecondary(Context c) {
+        return attr(c, R.attr.icityTextSecondary, isGxt(c) ? 0xFF8B98A5 : 0xFF5F6368);
+    }
+
+    public static int textHint(Context c) {
+        return attr(c, R.attr.icityTextHint, isGxt(c) ? 0xFF6E7B88 : 0xFF9AA0A6);
+    }
+
+    /** 页面底：柔和的冷色渐变，让玻璃有可透的底色。 */
+    public static Drawable page(Context c) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, isGxt(c)
+                ? new int[]{0xFF0B121B, 0xFF121D2A, 0xFF182B3D}
+                : new int[]{0xFFF1F6FE, 0xFFF8FBFF, 0xFFE7F0FB});
+        return g;
+    }
+
+    /** 玻璃卡片（圆角 24dp）。 */
+    public static Drawable card(Context c) {
+        return surface(c, 24f, 0.90f, 0.62f);
+    }
+
+    /** 玻璃输入框 / 轻量表面（圆角 18dp）。 */
+    public static Drawable field(Context c) {
+        return surface(c, 18f, 0.78f, 0.46f);
+    }
+
+    /** 小号玻璃胶囊（标签/按钮底）。 */
+    public static Drawable pill(Context c) {
+        return surface(c, 999f, 0.85f, 0.55f);
+    }
+
+    private static Drawable surface(Context c, float radiusDp, float topAlpha, float bottomAlpha) {
+        boolean gxt = isGxt(c);
+        float r = dp(c, radiusDp);
+        int top, mid, bottom, rim;
+        if (gxt) {
+            top = argb(topAlpha, 0x2E4256);
+            mid = argb((topAlpha + bottomAlpha) / 2f, 0x1E2C3C);
+            bottom = argb(bottomAlpha, 0x16222E);
+            rim = 0x33FFFFFF;
+        } else {
+            top = argb(topAlpha, 0xFFFFFF);
+            mid = argb((topAlpha + bottomAlpha) / 2f, 0xFFFFFF);
+            bottom = argb(bottomAlpha, 0xF3F8FF);
+            rim = 0x99FFFFFF;
+        }
+        GradientDrawable fill = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{top, mid, bottom});
+        fill.setCornerRadius(r);
+
+        // 外层细描边（亮边）：玻璃边缘的反光
+        GradientDrawable border = new GradientDrawable();
+        border.setShape(GradientDrawable.RECTANGLE);
+        border.setCornerRadius(r);
+        border.setColor(Color.TRANSPARENT);
+        border.setStroke(Math.max(1, dp(c, 1f)), rim);
+
+        // 底部极淡的暗边，给浅色玻璃一点厚度
+        GradientDrawable shade = new GradientDrawable();
+        shade.setShape(GradientDrawable.RECTANGLE);
+        shade.setCornerRadius(r);
+        shade.setColor(Color.TRANSPARENT);
+        shade.setStroke(Math.max(1, dp(c, 1f)), gxt ? 0x22000000 : 0x14708BB8);
+
+        LayerDrawable ld = new LayerDrawable(new Drawable[]{shade, fill, border});
+        ld.setLayerInset(1, dp(c, 1), dp(c, 1), dp(c, 1), dp(c, 1));
+        ld.setLayerInset(2, 0, 0, 0, 0);
+        return ld;
+    }
+
+    /** 主按钮：强调色渐变 + 白色高光 + ripple。 */
+    public static Drawable button(Context c) {
+        boolean gxt = isGxt(c);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, gxt
+                ? new int[]{0xFF44B2FA, 0xFF1D8FE0, 0xFF1877BD}
+                : new int[]{0xFF3D95EE, 0xFF1F7AE0, 0xFF1664C0});
+        g.setCornerRadius(dp(c, 26f));
+        GradientDrawable sheen = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x55FFFFFF, 0x00FFFFFF});
+        sheen.setCornerRadius(dp(c, 26f));
+        LayerDrawable content = new LayerDrawable(new Drawable[]{g, sheen});
+        return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), content, null);
+    }
+
+    /** 次级按钮 / 文字胶囊：玻璃底 + ripple。 */
+    public static Drawable ghostButton(Context c) {
+        Drawable base = pill(c);
+        return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), base, null);
+    }
+
+    /** 头像用环形细边（圆形 Outline 用）。 */
+    public static Drawable avatarRing(Context c) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(0x00000000);
+        g.setStroke(dp(c, 2.5f), accent(c));
+        return g;
+    }
+
+    private static int argb(float alpha, int rgb) {
+        int a = Math.round(Math.max(0f, Math.min(1f, alpha)) * 255f);
+        return Color.argb(a, Color.red(rgb), Color.green(rgb), Color.blue(rgb));
+    }
+}

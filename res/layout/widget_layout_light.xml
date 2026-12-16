@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/widget_card_bg">
+    android:background="@drawable/widget_card_bg_light">
 
     <!-- 标题栏：返回箭头 + 居中标题 -->
     <LinearLayout

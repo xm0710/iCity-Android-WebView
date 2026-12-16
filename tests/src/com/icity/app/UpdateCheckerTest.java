@@ -48,6 +48,15 @@ final class UpdateCheckerTest {
                 UpdateChecker.pickBest("[" + rel1 + "," + release("v1.2", false, false, "notes.zip", hex64('2')) + "]").tag);
         UpdateChecker.Release noSha = UpdateChecker.pickBest("[" + release("v1.3", false, false, "icity.apk", null) + "]");
         Assert.eq("pickBest 公告无 SHA 时 sha 为空（允许安装而不校验）", "", noSha == null ? "x" : noSha.sha);
+
+        // ---- 镜像优先 ----
+        String api = UpdateChecker.RELEASES_API;
+        String[] cands = UpdateChecker.mirrorCandidates(api);
+        Assert.eq("mirrorCandidates 数量 = 镜像数 + 直连兜底", UpdateChecker.MIRROR_PREFIXES.length + 1, cands.length);
+        Assert.eq("mirrorCandidates 第一条走镜像", true, cands[0].startsWith(UpdateChecker.MIRROR_PREFIXES[0]) && cands[0].endsWith(api));
+        Assert.eq("mirrorCandidates 末条为原始直连地址", api, cands[cands.length - 1]);
+        Assert.ok("默认镜像包含 gh-proxy.com", UpdateChecker.MIRROR_PREFIXES[0].contains("gh-proxy.com"));
+        Assert.eq("镜像候选全部是 https", true, cands[0].startsWith("https://"));
     }
 
     /** 拼一个 GitHub Releases 数组元素。sha 为 null 时公告不带 SHA 行。 */

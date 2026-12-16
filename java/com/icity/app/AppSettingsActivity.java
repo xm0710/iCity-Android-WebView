@@ -27,8 +27,9 @@ public class AppSettingsActivity extends Activity {
         shownGxt = ThemeManager.isGxt(this);
         setContentView(R.layout.activity_app_settings);
 
-        // 账号卡片（Container Transform）固定在设置页顶部插槽
+        // 液态玻璃页面底 + 账号卡片（Container Transform）固定在设置页顶部插槽
         FrameLayout root = findViewById(R.id.settings_root);
+        root.setBackground(Glass.page(this));
         ViewGroup slot = findViewById(R.id.account_card_slot);
         accountCard = new AccountCardController(this, root);
         accountCard.attach(slot);
@@ -46,6 +47,10 @@ public class AppSettingsActivity extends Activity {
         });
 
         findViewById(R.id.row_update).setOnClickListener(v -> Updater.promptIfNew(this, true));
+
+        findViewById(R.id.row_app_info).setOnClickListener(v -> {
+            startActivity(new Intent(this, AppInfoActivity.class));
+        });
 
         findViewById(R.id.row_license).setOnClickListener(v -> {
             startActivity(new Intent(this, LicenseActivity.class));

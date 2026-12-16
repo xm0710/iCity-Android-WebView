@@ -17,6 +17,24 @@ public final class UpdateChecker {
     public static final String RELEASES_API =
             "https://api.github.com/repos/" + REPO + "/releases?per_page=20";
 
+    /**
+     * 更新镜像（默认镜像优先，直连兜底）：GitHub 在国内经常直连超时。
+     * 顺序即优先级；任何一条失败都会自动换下一条。
+     */
+    public static final String[] MIRROR_PREFIXES = {
+            "https://gh-proxy.com/",
+            "https://ghproxy.net/",
+            "https://ghfast.top/"
+    };
+
+    /** 把同一地址展开成「镜像×N + 直连」的候选列表。 */
+    public static String[] mirrorCandidates(String url) {
+        String[] out = new String[MIRROR_PREFIXES.length + 1];
+        for (int i = 0; i < MIRROR_PREFIXES.length; i++) out[i] = MIRROR_PREFIXES[i] + url;
+        out[MIRROR_PREFIXES.length] = url;
+        return out;
+    }
+
     private UpdateChecker() {
     }
 

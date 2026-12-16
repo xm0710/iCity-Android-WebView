@@ -11,3 +11,9 @@
 - 网络：github.com 直连经常不通，api.github.com 可用；推送可用 GitHub REST API（Contents 初始化 → Git Data API 批量）或待网络恢复后用 git。
 - 日志：每日 `.workbuddy/memory/YYYY-MM-DD.md`。
 - 测试与文档：`bash test.sh` 必须全绿（JVM 78 项 = A 逻辑 23 + B 结构 55；APK 核对 3 项），改新功能要补断言并同步 `测试流程说明.md` 第 2 节数量与项目手册「当前状态」。流程文档：`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md`、`iCity开发计划.md`；出包流程照项目手册第 5 节，改版本要同步 Manifest + build.sh 默认值 + `v<ver>-changes.md` + README。
+- 更新默认镜像：`UpdateChecker.MIRROR_PREFIXES`（gh-proxy.com 首位）→ `mirrorCandidates` 末尾直连；检查接口与 APK 下载都必须走候选循环。
+- 上传压缩：`ImageCompressor` 阈值 5MB，输出经 `UpdateFileProvider.uploadUri`（`updatefile/upload/<name>`）；只读权限、文件名禁 `/` 与 `..`。
+- 液态玻璃：`Glass` + `GlassCard`，颜色全走 `?attr/icity*`；新页面/设置页必须用 Glass 卡片与 `Glass.page` 底，不要写死颜色。
+- 个人资料键：`nickname/account/weather/content/bio` + `filesDir/widget_avatar_local.png`（512 方形 PNG）；保存后广播 `com.icity.app.UPDATE_WIDGET`。
+- 小部件头像必须 `WidgetProvider.circleCrop` 预裁圆（≤200px）；浅色布局只用 `*_light` 背景，卡片/标题栏同色。
+

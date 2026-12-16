@@ -3,7 +3,7 @@
 把 https://icity.ly 网页封装成的 Android 应用（WebView 壳）。
 
 - 发布仓库：https://github.com/xm0710/iCity-Android-WebView
-- 当前版本：**1.1**（versionCode 2）
+- 当前版本：**1.2**（versionCode 3）
 
 ## 文档
 
@@ -18,9 +18,9 @@
 
 - `icity.apk` —— 已签名、可直接安装的 Android 安装包（含账号卡片 Container Transform、底部导航栏、APP 设置页、开源许可页、桌面小部件、存图功能与软件更新）
 - `build.sh` —— 一键重新构建脚本（支持 `ANDROID_SDK` / `JAVA_HOME` / `VERSION_NAME` / `VERSION_CODE` 环境变量）
-- `java/` `res/` `AndroidManifest.xml` —— 源码与资源
+- `java/` `res/` `AndroidManifest.xml` —— 源码与资源（`Glass`/`GlassCard` 液态玻璃、`ImageCompressor` 上传压缩、`ProfileEditActivity` 个人信息编辑、`AppInfoActivity` 应用介绍等）
 - `.github/workflows/release-apk.yml` —— 打 `v*` tag 时自动发 Release 并附上 `icity.apk`
-- `v1.1-changes.md` —— 1.1 版更新公告（会作为 Release 正文）
+- `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
 - `test.sh` + `tests/` —— 零依赖测试（JVM 逻辑/结构断言 + APK 成品核对）
 - `页面结构与交互设计.md` / `项目手册-环境与工作流程.md` / `测试流程说明.md` / `iCity开发计划.md` —— 项目流程文档
 
@@ -29,7 +29,7 @@
 | 项目 | 值 |
 |------|-----|
 | 包名 | com.icity.app |
-| 版本 | 1.1 (versionCode 2) |
+| 版本 | 1.2 (versionCode 3) |
 | 应用名 | iCity安卓网页封装 |
 | 最低系统 | Android 5.0 (API 21) |
 | 目标系统 | Android 14 (API 34) |
@@ -46,18 +46,31 @@
   - 点击后**同一个卡片容器从原位平滑位移放大铺满屏幕**：圆角渐变、遮罩淡入、摘要快速淡出、详情错峰淡入，文字不拉伸；关闭时沿原路径缩回（约 300ms，ease-out）
   - 展开后显示**个人信息名称（昵称）+ 旁边的「个人信息编辑」按钮**，点按钮才跳转 icity.ly 资料编辑页；下方是详细信息（账号 / 地点天气 / 最近日记 / 数据来源）
   - 点卡片外空白 / 关闭按钮 ✕ / 系统返回键均可收起
-- **APP 设置页**（不再使用粉色主题；**跟随当前主题**重绘：原生浏览器风 = 白底蓝强调；谷歌·推特风 = 深色 Material 风；底部导航与首页同款）：
+- **APP 设置页**（**液态玻璃**界面：半透明渐变卡片 + 高光描边 + 柔和投影；**跟随当前主题**：原生浏览器风 = 浅色玻璃；谷歌·推特风 = 深色蓝玻璃；底部导航与首页同款）：
   - **主题**：点击弹出选择框，原生浏览器风 / 谷歌·推特风二选一；切换后**设置页、首页原生 UI（导航条/悬浮钮）与桌面小部件一起更新**
   - 应用名称 / 语言（展示项）
   - 编辑小部件内容（昵称 / 日记 / 天气）
-  - **软件更新**：显示当前版本，点击检查 GitHub 仓库 `xm0710/iCity-Android-WebView` 的新 Release
   - 清除网页缓存（不删登录态）
-  - **开源许可**：AndroidLiquidGlass / Backdrop 的 Apache License 2.0 全文
+  - **软件更新**：显示当前版本，点击检查 GitHub 仓库 `xm0710/iCity-Android-WebView` 的新 Release；**默认走镜像加速（gh-proxy 等，失败自动回退其它镜像与直连）**
+  - **应用介绍**：独立页面，说明这是什么 / 能做什么 / 数据怎么放
+  - **开源许可**：AndroidLiquidGlass / Backdrop 的 Apache License 2.0 全文（与「应用介绍」分开的独立入口）
+- **个人信息编辑（原生中文页）**：从账号卡片展开后点「个人信息编辑」进入——**可更换头像**（相册选图自动裁成 512px 方形、圆形显示）、改昵称 / 账号 / 地点天气 / 个性签名；保存后设置页卡片与桌面小部件同步刷新；底部保留「在 icity.ly 网页版中编辑资料」入口
+- **上传图片自动压缩**：网页里选图上传时，超过 **5MB** 的图片自动压缩（JPEG 降质 + 缩边，直到 ≤5MB）后在后台交还给网页，并提示压缩了几张
 - 右下角悬浮「◈ 存到小部件」按钮：把当前日记抓取到桌面小部件
 - 支持 JavaScript、Cookie 登录态、DOM Storage、图片/文件上传（可选中/拍照）
 - 支持网页内视频播放与全屏、地理定位、外部链接跳转
 - 返回键优先在网页内回退，无历史时才退出应用
 - 使用 iCity 官方 512×512 图标
+
+## v1.2 更新
+
+- 网页上传图片超过 5MB 自动压缩，后台处理不卡页面并提示压缩张数
+- 软件更新默认走镜像（gh-proxy / ghproxy / ghfast，失败自动回退直连），检查与下载都加速
+- 设置页、个人信息编辑页、应用介绍页、开源许可页启用**液态玻璃**材质，两套主题各自成立
+- 新增独立「应用介绍」页；与「开源许可」拆成两个入口；许可页跟随主题
+- 「个人信息编辑」改为原生中文界面：可换头像（自动裁圆）、改昵称/账号/地点天气/个性签名；保存后卡片与小部件同步；保留网页版入口
+- 修复原生浏览器风小部件：浅色下卡片误用深色底导致字看不见、标题栏与卡片颜色不统一
+- 修复推特风小部件：头像预裁圆形位图，不再露出方形边角
 
 ## v1.1 更新
 
@@ -71,6 +84,7 @@
 ## 软件更新
 
 - 检查地址：`https://api.github.com/repos/xm0710/iCity-Android-WebView/releases?per_page=20`
+- **镜像优先**：以上地址与安装包下载都会先拼 `https://gh-proxy.com/`（其次 `ghproxy.net`、`ghfast.top`），全部失败才回退直连
 - 入口：设置 → 软件更新（手动检查）；启动时也会静默检查（6 小时内最多一次，仅发现新版本才弹窗）
 - 有新版本时：弹窗展示更新公告 → 点「立即更新」下载 `icity.apk` → 校验 SHA-256 → 调系统安装器
 - 首次安装需允许「安装未知来源应用」
@@ -153,6 +167,6 @@ BUILD_TOOLS="E:/DevTools/android-sdk/build-tools/34.0.0" \
 bash test.sh
 ```
 
-- 零依赖自写断言器（`tests/`），纯 JVM 跑 `UpdateChecker` 逻辑 + 源码/资源结构守卫，共 78 项；
+- 零依赖自写断言器（`tests/`），纯 JVM 跑 `UpdateChecker` 逻辑（28 项）+ 源码/资源结构守卫（88 项），共 116 项；
 - 再用 aapt2 / apksigner 核对 `icity.apk` 的应用名、版本号、签名指纹 3 项；
 - 详见 `测试流程说明.md`。

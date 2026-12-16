@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/info_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="32dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:paddingTop="22dp">
+
+            <!-- 顶部：返回 + 标题 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/info_back"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:text="‹"
+                    android:textSize="30sp"
+                    android:textColor="?attr/icityTextPrimary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?android:attr/selectableItemBackgroundBorderless" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:text="应用介绍"
+                    android:textSize="24sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+            </LinearLayout>
+
+            <!-- 头部卡片 -->
+            <com.icity.app.GlassCard
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="20dp">
+
+                <ImageView
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:src="@mipmap/ic_launcher"
+                    android:contentDescription="应用图标" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginLeft="16dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="iCity安卓网页封装"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:textColor="?attr/icityTextPrimary" />
+
+                    <TextView
+                        android:id="@+id/info_version"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="版本 1.2 · 个人封装版"
+                        android:textSize="13sp"
+                        android:textColor="?attr/icityTextSecondary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="把 icity.ly 装进手机里：网页原色显示，外面套一层顺手的原生界面。"
+                        android:textSize="13sp"
+                        android:textColor="?attr/icityTextSecondary" />
+                </LinearLayout>
+            </com.icity.app.GlassCard>
+
+            <!-- 功能特性 -->
+            <com.icity.app.GlassCard
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="vertical"
+                android:paddingLeft="20dp"
+                android:paddingRight="20dp"
+                android:paddingTop="18dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="它能做什么"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="网页原色显示"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="不注入滤镜、不跟随系统强行暗化，icity.ly 长什么样就显示什么样。"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/icityTextSecondary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="底部导航与存到小部件"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="首页 / 设置一键切换；浏览日记时点右下角按钮，把当前内容存进桌面小部件。"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/icityTextSecondary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="两套主题一起换"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="原生浏览器风 / 谷歌·推特风，设置页、首页原生界面与桌面小部件同步切换。"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/icityTextSecondary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="桌面小部件"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="卡片式日记小部件，带头像、天气与时钟，支持两套主题 × 深浅色，还能存成图片。"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/icityTextSecondary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="软件更新"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="默认走镜像加速检查并下载新版，校验 SHA-256 后再交给系统安装。"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/icityTextSecondary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="上传图片自动压缩"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="网页里选图上传时，超过 5MB 的图片自动压缩到 5MB 以内再上传。"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/icityTextSecondary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="个人信息编辑"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="中文原生界面里改头像、昵称、账号、地点天气和个性签名，账号卡片与小部件同步更新。"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/icityTextSecondary" />
+            </com.icity.app.GlassCard>
+
+            <!-- 数据说明 -->
+            <com.icity.app.GlassCard
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="vertical"
+                android:paddingLeft="20dp"
+                android:paddingRight="20dp"
+                android:paddingTop="18dp"
+                android:paddingBottom="18dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="关于数据"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="昵称、头像与小部件内容只保存在本机；icity.ly 的登录态由网页 Cookie 维持，应用不会上传任何本地资料。"
+                    android:textSize="13sp"
+                    android:textColor="?attr/icityTextSecondary" />
+            </com.icity.app.GlassCard>
+
+            <TextView
+                android:id="@+id/info_footer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="18dp"
+                android:text="iCity安卓网页封装 · 个人封装版"
+                android:textSize="12sp"
+                android:textColor="?attr/icityTextHint" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

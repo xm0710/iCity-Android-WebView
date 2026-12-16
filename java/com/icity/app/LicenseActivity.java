@@ -15,8 +15,10 @@ public class LicenseActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeManager.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_license);
+        findViewById(R.id.license_root).setBackground(Glass.page(this));
 
         findViewById(R.id.license_back).setOnClickListener(v -> finish());
 

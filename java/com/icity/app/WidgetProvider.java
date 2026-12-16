@@ -7,6 +7,13 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Shader;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Html;
@@ -21,6 +28,7 @@ public class WidgetProvider extends AppWidgetProvider {
     public static final String KEY_ACCOUNT = "account";
     public static final String KEY_CONTENT = "content";
     public static final String KEY_WEATHER = "weather";
+    public static final String KEY_BIO = "bio";         // 个性签名（个人信息编辑页维护）
     public static final String KEY_THEME = "theme";
     public static final String THEME_NATIVE = "native"; // 原生浏览器风（KWGT 模板）
     public static final String THEME_GXT = "gxt";       // 谷歌·推特风（Material You）
@@ -107,11 +115,16 @@ public class WidgetProvider extends AppWidgetProvider {
         }
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutId);
 
-        // 头像：优先用抓取缓存
+        // 头像：优先用本地缓存 / 默认图，统一预裁成圆形位图（RemoteViews 不能做圆角裁剪，
+        // 否则方形位图会在圆形描边环外露出四个角）
         java.io.File avatarFile = new java.io.File(context.getFilesDir(), "widget_avatar_local.png");
-        if (avatarFile.exists()) {
-            android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(avatarFile.getAbsolutePath());
-            if (bm != null) views.setImageViewBitmap(R.id.widget_avatar, bm);
+        Bitmap avatar = avatarFile.exists()
+                ? BitmapFactory.decodeFile(avatarFile.getAbsolutePath()) : null;
+        if (avatar == null) {
+            avatar = BitmapFactory.decodeResource(context.getResources(), R.drawable.widget_avatar);
+        }
+        if (avatar != null) {
+            views.setImageViewBitmap(R.id.widget_avatar, circleCrop(avatar, WidgetProvider.avatarPx(context)));
         }
 
         // 文本
@@ -174,6 +187,35 @@ public class WidgetProvider extends AppWidgetProvider {
         } else {
             return Html.fromHtml(html);
         }
+    }
+
+    /** 头像位图边长：约 48dp 的 2 倍封顶 200px，避免大位图撑爆 RemoteViews 的 Binder 事务。 */
+    private static int avatarPx(Context context) {
+        return Math.min(dp(context, 64), 200);
+    }
+
+    /** 把任意位图中心裁剪并裁成圆形（抗锯齿），供 RemoteViews 头像使用。 */
+    private static Bitmap circleCrop(Bitmap src, int sizePx) {
+        Bitmap out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
+        float r = sizePx / 2f;
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0x1FFFFFFF);
+        canvas.drawCircle(r, r, r, paint);
+        BitmapShader shader = new BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        Matrix m = new Matrix();
+        float scale = Math.max((float) sizePx / src.getWidth(), (float) sizePx / src.getHeight());
+        m.setScale(scale, scale);
+        m.postTranslate((sizePx - src.getWidth() * scale) / 2f,
+                (sizePx - src.getHeight() * scale) / 2f);
+        shader.setLocalMatrix(m);
+        paint.setShader(shader);
+        canvas.drawCircle(r, r, r, paint);
+        return out;
+    }
+
+    private static int dp(Context context, float v) {
+        return (int) (v * context.getResources().getDisplayMetrics().density + 0.5f);
     }
 
     // 判断系统是否深色模式

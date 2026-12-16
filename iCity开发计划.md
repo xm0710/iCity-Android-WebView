@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.1 |
+| 文档版本 | v1.2 |
 | 日期 | 2026-12-16 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
@@ -16,10 +16,10 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 11 个文件、约 2292 行：`MainActivity`(604) `AccountCardController`(439) `Updater`(288) `SaveImageActivity`(266) `WidgetProvider`(185) `AppSettingsActivity`(161) `LicenseActivity`(49) `UpdateChecker`(112) `UpdateFileProvider`(84) `WidgetConfigActivity`(80) `ThemeManager`(24) |
+| 源码 | `java/com/icity/app/` 16 个文件（v1.2 新增 Glass/GlassCard/ProfileEditActivity/AppInfoActivity/ImageCompressor）、约 3300 行：`MainActivity`(604) `AccountCardController`(439) `Updater`(288) `SaveImageActivity`(266) `WidgetProvider`(185) `AppSettingsActivity`(161) `LicenseActivity`(49) `UpdateChecker`(112) `UpdateFileProvider`(84) `WidgetConfigActivity`(80) `ThemeManager`(24) |
 | 资源 | 7 个布局（`activity_app_settings` / `activity_license` / `activity_widget_config` / `widget_layout` / `widget_layout_light` / `widget_gxt_layout` / `widget_gxt_layout_light`）、`values/attrs.xml`+`styles.xml`+`colors.xml`+`strings.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`：251,802 字节，SHA-256 `9e2c93c2…b34144`，versionName 1.1 / versionCode 2 |
-| 测试 | `test.sh`：JVM 78 项（A 逻辑 23 + B 结构 55）+ APK 核对 3 项 = 81 项全绿 |
+| 构建 | `build.sh`，产物根目录 `icity.apk`：268,432 字节，SHA-256 `ff73571c…c3abc241`，versionName 1.2 / versionCode 3 |
+| 测试 | `test.sh`：JVM 116 项（A 逻辑 28 + B 结构 88）+ APK 核对 3 项 = 119 项全绿 |
 | CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.1` |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
@@ -38,7 +38,15 @@ v1.1  ✅ 已完成并发布（2026-12-16）
  ├─ 阶段 5  软件更新（UpdateChecker / Updater / UpdateFileProvider / workflow）
  └─ 阶段 6  改名 iCity安卓网页封装 + 仓库改名重发 + 流程文档 + 测试体系
 
-v1.2+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.2  ✅ 已完成并发布（2026-12-16 20:05）
+ ├─ 阶段 7  上传图片 >5MB 自动压缩（ImageCompressor + provider upload 通道）
+ ├─ 阶段 8  软件更新默认镜像（gh-proxy 等 + 直连兜底）
+ ├─ 阶段 9  液态玻璃接入（Glass / GlassCard：设置页、个人编辑页、应用介绍页、许可页）
+ ├─ 阶段 10 应用介绍页 + 与开源许可拆成两行
+ ├─ 阶段 11 原生个人信息编辑页（中文 / 换头像 / 昵称·账号·天气·签名）
+ └─ 阶段 12 小部件修复（原生浅色配色统一 + 推特风圆形头像）
+
+v1.3+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -77,7 +85,20 @@ v1.2+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.2+ 候选清单（未排期，需用户拍板）
+## 2.1 v1.2 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 7 上传压缩 | 网页选图 >5MB 自动压 | `ImageCompressor`（阈值 5MB，JPEG 质量/缩边循环，EXIF 旋转）、`UpdateFileProvider.uploadUri`、`MainActivity.onActivityResult` 后台压缩 | 守卫 5 条 + A 类镜像/逻辑测试；装机实测传 >5MB 大图 |
+| 8 更新镜像 | 点击更新默认镜像 | `UpdateChecker.MIRROR_PREFIXES` / `mirrorCandidates`；`Updater.fetchReleases()` 与下载循环逐条重试 | 守卫 3 条 + 镜像候选 5 条逻辑测试；本机 curl 验证 gh-proxy.com 对 API 与 APK 均 200 |
+| 9 液态玻璃 | 把玻璃材质真正用上 | `Glass`（page/card/field/pill/button/ghostButton/avatarRing/attr 解析）、`GlassCard`；设置页 3 组改 GlassCard、四页根容器 Glass.page | 守卫 14 条 |
+| 10 应用介绍 | 新独立页面，与许可拆开 | `AppInfoActivity` + `activity_app_info.xml`；设置页 `row_app_info` 与 `row_license` 两行；`LicenseActivity` 换主题+玻璃 | 守卫（row_app_info / AppInfoActivity 注册 / 文案含镜像与 5MB） |
+| 11 个人编辑 | 中文界面、能改头像 | `ProfileEditActivity` + `activity_profile_edit.xml`；头像 512 方形 PNG；`WidgetProvider.KEY_BIO`；卡片按钮改跳原生页；保留网页版入口 | 守卫（卡片跳转/中文文案/裁剪保存/KEY_BIO/网页入口/主题）；装机实测 |
+| 12 小部件修复 | 原生风配色统一、推特风头像圆 | `widget_layout_light.xml` 换 `widget_card_bg_light`；`widget_header_bg_light` → #FFFFFF；`WidgetProvider.circleCrop` 预裁圆头像 | 守卫（浅色布局不误用深色底、卡片/标题栏同色、circleCrop、setTextColor ≥8）；装机看桌面 |
+
+---
+
+## 3. v1.3+ 候选清单（未排期，需用户拍板）
 
 | 编号 | 候选 | 动机 | 验收标准 | 状态 |
 |---|---|---|---|---|
@@ -101,4 +122,6 @@ v1.2+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 | D2 | 版本通道 | 只有正式版 `x.y`，无 alpha/beta/rc |
 | D3 | 公告风格 | 三段式、项目符号、不用表格；SHA 只藏注释行 |
 | D4 | 测试依赖 | 零依赖自写断言器；不引 JUnit/Gradle |
+| D6 | 账号卡片展开内容 | 「太太空」→ 已列候选清单（见回复/待用户选），未改展示内容 |
+| D7 | 更新镜像顺序 | gh-proxy.com → ghproxy.net → ghfast.top → 直连 |
 | D5 | 设置页主题切换方式 | 选完 `recreate()` 立即生效（接受闪一下） |

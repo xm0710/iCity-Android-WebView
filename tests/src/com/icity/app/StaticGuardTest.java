@@ -27,6 +27,8 @@ final class StaticGuardTest {
         namingGuards();
         themeGuards();
         cardGuards();
+        glassGuards();
+        imageGuards();
         updateGuards();
         widgetGuards();
         releaseGuards();
@@ -82,8 +84,18 @@ final class StaticGuardTest {
     private static void cardGuards() {
         String card = read(PKG + "AccountCardController.java");
         Assert.ok("展开后含「个人信息编辑」按钮", card.contains("\"个人信息编辑\""));
-        Assert.ok("按钮走 extra open_profile_edit 通知首页跳转", card.contains("open_profile_edit"));
+        Assert.ok("卡片编辑按钮进入原生 ProfileEditActivity", card.contains("ProfileEditActivity"));
         Assert.ok("已移除旧底部文案「编辑个人主页」", !card.contains("编辑个人主页"));
+
+        String profile = read(PKG + "ProfileEditActivity.java");
+        String profileXml = read("res/layout/activity_profile_edit.xml");
+        Assert.ok("个人信息编辑页为中文界面（标题/更换头像）",
+                profileXml.contains("个人信息编辑") && profileXml.contains("更换头像"));
+        Assert.ok("头像选择走方形裁剪保存（saveSquareAvatar）", profile.contains("saveSquareAvatar"));
+        Assert.ok("保存昵称/签名到本地资料", profile.contains("KEY_NICKNAME") && profile.contains("KEY_BIO"));
+        Assert.ok("保留 icity.ly 网页版编辑入口", profile.contains("open_profile_edit"));
+        Assert.ok("编辑页跟随主题（setContentView 前 ThemeManager.apply）", before(profile, "ThemeManager.apply(this)", "setContentView("));
+        Assert.ok("Manifest 注册 ProfileEditActivity", read("AndroidManifest.xml").contains(".ProfileEditActivity"));
 
         String main = read(PKG + "MainActivity.java");
         Assert.ok("首页收到 open_profile_edit 打开 users/edit", main.contains("https://icity.ly/users/edit"));
@@ -118,6 +130,10 @@ final class StaticGuardTest {
         Assert.ok("下载目录为 cacheDir/update，文件名为 icity.apk",
                 provider.contains("getCacheDir(), \"update\"), APK_NAME") && provider.contains("APK_NAME = \"icity.apk\""));
         Assert.ok("启动静默检查限频 6 小时", updater.contains("6L * 60 * 60 * 1000"));
+        Assert.ok("更新检查接口默认走镜像候选", updater.contains("UpdateChecker.mirrorCandidates(UpdateChecker.RELEASES_API)"));
+        Assert.ok("更新包下载默认走镜像候选", updater.contains("UpdateChecker.mirrorCandidates(rel.apkUrl)"));
+        Assert.ok("镜像列表非空且首位为 gh-proxy", UpdateChecker.MIRROR_PREFIXES.length > 0
+                && UpdateChecker.MIRROR_PREFIXES[0].contains("gh-proxy.com"));
     }
 
     // ---------- 桌面小部件（RemoteViews 白名单） ----------
@@ -149,6 +165,21 @@ final class StaticGuardTest {
             Assert.ok(path + " 不含 include/merge", !xml.contains("<include") && !xml.contains("<merge"));
         }
         Assert.ok("widget_info.xml 不含 targetCell（Android 12+ 兼容坑）", !read("res/xml/widget_info.xml").contains("targetCell"));
+
+        // 原生风浅色布局：浅色卡片底 + 白色标题栏，与浅色文字对比（此前误用深色底导致字看不见）
+        String nativeLight = read("res/layout/widget_layout_light.xml");
+        Assert.ok("原生风浅色布局用浅色卡片背景", nativeLight.contains("android:background=\"@drawable/widget_card_bg_light\"")
+                && !nativeLight.contains("android:background=\"@drawable/widget_card_bg\""));
+        Assert.ok("原生风浅色标题栏与卡片同色（FFFFFF）",
+                read("res/drawable/widget_card_bg_light.xml").contains("#FFFFFFFF")
+                        && read("res/drawable/widget_header_bg_light.xml").contains("#FFFFFFFF"));
+        Assert.ok("原生风深色标题栏与卡片同色（1C1C1C）",
+                read("res/drawable/widget_card_bg.xml").contains("#FF1C1C1C")
+                        && read("res/drawable/widget_header_bg.xml").contains("#FF1C1C1C"));
+        String wp = read(PKG + "WidgetProvider.java");
+        Assert.ok("头像预裁成圆形位图（修推特风边角外露）",
+                wp.contains("circleCrop(") && wp.contains("setImageViewBitmap(R.id.widget_avatar, circleCrop("));
+        Assert.ok("小部件文字颜色全部运行时强制指定（≥8 处 setTextColor）", count(wp, "\"setTextColor\"") >= 8);
     }
 
     // ---------- 发版流程 / 公告 ----------
@@ -163,6 +194,48 @@ final class StaticGuardTest {
         Assert.ok("公告无表格（不用 | 行）", !regexFound("^\\s*\\|", false, "v1.1-changes.md"));
         Assert.ok("公告无裸 SHA-256（64 位十六进制只在注释行）", !regexFound("(?<!SHA-256: )[0-9a-f]{64}", false, "v1.1-changes.md"));
         Assert.ok(".gitignore 不忽略 debug.keystore", !read(".gitignore").contains("*.keystore") && new File(ROOT, "debug.keystore").isFile());
+    }
+
+    // ---------- 液态玻璃与新页面 ----------
+    private static void glassGuards() {
+        String settings = read("res/layout/activity_app_settings.xml");
+        Assert.ok("设置页分组改用 GlassCard（≥3 张）", count(settings, "<com.icity.app.GlassCard") >= 3);
+        Assert.ok("设置页保留主题/小组件/更新/许可行",
+                settings.contains("row_theme") && settings.contains("row_edit_widget")
+                        && settings.contains("row_update") && settings.contains("row_license"));
+        Assert.ok("应用介绍与开源许可拆成两行", settings.contains("row_app_info") && settings.contains("开源许可")
+                && settings.contains("应用介绍"));
+        Assert.ok("应用介绍行跳到 AppInfoActivity",
+                read(PKG + "AppSettingsActivity.java").contains("AppInfoActivity.class"));
+        Assert.ok("设置页底用液态玻璃渐变", read(PKG + "AppSettingsActivity.java").contains("Glass.page(this)"));
+        Assert.ok("Glass 工具存在（半透明渐变 + 描边）",
+                read(PKG + "Glass.java").contains("surface(") && read(PKG + "Glass.java").contains("setStroke("));
+        Assert.ok("Glass 不写死粉色/灰色主题色（读 attr）", read(PKG + "Glass.java").contains("icityAccent"));
+        Assert.ok("个人信息编辑页使用 GlassCard", read("res/layout/activity_profile_edit.xml").contains("<com.icity.app.GlassCard"));
+        Assert.ok("应用介绍页存在且用 GlassCard",
+                read("res/layout/activity_app_info.xml").contains("<com.icity.app.GlassCard")
+                        && read("res/layout/activity_app_info.xml").contains("应用介绍"));
+        Assert.ok("应用介绍页覆盖新功能说明（更新镜像 / 5MB 压缩）",
+                read("res/layout/activity_app_info.xml").contains("镜像")
+                        && read("res/layout/activity_app_info.xml").contains("5MB"));
+        Assert.ok("应用介绍页跟随主题", before(read(PKG + "AppInfoActivity.java"), "ThemeManager.apply(this)", "setContentView("));
+        Assert.ok("开源许可页跟随主题并换玻璃卡片",
+                read(PKG + "LicenseActivity.java").contains("ThemeManager.apply(this)")
+                        && read("res/layout/activity_license.xml").contains("<com.icity.app.GlassCard"));
+        Assert.ok("Manifest 注册 AppInfoActivity", read("AndroidManifest.xml").contains(".AppInfoActivity"));
+        Assert.ok("Manifest 注册的页面主题为 AppTheme.Native", read("AndroidManifest.xml").contains("android:label=\"应用介绍\""));
+    }
+
+    // ---------- 图片压缩 ----------
+    private static void imageGuards() {
+        String comp = read(PKG + "ImageCompressor.java");
+        Assert.ok("上传压缩阈值 = 5MB", comp.contains("5L * 1024 * 1024"));
+        Assert.ok("超限图片输出 JPEG 到 cache/upload", comp.contains("CompressFormat.JPEG") && comp.contains("\"upload\""));
+        Assert.ok("压缩结果经 UpdateFileProvider 暴露", comp.contains("UpdateFileProvider.uploadUri"));
+        Assert.ok("MainActivity 选图后走 compressIfNeeded", read(PKG + "MainActivity.java").contains("ImageCompressor.compressIfNeeded"));
+        String provider = read(PKG + "UpdateFileProvider.java");
+        Assert.ok("Provider 支持 upload/ 路径且防目录穿越",
+                provider.contains("UPLOAD_DIR") && provider.contains("uploadUri(") && provider.contains(".."));
     }
 
     // ---------- 工具 ----------

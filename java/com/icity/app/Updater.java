@@ -74,7 +74,7 @@ public final class Updater {
         final String cur = currentVersionName(activity);
         new Thread(() -> {
             try {
-                String json = httpGetString(UpdateChecker.RELEASES_API);
+                String json = fetchReleases();
                 final UpdateChecker.Release rel = UpdateChecker.pickBest(json);
                 final boolean hasUpdate = rel != null
                         && rel.version > UpdateChecker.parseVersion(cur);
@@ -133,7 +133,7 @@ public final class Updater {
         box.setPadding(pad, pad, pad, pad * 2 / 3);
 
         final TextView tip = new TextView(activity);
-        tip.setText("正在连接下载…");
+        tip.setText("正在通过镜像下载…");
         tip.setTextSize(14f);
         box.addView(tip);
 
@@ -155,30 +155,50 @@ public final class Updater {
         new Thread(() -> {
             File dir = new File(activity.getCacheDir(), "update");
             if (!dir.exists()) dir.mkdirs();
-            File out = new File(dir, UpdateFileProvider.APK_NAME);
-            HttpURLConnection conn = null;
-            try {
-                conn = open(rel.apkUrl);
-                long total = conn.getContentLength();
-                try (InputStream in = conn.getInputStream();
-                     FileOutputStream fos = new FileOutputStream(out)) {
-                    byte[] buf = new byte[8192];
-                    int n;
-                    long done = 0;
-                    int lastPct = -1;
-                    while ((n = in.read(buf)) > 0) {
-                        fos.write(buf, 0, n);
-                        done += n;
-                        final int pct = total > 0 ? (int) (done * 100 / total) : 0;
-                        if (pct != lastPct) {
-                            lastPct = pct;
-                            MAIN.post(() -> {
-                                bar.setProgress(pct);
-                                tip.setText("已下载 " + pct + "%");
-                            });
+            final File out = new File(dir, UpdateFileProvider.APK_NAME);
+            // 镜像优先、直连兜底：逐条尝试，直到有一条下完
+            boolean ok = false;
+            for (final String cand : UpdateChecker.mirrorCandidates(rel.apkUrl)) {
+                HttpURLConnection conn = null;
+                try {
+                    conn = open(cand);
+                    long total = conn.getContentLength();
+                    try (InputStream in = conn.getInputStream();
+                         FileOutputStream fos = new FileOutputStream(out)) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        long done = 0;
+                        int lastPct = -1;
+                        while ((n = in.read(buf)) > 0) {
+                            fos.write(buf, 0, n);
+                            done += n;
+                            final int pct = total > 0 ? (int) (done * 100 / total) : 0;
+                            if (pct != lastPct) {
+                                lastPct = pct;
+                                MAIN.post(() -> {
+                                    bar.setProgress(pct);
+                                    tip.setText("已下载 " + pct + "%");
+                                });
+                            }
                         }
                     }
+                    ok = true;
+                    break;
+                } catch (Exception e) {
+                    if (out.exists()) out.delete();
+                } finally {
+                    if (conn != null) conn.disconnect();
                 }
+            }
+            if (!ok) {
+                if (out.exists()) out.delete();
+                MAIN.post(() -> {
+                    if (dlg.isShowing()) dlg.dismiss();
+                    Toast.makeText(activity, "下载失败，请检查网络", Toast.LENGTH_SHORT).show();
+                });
+                return;
+            }
+            try {
                 if (!rel.sha.isEmpty()) {
                     String actual = sha256(out);
                     if (!actual.equalsIgnoreCase(rel.sha)) {
@@ -199,10 +219,8 @@ public final class Updater {
                 if (out.exists()) out.delete();
                 MAIN.post(() -> {
                     if (dlg.isShowing()) dlg.dismiss();
-                    Toast.makeText(activity, "下载失败，请检查网络", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(activity, "安装包校验失败，请重试", Toast.LENGTH_LONG).show();
                 });
-            } finally {
-                if (conn != null) conn.disconnect();
             }
         }).start();
     }
@@ -233,6 +251,20 @@ public final class Updater {
     }
 
     // ===== 网络与校验 =====
+
+    /** 镜像优先拉取 Releases JSON（任意一条成功即返回），全部失败抛异常。 */
+    private static String fetchReleases() throws Exception {
+        Exception last = null;
+        for (String url : UpdateChecker.mirrorCandidates(UpdateChecker.RELEASES_API)) {
+            try {
+                String json = httpGetString(url);
+                if (json != null && json.trim().startsWith("[")) return json;
+            } catch (Exception e) {
+                last = e;
+            }
+        }
+        throw last != null ? last : new Exception("releases fetch failed");
+    }
 
     private static HttpURLConnection open(String urlStr) throws Exception {
         String current = urlStr;

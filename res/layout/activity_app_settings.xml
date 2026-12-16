@@ -41,13 +41,14 @@
                 android:layout_marginBottom="18dp" />
 
             <!-- ===== 分组 1：外观 ===== -->
-            <LinearLayout
+            <com.icity.app.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="@drawable/settings_group_bg"
                 android:paddingLeft="14dp"
                 android:paddingRight="14dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
                 android:layout_marginBottom="16dp">
 
                 <!-- 主题 -->
@@ -178,16 +179,17 @@
                         android:textSize="22sp"
                         android:textColor="?attr/icityTextHint" />
                 </LinearLayout>
-            </LinearLayout>
+            </com.icity.app.GlassCard>
 
             <!-- ===== 分组 2：小部件 ===== -->
-            <LinearLayout
+            <com.icity.app.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="@drawable/settings_group_bg"
                 android:paddingLeft="14dp"
                 android:paddingRight="14dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
                 android:layout_marginBottom="16dp">
 
                 <LinearLayout
@@ -276,16 +278,17 @@
                         android:textSize="22sp"
                         android:textColor="?attr/icityTextHint" />
                 </LinearLayout>
-            </LinearLayout>
+            </com.icity.app.GlassCard>
 
             <!-- ===== 分组 3：关于 ===== -->
-            <LinearLayout
+            <com.icity.app.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="@drawable/settings_group_bg"
                 android:paddingLeft="14dp"
                 android:paddingRight="14dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
                 android:layout_marginBottom="16dp">
 
                 <LinearLayout
@@ -335,6 +338,51 @@
                     android:layout_marginLeft="48dp" android:background="?attr/icityDivider" />
 
                 <LinearLayout
+                    android:id="@+id/row_app_info"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:background="@drawable/row_ripple"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <TextView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/settings_icon_bg"
+                        android:gravity="center"
+                        android:text="ⓘ"
+                        android:textSize="17sp"
+                        android:textColor="#FFFFFF" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:paddingLeft="14dp"
+                        android:text="应用介绍"
+                        android:textSize="16sp"
+                        android:textColor="?attr/icityTextPrimary" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="本应用说明"
+                        android:textSize="13sp"
+                        android:textColor="?attr/icityTextSecondary" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingLeft="4dp"
+                        android:text="›"
+                        android:textSize="22sp"
+                        android:textColor="?attr/icityTextHint" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp"
+                    android:layout_marginLeft="48dp" android:background="?attr/icityDivider" />
+
+                <LinearLayout
                     android:id="@+id/row_license"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -351,20 +399,20 @@
                         android:background="@drawable/settings_icon_bg"
                         android:gravity="center"
                         android:text="♥"
-                        android:textSize="18sp"
+                        android:textSize="17sp"
                         android:textColor="#FFFFFF" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingLeft="14dp"
-                        android:text="关于"
+                        android:text="开源许可"
                         android:textSize="16sp"
                         android:textColor="?attr/icityTextPrimary" />
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="开源许可"
+                        android:text="Apache 2.0"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
                     <TextView
@@ -375,7 +423,7 @@
                         android:textSize="22sp"
                         android:textColor="?attr/icityTextHint" />
                 </LinearLayout>
-            </LinearLayout>
+            </com.icity.app.GlassCard>
 
             <TextView
                 android:id="@+id/version_footer"
