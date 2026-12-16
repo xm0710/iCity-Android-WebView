@@ -5,6 +5,15 @@
 - 发布仓库：https://github.com/xm0710/iCity-Android-WebView
 - 当前版本：**1.1**（versionCode 2）
 
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| `页面结构与交互设计.md` | 页面清单、逐页布局与交互、主题配色规范、小部件结构 |
+| `项目手册-环境与工作流程.md` | 环境/构建/测试命令、签名、版本规则、出包流程、公告规范、铁律、Git 规范、坑速查 |
+| `测试流程说明.md` | 测试架构（A 逻辑 23 + B 结构 55 + APK 核对 3）、怎么跑、守卫为什么存在、写测试规范 |
+| `iCity开发计划.md` | v1.1 已完成阶段回顾 + v1.2+ 候选清单（待拍板） |
+
 ## 文件
 
 - `icity.apk` —— 已签名、可直接安装的 Android 安装包（含账号卡片 Container Transform、底部导航栏、APP 设置页、开源许可页、桌面小部件、存图功能与软件更新）
@@ -12,6 +21,8 @@
 - `java/` `res/` `AndroidManifest.xml` —— 源码与资源
 - `.github/workflows/release-apk.yml` —— 打 `v*` tag 时自动发 Release 并附上 `icity.apk`
 - `v1.1-changes.md` —— 1.1 版更新公告（会作为 Release 正文）
+- `test.sh` + `tests/` —— 零依赖测试（JVM 逻辑/结构断言 + APK 成品核对）
+- `页面结构与交互设计.md` / `项目手册-环境与工作流程.md` / `测试流程说明.md` / `iCity开发计划.md` —— 项目流程文档
 
 ## APK 信息
 
@@ -122,10 +133,26 @@
 
 ## 重新构建
 
-环境需 Java (JDK 17) + Android SDK（build-tools 34.0.0、platform android-34），然后：
+环境需 Java (JDK 17) + Android SDK（build-tools 34.0.0、platform android-35 或 android-34），然后：
 
 ```bash
+# Git Bash；按本机路径传环境变量
+JAVA_HOME="E:/DevTools/jdk-17" ANDROID_SDK="E:/DevTools/android-sdk" \
+ANDROID_PLATFORM="E:/DevTools/android-sdk/platforms/android-35" \
+BUILD_TOOLS="E:/DevTools/android-sdk/build-tools/34.0.0" \
 bash build.sh
 # 也可覆盖版本号：
 VERSION_NAME=1.1 VERSION_CODE=2 bash build.sh
 ```
+
+## 测试
+
+```bash
+JAVA_HOME="E:/DevTools/jdk-17" ANDROID_SDK="E:/DevTools/android-sdk" \
+BUILD_TOOLS="E:/DevTools/android-sdk/build-tools/34.0.0" \
+bash test.sh
+```
+
+- 零依赖自写断言器（`tests/`），纯 JVM 跑 `UpdateChecker` 逻辑 + 源码/资源结构守卫，共 78 项；
+- 再用 aapt2 / apksigner 核对 `icity.apk` 的应用名、版本号、签名指纹 3 项；
+- 详见 `测试流程说明.md`。

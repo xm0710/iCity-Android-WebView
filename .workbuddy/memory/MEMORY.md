@@ -10,3 +10,4 @@
 - 更新：`UpdateChecker` 锁定 `xm0710/iCity-Android-WebView` Releases；只认非 draft / 非 prerelease 且有 .apk 附件的最高版本；下载到 `cache/update/icity.apk`，校验 body 中 SHA-256 后经 `UpdateFileProvider`(authority `com.icity.app.updatefile`) 调系统安装。
 - 网络：github.com 直连经常不通，api.github.com 可用；推送可用 GitHub REST API（Contents 初始化 → Git Data API 批量）或待网络恢复后用 git。
 - 日志：每日 `.workbuddy/memory/YYYY-MM-DD.md`。
+- 测试与文档：`bash test.sh` 必须全绿（JVM 78 项 = A 逻辑 23 + B 结构 55；APK 核对 3 项），改新功能要补断言并同步 `测试流程说明.md` 第 2 节数量与项目手册「当前状态」。流程文档：`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md`、`iCity开发计划.md`；出包流程照项目手册第 5 节，改版本要同步 Manifest + build.sh 默认值 + `v<ver>-changes.md` + README。

@@ -1,0 +1,15 @@
+package com.icity.app;
+
+/** 测试入口：跑完 A 类（纯逻辑）+ B 类（结构断言），汇总并按失败数决定退出码。 */
+public final class TestMain {
+
+    public static void main(String[] args) {
+        UpdateCheckerTest.run();
+        StaticGuardTest.run();
+        int total = Assert.total();
+        int failed = Assert.failed();
+        System.out.println();
+        System.out.println("TOTAL " + total + "  PASS " + (total - failed) + "  FAIL " + failed);
+        if (failed > 0) System.exit(1);
+    }
+}
