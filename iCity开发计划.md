@@ -2,8 +2,8 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.6 |
-| 日期 | 2026-12-16 |
+| 文档版本 | v1.7 |
+| 日期 | 2026-12-17 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
 | 技术栈 | 纯 Android 框架 Java 8（无 Gradle / 无 AndroidX / 无第三方库）；`build.sh` = aapt2 + javac + d8 + zipalign + apksigner |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 27 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryActivity` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34`） |
+| 源码 | `java/com/icity/app/` 27 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryActivity` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`） |
 | 资源 | 11 个布局（v1.3 新增 `activity_diary` / `activity_diary_detail`；另有 `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、新增 `drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.6 重新构建，297,829 字节，SHA-256 `dd4c6ed6…bc8209ca`），versionName 1.6 / versionCode 7 |
-| 测试 | `test.sh`：JVM 294 项（UpdateChecker 28 + Diary 65 + 结构守卫 201）+ APK 核对 3 项 = 297 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.6`（历史 `v1.1` ~ `v1.5`） |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.7 重新构建，297,830 字节，SHA-256 `db9edf44…dca7a9a2`），versionName 1.7 / versionCode 8 |
+| 测试 | `test.sh`：JVM 300 项（UpdateChecker 28 + Diary 65 + 结构守卫 207）+ APK 核对 3 项 = 303 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.7`（历史 `v1.1` ~ `v1.6`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -67,7 +67,12 @@ v1.6  ✅ 已完成并发布（2026-12-16）
  ├─ 阶段 24 小部件顶部去昵称（4 套布局 + WidgetProvider 标题固定「日记」；卡片内容位置不变；预览/存图同步）
  └─ 阶段 25 整页并排滑动转场（±100%p、透明保持 1、280ms；PageBack 驱动当前页 + 上一页；活跃页面弱引用栈；返回反向/可打断）
 
-v1.7+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.7  ✅ 已完成并发布（2026-12-17）
+ ├─ 阶段 27 转场方向按深度统一（NavTransitions.depthOf/isForward/enterAnim/exitAnim；同深度按前进；底栏顺序保持）
+ ├─ 阶段 28 外部入口一次性消费（MainActivity.readIntent + stripOneShotExtras；小部件 like/save 冷热启动）
+ └─ 阶段 29 测试与文档收尾（新增 6 项守卫；JVM 300 + APK 3 = 303；公告/文档/发布同步）
+
+v1.8+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -161,7 +166,17 @@ v1.7+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.7+ 候选清单（未排期，需用户拍板）
+## 2.6 v1.7 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 27 转场方向按深度统一 | 方向不靠调用点各自决定；同深度按前进；底栏/返回顺序不变 | `NavTransitions`：`depthOf/depthOfIntent/depthOfName/isForward`（首页 0、日记 1、设置/日记详情 2、设置子页 3），`enterAnim/exitAnim` 由深度选 push/pop，`push/pushAndFinish/backToRoot` 共用；移除 `isForwardTab` | 守卫 3 项（深度表/方向判断/动画选择）+ 装机看首页↔设置↔二级、设置→日记→首页、查看原帖/网页版编辑 |
+| 28 外部入口一次性消费 | 冷热启动统一处理、消费后清理、热启动不丢小部件动作 | `MainActivity.readIntent`（onCreate/onNewIntent 共用，含 like/save 提示与 open_profile_edit/open_url）、`stripOneShotExtras`（removeExtra ×3） | 守卫 3 项 + 装机看冷/热启动小部件「喜欢」、重建不重复提示 |
+| 29 收尾 | 测试与文档、发版 | 测试 300 JVM + 3 APK = 303 全绿；v1.7 公告；README/页面设计/测试说明/手册/计划/方案/memory 同步 | `bash test.sh` 全绿 + Release v1.7 |
+
+---
+
+## 3. v1.8+ 候选清单（未排期，需用户拍板）
 
 | 编号 | 候选 | 动机 | 验收标准 | 状态 |
 |---|---|---|---|---|

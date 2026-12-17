@@ -105,23 +105,11 @@ public class MainActivity extends NavActivity {
         setupWebView();
         installMainBack();
 
-        // 来自账号卡片「编辑个人主页」或日记详情「查看原帖」的跳转
-        Intent incoming = getIntent();
-        boolean openEdit = incoming != null && incoming.getBooleanExtra("open_profile_edit", false);
-        String openUrl = incoming != null ? incoming.getStringExtra("open_url") : null;
+        // 外部入口（冷启动）：与 onNewIntent 共用 readIntent 一次性消费
         if (savedInstanceState == null) {
-            if (isCityUrl(openUrl)) webView.loadUrl(openUrl);
-            else webView.loadUrl(openEdit ? "https://icity.ly/users/edit" : HOME_URL);
-        }
-
-        // 来自桌面小部件的按钮动作
-        if (incoming != null) {
-            String action = incoming.getStringExtra(WidgetProvider.EXTRA_ACTION);
-            if ("like".equals(action)) {
-                Toast.makeText(this, "请在网页内点「喜欢」完成点赞", Toast.LENGTH_LONG).show();
-            } else if ("save".equals(action)) {
-                Toast.makeText(this, "请在网页内使用「存为图片」", Toast.LENGTH_LONG).show();
-            }
+            if (!readIntent(getIntent())) webView.loadUrl(HOME_URL);
+        } else {
+            stripOneShotExtras(getIntent());
         }
 
         // 静默检查更新（有新版才弹窗）
@@ -223,15 +211,46 @@ public class MainActivity extends NavActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent == null) return;
-        if (intent.getBooleanExtra("open_profile_edit", false)) {
+        // 热启动：与冷启动同一入口，小部件动作（like/save）与 open_profile_edit/open_url 都能落页
+        readIntent(intent);
+    }
+
+    /**
+     * 外部入口一次性消费（onCreate 冷启动与 onNewIntent 热启动共用）：
+     * - open_profile_edit：打开网页版编辑；open_url：仅站内 icity.ly 才打开；
+     * - widget_action：like/save 提示到网页内操作。
+     * 读取后立即清除 extra，重建或复用 Intent 时不会重复跳转/重复提示。
+     * @return 是否加载了新的 URL
+     */
+    private boolean readIntent(Intent intent) {
+        if (intent == null) return false;
+        boolean openEdit = intent.getBooleanExtra("open_profile_edit", false);
+        String openUrl = intent.getStringExtra("open_url");
+        String action = intent.getStringExtra(WidgetProvider.EXTRA_ACTION);
+        stripOneShotExtras(intent);
+
+        boolean loaded = false;
+        if (openEdit) {
             webView.loadUrl("https://icity.ly/users/edit");
-            return;
+            loaded = true;
+        } else if (isCityUrl(openUrl)) {
+            webView.loadUrl(openUrl);
+            loaded = true;
         }
-        String url = intent.getStringExtra("open_url");
-        if (isCityUrl(url)) {
-            webView.loadUrl(url);
+        if ("like".equals(action)) {
+            Toast.makeText(this, "请在网页内点「喜欢」完成点赞", Toast.LENGTH_LONG).show();
+        } else if ("save".equals(action)) {
+            Toast.makeText(this, "请在网页内使用「存为图片」", Toast.LENGTH_LONG).show();
         }
+        return loaded;
+    }
+
+    /** 清除入口一次性 extra，避免重建/复用 Intent 时重复消费。 */
+    private static void stripOneShotExtras(Intent intent) {
+        if (intent == null) return;
+        intent.removeExtra("open_profile_edit");
+        intent.removeExtra("open_url");
+        intent.removeExtra(WidgetProvider.EXTRA_ACTION);
     }
 
     /** 只允许打开 icity.ly 站内链接（日记详情「查看原帖」）。 */

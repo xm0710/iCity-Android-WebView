@@ -3,7 +3,7 @@
 把 https://icity.ly 网页封装成的 Android 应用（WebView 壳）。应用显示名为 **iCity**；仓库/项目名为 `iCity-Android-WebView`。
 
 - 发布仓库：https://github.com/xm0710/iCity-Android-WebView
-- 当前版本：**1.6**（versionCode 7）
+- 当前版本：**1.7**（versionCode 8）
 
 ## 文档
 
@@ -11,9 +11,9 @@
 |---|---|
 | `页面结构与交互设计.md` | 页面清单、逐页布局与交互、主题配色规范、小部件结构 |
 | `项目手册-环境与工作流程.md` | 环境/构建/测试命令、签名、版本规则、出包流程、公告规范、铁律、Git 规范 |
-| `测试流程说明.md` | 测试架构（JVM 逻辑与结构 294 + APK 核对 3）、怎么跑、守卫为什么存在、写测试规范 |
-| `导航转场统一方案.md` | 页面转场规范（v1.6 整页并排滑动）：导航入口清单、参数表、中断/减弱动态、Compose 对应目标 |
-| `iCity开发计划.md` | v1.1 ~ v1.6 已完成阶段回顾 + 后续候选清单 |
+| `测试流程说明.md` | 测试架构（JVM 逻辑与结构 300 + APK 核对 3）、怎么跑、守卫为什么存在、写测试规范 |
+| `导航转场统一方案.md` | 页面转场规范（v1.6 整页并排滑动、v1.7 按页面深度定方向）：导航入口清单、参数表、中断/减弱动态、Compose 对应目标 |
+| `iCity开发计划.md` | v1.1 ~ v1.7 已完成阶段回顾 + 后续候选清单 |
 
 ## 文件
 
@@ -21,7 +21,7 @@
 - `build.sh` —— 一键重新构建脚本（支持 `ANDROID_SDK` / `JAVA_HOME` / `VERSION_NAME` / `VERSION_CODE` 环境变量）
 - `java/` `res/` `AndroidManifest.xml` —— 源码与资源
 - `.github/workflows/release-apk.yml` —— 打 `v*` tag 时自动发 Release 并附上 `icity.apk`
-- `v1.6-changes.md` / `v1.5-changes.md` / `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
+- `v1.7-changes.md` / `v1.6-changes.md` / `v1.5-changes.md` / `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
 - `test.sh` + `tests/` —— 零依赖测试（JVM 逻辑/结构断言 + APK 成品核对）
 - `页面结构与交互设计.md` / `项目手册-环境与工作流程.md` / `测试流程说明.md` / `iCity开发计划.md` —— 项目流程文档
 
@@ -30,7 +30,7 @@
 | 项目 | 值 |
 |------|-----|
 | 包名 | com.icity.app |
-| 版本 | 1.6 (versionCode 7) |
+| 版本 | 1.7 (versionCode 8) |
 | 应用名 | iCity |
 | 最低系统 | Android 5.0 (API 21) |
 | 目标系统 | Android 14 (API 34) |
@@ -68,6 +68,12 @@
 - 右下角悬浮「◈ 存到小部件」按钮：把当前日记抓取到桌面小部件
 - 支持 JavaScript、Cookie 登录态、DOM Storage、图片/文件上传（可选中/拍照）、视频全屏、地理定位
 - 返回键优先在网页内回退，无历史时才退出应用
+
+## v1.7 更新
+
+- **转场方向改由页面深度统一决定**：首页 0 < 日记 1 < 设置 / 日记详情 2 < 设置子页（应用介绍、开源许可、小部件编辑、个人信息编辑）3；推进、推进并结束、回根三种跳转先比较目标页与当前页深度，目标更深或同深度按前进方向（新页右入、旧页左出），目标更浅按返回反向；不再由每个调用点各自指定方向
+- **底栏与返回顺序不变**：首页 → 日记 → 设置向右推进，反向切换向左返回；二级页逐级进入与返回方向与之前一致
+- **外部入口一次性消费**：首页冷启动（onCreate）与热启动（onNewIntent）合并到同一个 `readIntent`，读取后立即清除 extra；App 已运行时点小部件「喜欢」也能收到提示（此前热启动只处理网页版编辑与查看原帖）；重建不会重复跳转或重复弹提示
 
 ## v1.6 更新
 
@@ -119,7 +125,7 @@
 - 检查地址：`https://api.github.com/repos/xm0710/iCity-Android-WebView/releases?per_page=20`
 - **镜像优先**：以上地址与安装包下载都会先拼 `https://gh-proxy.com/`（其次 `ghproxy.net`、`ghfast.top`），全部失败才回退直连
 - 入口：设置 → 软件更新（手动检查）；启动时也会静默检查（6 小时内最多一次，仅发现新版本才弹窗）
-- 发版流程：改版本号 → `bash build.sh` → 提交 → 打 tag `v1.6` 推送 → GitHub Actions 自动创建 Release 并上传 `icity.apk`
+- 发版流程：改版本号 → `bash build.sh` → 提交 → 打 tag `v1.7` 推送 → GitHub Actions 自动创建 Release 并上传 `icity.apk`
 
 ## 桌面小部件（仿 KWGT 样式）
 

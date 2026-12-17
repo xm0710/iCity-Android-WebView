@@ -360,9 +360,28 @@ final class StaticGuardTest {
                         && nav.contains("doForward(from, intent, true)")
                         && nav.contains("public static void pop(Activity activity)")
                         && nav.contains("public static boolean backToRoot(Activity from, Intent intent)"));
-        Assert.ok("越级回根用返回动画（CLEAR_TOP + nav_pop_in/out）",
-                nav.contains("FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP")
-                        && nav.contains("R.anim.nav_pop_in") && nav.contains("R.anim.nav_pop_out"));
+        Assert.ok("越级回根用 CLEAR_TOP|SINGLE_TOP + 深度比较选方向",
+                nav.contains("FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP"));
+        Assert.ok("转场方向按页面深度统一判断（不再靠调用点各自决定）",
+                nav.contains("public static int depthOf(Activity activity)")
+                        && nav.contains("static int depthOfIntent(Intent intent)")
+                        && nav.contains("public static boolean isForward(Activity from, Intent intent)")
+                        && nav.contains("return targetDepth >= fromDepth;")
+                        && !nav.contains("isForwardTab"));
+        Assert.ok("深度表：首页 0 < 日记 1 < 设置/日记详情 2 < 设置子页 3",
+                nav.contains("MainActivity.class.getName())) return 0;")
+                        && nav.contains("DiaryActivity.class.getName())) return 1;")
+                        && nav.contains("AppSettingsActivity.class.getName()")
+                        && nav.contains("DiaryDetailActivity.class.getName())) return 2;")
+                        && nav.contains("ProfileEditActivity.class.getName()")
+                        && nav.contains("AppInfoActivity.class.getName()")
+                        && nav.contains("LicenseActivity.class.getName()")
+                        && nav.contains("WidgetConfigActivity.class.getName())) return 3;"));
+        Assert.ok("push/pushAndFinish/backToRoot 都由深度比较选推进/返回动画",
+                count(nav, "enterAnim(from, intent, reduced)") >= 2
+                        && count(nav, "exitAnim(from, intent, reduced)") >= 2
+                        && nav.contains("return isForward(from, intent) ? R.anim.nav_push_in : R.anim.nav_pop_in;")
+                        && nav.contains("return isForward(from, intent) ? R.anim.nav_push_out : R.anim.nav_pop_out;"));
         Assert.ok("减弱动态读取系统动画比例",
                 nav.contains("ANIMATOR_DURATION_SCALE") && nav.contains("TRANSITION_ANIMATION_SCALE")
                         && nav.contains("R.anim.nav_fade_in") && nav.contains("R.anim.nav_fade_out"));
@@ -434,6 +453,21 @@ final class StaticGuardTest {
                         && main.contains("NavTransitions.push(this, new Intent(this, AppSettingsActivity.class))"));
         Assert.ok("首页只在主题变化时重建底栏（返回不跳动）",
                 main.contains("appliedGxt != gxt") && main.contains("appliedGxt = gxt"));
+        Assert.ok("外部入口统一 readIntent 一次性消费（onCreate 与 onNewIntent 共用）",
+                main.contains("if (!readIntent(getIntent())) webView.loadUrl(HOME_URL);")
+                        && main.contains("stripOneShotExtras(getIntent());")
+                        && main.contains("readIntent(intent);")
+                        && count(main, "getBooleanExtra(\"open_profile_edit\"") == 1
+                        && count(main, "getStringExtra(\"open_url\")") == 1
+                        && count(main, "getStringExtra(WidgetProvider.EXTRA_ACTION)") == 1);
+        Assert.ok("入口 extra 读取后立即清除（重建/复用不重复跳转或提示）",
+                main.contains("intent.removeExtra(\"open_profile_edit\")")
+                        && main.contains("intent.removeExtra(\"open_url\")")
+                        && main.contains("intent.removeExtra(WidgetProvider.EXTRA_ACTION)"));
+        Assert.ok("小部件动作 like/save 冷热启动都处理（onNewIntent 不再漏 EXTRA_ACTION）",
+                main.contains("if (\"like\".equals(action))")
+                        && main.contains("else if (\"save\".equals(action))")
+                        && main.contains("readIntent(intent);"));
 
         String settings = read(PKG + "AppSettingsActivity.java");
         Assert.ok("设置页：应用介绍/许可/小部件编辑走二级 push",

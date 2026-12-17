@@ -17,8 +17,9 @@ import java.util.ArrayList;
  * - 推进（push）：新页从右侧整页宽度滑入，旧页同步向左整页移出，两页动画期间横向并排；
  * - 返回（pop）：完全反向（当前页向右移出、上一页从左侧滑回），同样两页并排；
  * - 全程位移为整页宽度，透明度保持 1，不做淡入淡出、缩放或叠加遮罩；280ms FastOutSlowIn；
- * - 底栏页顺序：首页 0 < 日记 1 < 设置 2，序号变大 push、变小 pop；
- * - 越过已有页面回根（首页/日记/网页版编辑/查看原帖）：按 pop 反向播放；
+ * - 方向按页面深度统一判断（v1.7）：首页 0 < 日记 1 < 设置/日记详情 2 < 设置子页 3；
+ *   目标深度 >= 来源深度 = 前进（同深度按前进），更浅 = 返回反向；不再靠调用点各自决定；
+ * - 越过已有页面回根（首页/日记/网页版编辑/查看原帖）：按上述深度比较选方向（均更浅 → pop）；
  * - 系统「移除动画」/ 动画比例 0：改为 120ms 淡入淡出或直接切换；
  * - 转场锁：约 320ms 内忽略重复前进点击，避免堆叠多个 Activity。
  */
@@ -93,9 +94,48 @@ public final class NavTransitions {
         }
     }
 
-    /** 底栏同层切换：目标 tab 序号更大 = 向右推进；更小 = 反向。 */
-    public static boolean isForwardTab(int fromTab, int toTab) {
-        return toTab > fromTab;
+    /**
+     * 页面深度（单一方向依据）：首页 0 < 日记 1 < 设置 / 日记详情 2 < 设置子页 3。
+     * 与底栏顺序（首页 < 日记 < 设置）一致；同深度按前进处理；未知页面返回 -1（按前进处理）。
+     */
+    public static int depthOf(Activity activity) {
+        return activity == null ? -1 : depthOfName(activity.getClass().getName());
+    }
+
+    static int depthOfIntent(Intent intent) {
+        if (intent == null || intent.getComponent() == null) return -1;
+        return depthOfName(intent.getComponent().getClassName());
+    }
+
+    static int depthOfName(String className) {
+        if (className == null) return -1;
+        if (className.equals(MainActivity.class.getName())) return 0;
+        if (className.equals(DiaryActivity.class.getName())) return 1;
+        if (className.equals(AppSettingsActivity.class.getName())
+                || className.equals(DiaryDetailActivity.class.getName())) return 2;
+        if (className.equals(ProfileEditActivity.class.getName())
+                || className.equals(AppInfoActivity.class.getName())
+                || className.equals(LicenseActivity.class.getName())
+                || className.equals(WidgetConfigActivity.class.getName())) return 3;
+        return -1;
+    }
+
+    /** 目标页深度 >= 当前页深度 = 前进（同深度按前进）；更浅 = 返回反向；未知页面按前进。 */
+    public static boolean isForward(Activity from, Intent intent) {
+        int fromDepth = depthOf(from);
+        int targetDepth = depthOfIntent(intent);
+        if (fromDepth < 0 || targetDepth < 0) return true;
+        return targetDepth >= fromDepth;
+    }
+
+    private static int enterAnim(Activity from, Intent intent, boolean reduced) {
+        if (reduced) return R.anim.nav_fade_in;
+        return isForward(from, intent) ? R.anim.nav_push_in : R.anim.nav_pop_in;
+    }
+
+    private static int exitAnim(Activity from, Intent intent, boolean reduced) {
+        if (reduced) return R.anim.nav_fade_out;
+        return isForward(from, intent) ? R.anim.nav_push_out : R.anim.nav_pop_out;
     }
 
     /** 普通推进：保留上一页在栈内（如首页 → 设置 / 首页 → 日记 / 一级 → 二级）。 */
@@ -113,8 +153,8 @@ public final class NavTransitions {
         if (now - lastPushAt < PUSH_LOCK_MS) return false;
         lastPushAt = now;
         boolean reduced = isReducedMotion(from);
-        int enter = reduced ? R.anim.nav_fade_in : R.anim.nav_push_in;
-        int exit = reduced ? R.anim.nav_fade_out : R.anim.nav_push_out;
+        int enter = enterAnim(from, intent, reduced);
+        int exit = exitAnim(from, intent, reduced);
         if (Build.VERSION.SDK_INT >= 34) {
             NavApi34.overrideOpen(from, enter, exit);
             from.startActivity(intent);
@@ -144,7 +184,7 @@ public final class NavTransitions {
 
     /**
      * 回到根页 / 向左切到已存在的底栏页（首页 ↔ 日记 ↔ 设置、查看原帖、网页版编辑）：
-     * 启动语义仍用 CLEAR_TOP|SINGLE_TOP，但动画按返回（pop）反向播放。
+     * 启动语义仍用 CLEAR_TOP|SINGLE_TOP，动画方向同样交给深度比较（这些目标都更浅 → pop 反向）。
      */
     public static boolean backToRoot(Activity from, Intent intent) {
         long now = SystemClock.uptimeMillis();
@@ -152,8 +192,8 @@ public final class NavTransitions {
         lastPushAt = now;
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         boolean reduced = isReducedMotion(from);
-        int enter = reduced ? R.anim.nav_fade_in : R.anim.nav_pop_in;
-        int exit = reduced ? R.anim.nav_fade_out : R.anim.nav_pop_out;
+        int enter = enterAnim(from, intent, reduced);
+        int exit = exitAnim(from, intent, reduced);
         if (Build.VERSION.SDK_INT >= 34) {
             NavApi34.overrideOpen(from, enter, exit);
             from.startActivity(intent);
