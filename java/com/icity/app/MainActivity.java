@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -48,46 +49,105 @@ import java.net.URL;
 
 public class MainActivity extends NavActivity {
     private static final String TAG = "iCityApp";
-    private static final String HOME_URL = "https://icity.ly/";
+    private static final String HOME_URL = ActionConfig.HOME_URL;
     private static final int REQ_FILE_CHOOSER = 1001;
 
+    // 三个并列的顶层标签：首页 WebView / 日记页 / 设置页（不压返回栈）
+    public static final int TAB_HOME = 0;
+    public static final int TAB_DIARY = 1;
+    public static final int TAB_SETTINGS = 2;
+
+    private static final String STATE_TAB = "main_tab";
+    private static final String STATE_URL = "main_url";
+    private static final String STATE_DIARY_SCROLL = "main_diary_scroll";
+    private static final String STATE_SETTINGS_SCROLL = "main_settings_scroll";
+
     private WebView webView;
-    private FrameLayout root;       // 最外层：容纳主界面 + 全屏视频覆盖层
-    private LinearLayout mainColumn; // 主界面纵向列：WebView + 底部导航栏
+    private FrameLayout root;       // 最外层：容纳主界面 + 全屏视频覆盖层 + 账号卡片展开层
+    private LinearLayout mainColumn; // 主界面纵向列：页面宿主（三个标签页）+ 底部导航栏
+    private FrameLayout pageHost;    // 三个并列标签页的容器
     private ValueCallback<Uri[]> filePathCallback;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
 
-    // 主题随设置页切换：保存引用以便 onResume 重新着色
+    // 主题随设置页切换：保存引用以便 onResume / 主题切换时重新着色
     private LinearLayout bottomNav;
+    private final TextView[] navLabels = new TextView[TAB_COUNT];
     private TextView pinButton;
     private boolean appliedGxt = false;
+
+    private static final int TAB_COUNT = TabHostController.TAB_COUNT;
+    private TabHostController tabs;
+    private DiaryPage diaryPage;
+    private SettingsPage settingsPage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ThemeManager.apply(this);
         super.onCreate(savedInstanceState);
 
-        // 最外层容器（全屏视频时往这里加覆盖层）
+        // 最外层容器（全屏视频 / 账号卡片展开层往这里加覆盖层）
         root = new FrameLayout(this);
 
-        // 主界面：纵向 = WebView(占满剩余) + 底部导航栏
+        // 主界面：纵向 = 标签页宿主（占满剩余） + 底部导航栏（常驻，不参与标签页切换滑动）
         mainColumn = new LinearLayout(this);
         mainColumn.setOrientation(LinearLayout.VERTICAL);
         root.addView(mainColumn, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        webView = new WebView(getApplicationContext());
-        mainColumn.addView(webView, new LinearLayout.LayoutParams(
+        pageHost = new FrameLayout(this);
+        mainColumn.addView(pageHost, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // 底部导航栏：首页 | 设置
+        webView = new WebView(getApplicationContext());
+        setupWebView();
+
+        // 标签宿主：首页(WebView) / 日记 / 设置 三个并列顶层页面，懒创建后常驻内存保留状态
+        tabs = new TabHostController(this, pageHost, new TabHostController.Provider() {
+            @Override
+            public View createPage(int tab) {
+                if (tab == TAB_HOME) return webView;
+                if (tab == TAB_DIARY) {
+                    diaryPage = new DiaryPage(MainActivity.this, new DiaryPage.Host() {
+                        @Override
+                        public void openHomeTab() {
+                            tabs.selectTab(TAB_HOME, true);
+                        }
+                    });
+                    return diaryPage.view();
+                }
+                settingsPage = new SettingsPage(MainActivity.this, root, new SettingsPage.Host() {
+                    @Override
+                    public void onThemeChanged() {
+                        onSettingsThemeChanged();
+                    }
+
+                    @Override
+                    public void openUpdatePage() {
+                        NavTransitions.push(MainActivity.this, new Intent(MainActivity.this, UpdateActivity.class));
+                    }
+                });
+                return settingsPage.view();
+            }
+        }, new TabHostController.Listener() {
+            @Override
+            public void onTabSelected(int tab) {
+                // 底栏只更新选中状态（不参与页面滑动）
+                // 切到设置页刷新账号卡片/更新提示；离开设置页收起展开卡片（叠层不跟随标签泄漏）
+                if (tab == TAB_SETTINGS && settingsPage != null) settingsPage.onShown();
+                if (tab != TAB_SETTINGS && settingsPage != null) settingsPage.onHidden();
+                refreshNavSelection();
+                if (pinButton != null) pinButton.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
+            }
+        });
+
+        // 底部导航栏：首页 | 日记 | 设置
         bottomNav = buildBottomNav();
         appliedGxt = ThemeManager.isGxt(this);
         mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // 悬浮"存到小部件"按钮（悬浮在导航栏上方）
+        // 悬浮"存到小部件"按钮（首页显示，悬浮在页面底部）
         pinButton = new TextView(this);
         pinButton.setText("◈ 存到小部件");
         pinButton.setTextSize(13);
@@ -102,21 +162,75 @@ public class MainActivity extends NavActivity {
         pinButton.setOnClickListener(v -> captureDiaryToWidget());
 
         setContentView(root);
-        setupWebView();
         installMainBack();
+
+        // 恢复上次选中的标签（不带动画）；只创建当前标签页，其它标签首次点击时创建
+        int startTab = TAB_HOME;
+        String startUrl = HOME_URL;
+        int diaryScroll = -1, settingsScroll = -1;
+        if (savedInstanceState != null) {
+            startTab = savedInstanceState.getInt(STATE_TAB, TAB_HOME);
+            String savedUrl = savedInstanceState.getString(STATE_URL);
+            if (isCityUrl(savedUrl)) startUrl = savedUrl;
+            diaryScroll = savedInstanceState.getInt(STATE_DIARY_SCROLL, -1);
+            settingsScroll = savedInstanceState.getInt(STATE_SETTINGS_SCROLL, -1);
+        }
+        tabs.snapTo(startTab);
+        if (startTab == TAB_DIARY && diaryPage != null && diaryScroll >= 0) diaryPage.restoreScroll(diaryScroll);
+        if (startTab == TAB_SETTINGS && settingsPage != null && settingsScroll >= 0) {
+            settingsPage.restoreScroll(settingsScroll);
+        }
 
         // 外部入口（冷启动）：与 onNewIntent 共用 readIntent 一次性消费
         if (savedInstanceState == null) {
-            if (!readIntent(getIntent())) webView.loadUrl(HOME_URL);
+            if (!readIntent(getIntent())) webView.loadUrl(startUrl);
         } else {
             stripOneShotExtras(getIntent());
+            webView.loadUrl(startUrl);
         }
+        refreshNavSelection();
 
-        // 静默检查更新（有新版才弹窗）
+        // 静默检查更新（只缓存最新版本与公告，有新版不弹窗；设置→软件更新 页查看）
         Updater.autoCheck(this);
     }
 
-    // 构建应用内底部导航栏：首页 | 日记 | 设置
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (tabs != null) outState.putInt(STATE_TAB, tabs.getCurrentTab());
+        if (webView != null) {
+            String u = webView.getUrl();
+            if (isCityUrl(u)) outState.putString(STATE_URL, u);
+        }
+        if (diaryPage != null) outState.putInt(STATE_DIARY_SCROLL, diaryPage.getScrollY());
+        if (settingsPage != null) outState.putInt(STATE_SETTINGS_SCROLL, settingsPage.getScrollY());
+    }
+
+    /**
+     * 设置页切换主题（原地生效，不重建 Activity、不丢标签状态）：
+     * 重新套用主题 → 重建底栏/状态栏配色 → 重绘已创建的日记与设置页 → 刷新选中态。
+     */
+    private void onSettingsThemeChanged() {
+        boolean gxt = ThemeManager.isGxt(this);
+        if (gxt == appliedGxt) return;
+        ThemeManager.apply(this);
+        appliedGxt = gxt;
+        getWindow().setStatusBarColor(gxt ? 0xFF15202B : 0xFF1976D2);
+        if (root != null) root.setBackgroundColor(gxt ? 0xFF15202B : 0xFFFFFFFF);
+        if (bottomNav != null && mainColumn != null) {
+            mainColumn.removeView(bottomNav);
+            bottomNav = buildBottomNav();
+            mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        if (tabs != null) {
+            if (tabs.getPageContent(TAB_DIARY) != null && diaryPage != null) diaryPage.rebuildForTheme();
+            if (tabs.getPageContent(TAB_SETTINGS) != null && settingsPage != null) settingsPage.rebuildForTheme();
+        }
+        refreshNavSelection();
+    }
+
+    // 构建应用内底部导航栏：首页 | 日记 | 设置（常驻在标签页宿主下方，切换标签时本身不移动，只更新选中态）
     private LinearLayout buildBottomNav() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -130,31 +244,22 @@ public class MainActivity extends NavActivity {
         int iconResDiary = gxt ? R.drawable.ic_diary : R.drawable.ic_diary_light;
         int iconResSet = gxt ? R.drawable.ic_settings : R.drawable.ic_settings_light;
         int textColor = gxt ? 0xFFB7C9D6 : 0xFF5F6368;
-        int activeColor = gxt ? 0xFF1D9BF0 : 0xFF1976D2;
         int dividerColor = gxt ? 0xFF33414E : 0xFFE8E8E8;
 
-        // 首页：回到 icity.ly 主页（当前页 → 强调色）
-        LinearLayout home = navItem(iconResHome, "首页", activeColor);
-        home.setOnClickListener(v -> {
-            webView.loadUrl(HOME_URL);
-            Toast.makeText(this, "已回到首页", Toast.LENGTH_SHORT).show();
-        });
+        int[] icons = {iconResHome, iconResDiary, iconResSet};
+        String[] labels = {"首页", "日记", "设置"};
+        ActionConfig.Action[] actions = {ActionConfig.HOME, ActionConfig.DIARY, ActionConfig.SETTINGS};
 
-        // 日记：往期所有日记缩列记录（原生列表页，不含头像，长文淡化省略）
-        LinearLayout diary = navItem(iconResDiary, "日记", textColor);
-        diary.setOnClickListener(v -> NavTransitions.push(this, new Intent(this, DiaryActivity.class)));
-
-        // 设置：打开 APP 设置页（主题在这里切换，小部件跟随）
-        LinearLayout settings = navItem(iconResSet, "设置", textColor);
-        settings.setOnClickListener(v -> {
-            NavTransitions.push(this, new Intent(this, AppSettingsActivity.class));
-        });
-
-        bar.addView(home, new LinearLayout.LayoutParams(0, dip(56), 1f));
-        bar.addView(navDivider(dividerColor));
-        bar.addView(diary, new LinearLayout.LayoutParams(0, dip(56), 1f));
-        bar.addView(navDivider(dividerColor));
-        bar.addView(settings, new LinearLayout.LayoutParams(0, dip(56), 1f));
+        for (int i = 0; i < TAB_COUNT; i++) {
+            final ActionConfig.Action action = actions[i];
+            LinearLayout item = navItem(icons[i], labels[i], textColor);
+            // 底部导航项点击统一交给 ActionExecutor 处理（稳定 URL / 网页原元素 / 原生页）
+            item.setOnClickListener(v -> onNavClick(action));
+            item.setContentDescription(labels[i]);
+            navLabels[i] = (TextView) item.getChildAt(1);
+            bar.addView(item, new LinearLayout.LayoutParams(0, dip(56), 1f));
+            if (i < TAB_COUNT - 1) bar.addView(navDivider(dividerColor));
+        }
         return bar;
     }
 
@@ -186,6 +291,50 @@ public class MainActivity extends NavActivity {
         text.setGravity(Gravity.CENTER);
         item.addView(text);
         return item;
+    }
+
+    /**
+     * 底部导航项点击：统一交给 ActionExecutor。
+     * - home：配置了稳定 URL → webView.loadUrl()，并切回首页标签；
+     * - diary / settings：应用原生页 → 执行器回调打开对应标签页（不压返回栈）。
+     */
+    private void onNavClick(ActionConfig.Action action) {
+        if (action == null) return;
+        boolean handled = ActionExecutor.execute(action, webView, new ActionExecutor.NativeAction() {
+            @Override
+            public void open(ActionConfig.Action a) {
+                if ("home".equals(a.actionId)) tabs.selectTab(TAB_HOME, true);
+                else if ("diary".equals(a.actionId)) tabs.selectTab(TAB_DIARY, true);
+                else if ("settings".equals(a.actionId)) tabs.selectTab(TAB_SETTINGS, true);
+            }
+        });
+        if (handled && action.mode == ActionConfig.Mode.URL) {
+            tabs.selectTab(TAB_HOME, true);
+            Toast.makeText(this, "已回到首页", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** 按当前标签 + 网页内部路径刷新底栏选中态（网页内切换页面后导航状态也随之更新）。 */
+    private void refreshNavSelection() {
+        int selected = tabs != null ? tabs.getCurrentTab() : TAB_HOME;
+        if (selected == TAB_HOME && webView != null) {
+            ActionConfig.Action a = ActionConfig.actionForUrl(webView.getUrl());
+            if (a != null) selected = a.navIndex;
+        }
+        applyNavSelection(selected);
+    }
+
+    private void applyNavSelection(int selected) {
+        boolean gxt = ThemeManager.isGxt(this);
+        int textColor = gxt ? 0xFFB7C9D6 : 0xFF5F6368;
+        int activeColor = gxt ? 0xFF1D9BF0 : 0xFF1976D2;
+        for (int i = 0; i < navLabels.length; i++) {
+            TextView label = navLabels[i];
+            if (label == null) continue;
+            boolean sel = i == selected;
+            label.setTextColor(sel ? activeColor : textColor);
+            label.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        }
     }
 
     // 导航项点击背景（带 ripple 的透明Drawable）
@@ -231,9 +380,11 @@ public class MainActivity extends NavActivity {
 
         boolean loaded = false;
         if (openEdit) {
+            if (tabs != null) tabs.selectTab(TAB_HOME, true);
             webView.loadUrl("https://icity.ly/users/edit");
             loaded = true;
         } else if (isCityUrl(openUrl)) {
+            if (tabs != null) tabs.selectTab(TAB_HOME, true);
             webView.loadUrl(openUrl);
             loaded = true;
         }
@@ -263,6 +414,10 @@ public class MainActivity extends NavActivity {
     protected void onResume() {
         super.onResume();
         applyTheme();
+        // 从二级页返回（如资料编辑换头像、软件更新检查）时刷新当前设置标签页
+        if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS && settingsPage != null) {
+            settingsPage.onShown();
+        }
     }
 
     // 让首页原生 UI 跟随设置页选择的主题
@@ -343,8 +498,24 @@ public class MainActivity extends NavActivity {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                ActionExecutor.onPageChanged();
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 Log.d(TAG, "Loaded: " + url);
+                ActionExecutor.onPageFinished(MainActivity.this, view, url);
+                refreshNavSelection();
+            }
+
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                super.doUpdateVisitedHistory(view, url, isReload);
+                if (tabs != null && tabs.getCurrentTab() == TAB_HOME) {
+                    ActionExecutor.onHistoryChanged(MainActivity.this, view, url);
+                    refreshNavSelection();
+                }
             }
         });
 
@@ -622,7 +793,10 @@ public class MainActivity extends NavActivity {
         webView.setVisibility(View.VISIBLE);
     }
 
-    /** 统一返回：视频全屏/网页历史优先，否则按 pop 反向离开首页。 */
+    /**
+     * 统一返回：视频全屏 → 设置页展开卡片（先关叠层）→ 非首页标签回首页标签 →
+     * 首页网页历史后退 → 已在首页且无历史再按退出应用（标签切换不产生返回栈记录）。
+     */
     private void installMainBack() {
         final PageBack pageBack = new PageBack(this);
         installBack(new NavBack() {
@@ -630,6 +804,11 @@ public class MainActivity extends NavActivity {
             public void onBack() {
                 if (customView != null) {
                     hideCustomView();
+                } else if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS
+                        && settingsPage != null && settingsPage.isCardExpanded()) {
+                    settingsPage.collapseCard();
+                } else if (tabs != null && tabs.getCurrentTab() != TAB_HOME) {
+                    tabs.selectTab(TAB_HOME, true);
                 } else if (webView.canGoBack()) {
                     webView.goBack();
                 } else {
@@ -639,7 +818,8 @@ public class MainActivity extends NavActivity {
 
             @Override
             public boolean canDriveGesture() {
-                return customView == null && !webView.canGoBack();
+                return customView == null && tabs != null && tabs.getCurrentTab() == TAB_HOME
+                        && !webView.canGoBack();
             }
 
             @Override
@@ -666,6 +846,10 @@ public class MainActivity extends NavActivity {
 
     @Override
     protected void onDestroy() {
+        if (diaryPage != null) {
+            diaryPage.onDestroy();
+            diaryPage = null;
+        }
         if (webView != null) {
             webView.setWebViewClient(null);
             webView.setWebChromeClient(null);

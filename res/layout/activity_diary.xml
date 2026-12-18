@@ -4,13 +4,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- 往期日记列表（玻璃底） -->
+    <!-- 往期日记列表（玻璃底）；底部标签栏由 MainActivity 统一承载，不随标签页切换滑动 -->
     <ScrollView
         android:id="@+id/diary_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="84dp"
+        android:paddingBottom="32dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -70,7 +70,7 @@
                     android:textColor="?attr/icityAccent" />
             </LinearLayout>
 
-            <!-- 条目由 DiaryActivity 动态生成：玻璃卡片，只记录账号名称/正文/「图片」或「视频」标签，不含头像 -->
+            <!-- 条目由 DiaryPage 动态生成：玻璃卡片，只记录账号名称/正文/「图片」或「视频」标签，不含头像 -->
             <LinearLayout
                 android:id="@+id/diary_list"
                 android:layout_width="match_parent"
@@ -79,67 +79,4 @@
                 android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>
-
-    <!-- 底部导航（与首页/设置同款 56dp 通栏）：首页 | 日记（当前） | 设置 -->
-    <LinearLayout
-        android:id="@+id/diary_nav"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_gravity="bottom"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="@drawable/settings_nav_bg"
-        android:elevation="6dp">
-
-        <LinearLayout
-            android:id="@+id/nav_home"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center"
-            android:background="@drawable/row_ripple"
-            android:clickable="true"
-            android:focusable="true">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="首页"
-                android:textSize="15sp"
-                android:textColor="?attr/icityNavInactive" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="日记"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textColor="?attr/icityAccent" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/nav_settings"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center"
-            android:background="@drawable/row_ripple"
-            android:clickable="true"
-            android:focusable="true">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="设置"
-                android:textSize="15sp"
-                android:textColor="?attr/icityNavInactive" />
-        </LinearLayout>
-    </LinearLayout>
 </FrameLayout>

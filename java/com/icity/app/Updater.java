@@ -1,22 +1,14 @@
 package com.icity.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.text.InputFilter;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.BufferedReader;
@@ -30,8 +22,12 @@ import java.net.URL;
 import java.security.MessageDigest;
 
 /**
- * 软件更新：从 GitHub Releases 检查新版本 → 弹公告 → 下载 APK → 校验 SHA-256 → 调系统安装器。
- * 纯原生实现（HttpURLConnection + 自建 UpdateFileProvider），不依赖 AndroidX。
+ * 软件更新（v1.9 改为设置 →「软件更新」二级页面，不再弹窗）：
+ * - check：按所选更新源从 GitHub Releases 检查新版本，异步回调；
+ * - autoCheck：启动时静默检查（6 小时限频），只缓存最新版本与公告，不弹任何对话框；
+ * - download：镜像/直连候选逐条尝试下载 icity.apk，进度回调，完成后校验 SHA-256；
+ * - install：调起系统安装器（纯原生实现，不依赖 AndroidX）。
+ * 纯原生实现（HttpURLConnection + 自建 UpdateFileProvider）。
  */
 public final class Updater {
 
@@ -40,12 +36,18 @@ public final class Updater {
     private static final String KEY_LAST_AUTO_CHECK = "update_last_auto_check";
     private static final long AUTO_CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000; // 自动检查最多 6 小时一次
 
+    // 缓存最近一次检查到的最新版本与公告（软件更新页离线也能先展示公告）
+    private static final String KEY_CACHE_TAG = "update_cache_tag";
+    private static final String KEY_CACHE_NOTES = "update_cache_notes";
+    private static final String KEY_CACHE_URL = "update_cache_url";
+    private static final String KEY_CACHE_SHA = "update_cache_sha";
+
     private Updater() {
     }
 
     public static String currentVersionName(Context c) {
         try {
-            PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
             return pi.versionName == null ? "" : pi.versionName;
         } catch (Exception e) {
             return "";
@@ -54,7 +56,7 @@ public final class Updater {
 
     public static int currentVersionCode(Context c) {
         try {
-            PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 return (int) pi.getLongVersionCode();
             }
@@ -64,101 +66,151 @@ public final class Updater {
         }
     }
 
-    /**
-     * 检查更新并弹窗。
-     * @param manual true = 用户点了「软件更新」（无更新/失败也要有提示）；
-     *               false = 启动时静默检查（仅在发现新版本时弹窗）。
-     */
-    public static void promptIfNew(final Activity activity, final boolean manual) {
-        if (activity == null || activity.isFinishing()) return;
-        final String cur = currentVersionName(activity);
+    // ===== 更新源 =====
+
+    public static String getSource(Context c) {
+        SharedPreferences sp = c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
+        return sp.getString(UpdateChecker.SOURCE_ID_KEY, UpdateChecker.SOURCE_AUTO);
+    }
+
+    public static void setSource(Context c, String sourceId) {
+        c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(UpdateChecker.SOURCE_ID_KEY, UpdateChecker.sourceById(sourceId).id).apply();
+    }
+
+    public static String sourceLabel(Context c) {
+        return UpdateChecker.sourceById(getSource(c)).label;
+    }
+
+    // ===== 检查更新 =====
+
+    /** 检查结果（主线程回调）。 */
+    public static final class CheckResult {
+        public final boolean ok;
+        public final String error;
+        public final UpdateChecker.Release release;
+        public final String currentVersion;
+        public final boolean hasUpdate;
+
+        CheckResult(boolean ok, String error, UpdateChecker.Release release,
+                    String currentVersion, boolean hasUpdate) {
+            this.ok = ok;
+            this.error = error;
+            this.release = release;
+            this.currentVersion = currentVersion;
+            this.hasUpdate = hasUpdate;
+        }
+    }
+
+    public interface CheckCallback {
+        void onResult(CheckResult result);
+    }
+
+    /** 异步检查更新（按所选更新源）；成功时缓存最新版本与公告。 */
+    public static void check(final Context ctx, final String sourceId, final CheckCallback cb) {
+        final Context app = ctx.getApplicationContext();
+        final String cur = currentVersionName(app);
         new Thread(() -> {
+            CheckResult result;
             try {
-                String json = fetchReleases();
-                final UpdateChecker.Release rel = UpdateChecker.pickBest(json);
-                final boolean hasUpdate = rel != null
-                        && rel.version > UpdateChecker.parseVersion(cur);
-                MAIN.post(() -> {
-                    if (activity.isFinishing()) return;
-                    if (hasUpdate) {
-                        showUpdateDialog(activity, rel, cur);
-                    } else if (manual) {
-                        new AlertDialog.Builder(activity)
-                                .setTitle("软件更新")
-                                .setMessage(rel == null
-                                        ? "检查更新失败：仓库暂无可用版本"
-                                        : "当前已是最新版本（" + cur + "）")
-                                .setPositiveButton("知道了", null)
-                                .show();
-                    }
-                });
+                String json = fetchReleases(sourceId);
+                UpdateChecker.Release rel = UpdateChecker.pickBest(json);
+                boolean has = rel != null && rel.version > UpdateChecker.parseVersion(cur);
+                if (rel != null) cacheRelease(app, rel);
+                result = new CheckResult(true, null, rel, cur, has);
             } catch (Exception e) {
-                MAIN.post(() -> {
-                    if (manual && !activity.isFinishing()) {
-                        Toast.makeText(activity, "检查更新失败，请检查网络", Toast.LENGTH_SHORT).show();
-                    }
-                });
+                result = new CheckResult(false, "检查更新失败，请检查网络", null, cur, false);
             }
+            final CheckResult r = result;
+            MAIN.post(() -> {
+                if (cb != null) cb.onResult(r);
+            });
         }).start();
     }
 
-    /** 启动时静默检查（每 6 小时最多一次，有新版才弹窗） */
+    /** 启动时静默检查（每 6 小时最多一次）：只更新缓存，不弹窗、不打断用户。 */
     public static void autoCheck(final Activity activity) {
         if (activity == null) return;
-        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
+        final Context app = activity.getApplicationContext();
+        SharedPreferences sp = app.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
         long last = sp.getLong(KEY_LAST_AUTO_CHECK, 0L);
         long now = System.currentTimeMillis();
         if (now - last < AUTO_CHECK_INTERVAL_MS) return;
         sp.edit().putLong(KEY_LAST_AUTO_CHECK, now).apply();
-        promptIfNew(activity, false);
+        check(app, getSource(app), null);
     }
 
-    private static void showUpdateDialog(final Activity activity,
-                                         final UpdateChecker.Release rel, String cur) {
-        String msg = "当前版本：" + cur + "\n最新版本：" + rel.tag.replaceFirst("^[vV]", "") + "\n\n"
-                + (rel.notes.isEmpty() ? "发现新版本，是否立即更新？" : rel.notes);
-        new AlertDialog.Builder(activity)
-                .setTitle("发现新版本 " + rel.tag)
-                .setMessage(msg)
-                .setPositiveButton("立即更新", (d, w) -> downloadAndInstall(activity, rel))
-                .setNegativeButton("稍后再说", null)
-                .show();
+    private static void cacheRelease(Context c, UpdateChecker.Release rel) {
+        c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_CACHE_TAG, rel.tag)
+                .putString(KEY_CACHE_NOTES, rel.notes)
+                .putString(KEY_CACHE_URL, rel.apkUrl)
+                .putString(KEY_CACHE_SHA, rel.sha)
+                .apply();
     }
 
-    private static void downloadAndInstall(final Activity activity, final UpdateChecker.Release rel) {
-        final LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 22,
-                activity.getResources().getDisplayMetrics());
-        box.setPadding(pad, pad, pad, pad * 2 / 3);
+    /** 最近一次检查到的最新 Release（仅本地缓存，可离线读取）；没有则返回 null。 */
+    public static UpdateChecker.Release cachedRelease(Context c) {
+        SharedPreferences sp = c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
+        String tag = sp.getString(KEY_CACHE_TAG, "");
+        if (tag.isEmpty()) return null;
+        UpdateChecker.Release r = new UpdateChecker.Release();
+        r.tag = tag;
+        r.version = UpdateChecker.parseVersion(tag);
+        r.notes = sp.getString(KEY_CACHE_NOTES, "");
+        r.apkUrl = sp.getString(KEY_CACHE_URL, "");
+        r.sha = sp.getString(KEY_CACHE_SHA, "");
+        return r;
+    }
 
-        final TextView tip = new TextView(activity);
-        tip.setText("正在通过镜像下载…");
-        tip.setTextSize(14f);
-        box.addView(tip);
+    public static String cachedTag(Context c) {
+        return c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_CACHE_TAG, "");
+    }
 
-        final ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(100);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = pad / 2;
-        bar.setLayoutParams(lp);
-        box.addView(bar);
+    public static String cachedNotes(Context c) {
+        return c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_CACHE_NOTES, "");
+    }
 
-        final AlertDialog dlg = new AlertDialog.Builder(activity)
-                .setTitle("正在下载 " + rel.tag)
-                .setView(box)
-                .setCancelable(false)
-                .create();
-        dlg.show();
+    /** 缓存的最新版本是否比当前安装版本新。 */
+    public static boolean hasCachedUpdate(Context c) {
+        String tag = cachedTag(c);
+        if (tag == null || tag.isEmpty()) return false;
+        return UpdateChecker.parseVersion(tag) > UpdateChecker.parseVersion(currentVersionName(c));
+    }
 
+    // ===== 下载并校验 =====
+
+    public static final class DownloadResult {
+        public final boolean ok;
+        public final String error;
+
+        DownloadResult(boolean ok, String error) {
+            this.ok = ok;
+            this.error = error;
+        }
+    }
+
+    public interface DownloadCallback {
+        void onProgress(int pct, long done, long total);
+
+        void onComplete(DownloadResult result);
+    }
+
+    /**
+     * 后台下载所选版本 APK：按所选更新源的候选地址顺序尝试（镜像优先、直连兜底），
+     * 下载完成校验 SHA-256（公告带 SHA 时）；所有回调都在主线程。
+     */
+    public static void download(final Context ctx, final UpdateChecker.Release rel,
+                                final String sourceId, final DownloadCallback cb) {
+        final Context app = ctx.getApplicationContext();
         new Thread(() -> {
-            File dir = new File(activity.getCacheDir(), "update");
+            File dir = new File(app.getCacheDir(), "update");
             if (!dir.exists()) dir.mkdirs();
             final File out = new File(dir, UpdateFileProvider.APK_NAME);
-            // 镜像优先、直连兜底：逐条尝试，直到有一条下完
             boolean ok = false;
-            for (final String cand : UpdateChecker.mirrorCandidates(rel.apkUrl)) {
+            for (final String cand : UpdateChecker.candidatesFor(sourceId, rel.apkUrl)) {
                 HttpURLConnection conn = null;
                 try {
                     conn = open(cand);
@@ -175,9 +227,9 @@ public final class Updater {
                             final int pct = total > 0 ? (int) (done * 100 / total) : 0;
                             if (pct != lastPct) {
                                 lastPct = pct;
+                                final long d = done, t = total;
                                 MAIN.post(() -> {
-                                    bar.setProgress(pct);
-                                    tip.setText("已下载 " + pct + "%");
+                                    if (cb != null) cb.onProgress(pct, d, t);
                                 });
                             }
                         }
@@ -193,39 +245,36 @@ public final class Updater {
             if (!ok) {
                 if (out.exists()) out.delete();
                 MAIN.post(() -> {
-                    if (dlg.isShowing()) dlg.dismiss();
-                    Toast.makeText(activity, "下载失败，请检查网络", Toast.LENGTH_SHORT).show();
+                    if (cb != null) cb.onComplete(new DownloadResult(false, "下载失败，请检查网络后重试"));
                 });
                 return;
             }
             try {
-                if (!rel.sha.isEmpty()) {
+                if (rel.sha != null && !rel.sha.isEmpty()) {
                     String actual = sha256(out);
                     if (!actual.equalsIgnoreCase(rel.sha)) {
                         out.delete();
                         MAIN.post(() -> {
-                            if (!dlg.isShowing()) return;
-                            dlg.dismiss();
-                            Toast.makeText(activity, "安装包校验失败，请重试", Toast.LENGTH_LONG).show();
+                            if (cb != null) cb.onComplete(new DownloadResult(false, "安装包校验失败，请重试"));
                         });
                         return;
                     }
                 }
                 MAIN.post(() -> {
-                    if (dlg.isShowing()) dlg.dismiss();
-                    install(activity);
+                    if (cb != null) cb.onComplete(new DownloadResult(true, null));
                 });
             } catch (Exception e) {
                 if (out.exists()) out.delete();
                 MAIN.post(() -> {
-                    if (dlg.isShowing()) dlg.dismiss();
-                    Toast.makeText(activity, "安装包校验失败，请重试", Toast.LENGTH_LONG).show();
+                    if (cb != null) cb.onComplete(new DownloadResult(false, "安装包校验失败，请重试"));
                 });
             }
         }).start();
     }
 
-    private static void install(final Activity activity) {
+    /** 调起系统安装器（需要「安装未知应用」权限时引导到系统设置）。 */
+    public static void install(final Activity activity) {
+        if (activity == null || activity.isFinishing()) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             boolean allowed = activity.getPackageManager().canRequestPackageInstalls();
             if (!allowed) {
@@ -252,10 +301,10 @@ public final class Updater {
 
     // ===== 网络与校验 =====
 
-    /** 镜像优先拉取 Releases JSON（任意一条成功即返回），全部失败抛异常。 */
-    private static String fetchReleases() throws Exception {
+    /** 按指定更新源拉取 Releases JSON（候选逐条尝试，任意一条成功即返回）。 */
+    private static String fetchReleases(String sourceId) throws Exception {
         Exception last = null;
-        for (String url : UpdateChecker.mirrorCandidates(UpdateChecker.RELEASES_API)) {
+        for (String url : UpdateChecker.candidatesFor(sourceId, UpdateChecker.RELEASES_API)) {
             try {
                 String json = httpGetString(url);
                 if (json != null && json.trim().startsWith("[")) return json;

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.icity.app"
-    android:versionCode="9"
-    android:versionName="1.8">
+    android:versionCode="10"
+    android:versionName="1.9">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -45,12 +45,6 @@
         </activity>
 
         <activity
-            android:name=".AppSettingsActivity"
-            android:exported="false"
-            android:label="设置"
-            android:theme="@style/AppTheme.Native" />
-
-        <activity
             android:name=".LicenseActivity"
             android:exported="false"
             android:label="开源许可"
@@ -74,9 +68,9 @@
             android:theme="@style/AppTheme.Native" />
 
         <activity
-            android:name=".DiaryActivity"
+            android:name=".UpdateActivity"
             android:exported="false"
-            android:label="日记"
+            android:label="软件更新"
             android:theme="@style/AppTheme.Native" />
 
         <activity

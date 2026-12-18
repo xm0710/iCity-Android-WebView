@@ -17,8 +17,9 @@ import java.util.ArrayList;
  * - 推进（push）：新页从右侧整页宽度滑入，旧页同步向左整页移出，两页动画期间横向并排；
  * - 返回（pop）：完全反向（当前页向右移出、上一页从左侧滑回），同样两页并排；
  * - 全程位移为整页宽度，透明度保持 1，不做淡入淡出、缩放或叠加遮罩；280ms FastOutSlowIn；
- * - 方向按页面深度统一判断（v1.7）：首页 0 < 日记 1 < 设置/日记详情 2 < 设置子页 3；
- *   目标深度 >= 来源深度 = 前进（同深度按前进），更浅 = 返回反向；不再靠调用点各自决定；
+ * - 方向按页面深度统一判断（v1.7）：首页宿主 0 < 二级页（日记详情 / 个人信息编辑 / 小部件编辑 /
+ *   应用介绍 / 开源许可 / 软件更新）1；目标深度 >= 来源深度 = 前进（同深度按前进），
+ *   更浅 = 返回反向；不再靠调用点各自决定；
  * - 越过已有页面回根（首页/日记/网页版编辑/查看原帖）：按上述深度比较选方向（均更浅 → pop）；
  * - 系统「移除动画」/ 动画比例 0：改为 120ms 淡入淡出或直接切换；
  * - 转场锁：约 320ms 内忽略重复前进点击，避免堆叠多个 Activity。
@@ -95,8 +96,8 @@ public final class NavTransitions {
     }
 
     /**
-     * 页面深度（单一方向依据）：首页 0 < 日记 1 < 设置 / 日记详情 2 < 设置子页 3。
-     * 与底栏顺序（首页 < 日记 < 设置）一致；同深度按前进处理；未知页面返回 -1（按前进处理）。
+     * 页面深度（单一方向依据）：首页宿主（含并列标签页）0 < 二级页 1。
+     * 同深度按前进处理；未知页面返回 -1（按前进处理）。
      */
     public static int depthOf(Activity activity) {
         return activity == null ? -1 : depthOfName(activity.getClass().getName());
@@ -110,13 +111,12 @@ public final class NavTransitions {
     static int depthOfName(String className) {
         if (className == null) return -1;
         if (className.equals(MainActivity.class.getName())) return 0;
-        if (className.equals(DiaryActivity.class.getName())) return 1;
-        if (className.equals(AppSettingsActivity.class.getName())
-                || className.equals(DiaryDetailActivity.class.getName())) return 2;
-        if (className.equals(ProfileEditActivity.class.getName())
+        if (className.equals(DiaryDetailActivity.class.getName())
+                || className.equals(ProfileEditActivity.class.getName())
                 || className.equals(AppInfoActivity.class.getName())
                 || className.equals(LicenseActivity.class.getName())
-                || className.equals(WidgetConfigActivity.class.getName())) return 3;
+                || className.equals(WidgetConfigActivity.class.getName())
+                || className.equals(UpdateActivity.class.getName())) return 1;
         return -1;
     }
 

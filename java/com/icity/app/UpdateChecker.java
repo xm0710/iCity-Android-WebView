@@ -35,6 +35,47 @@ public final class UpdateChecker {
         return out;
     }
 
+    /** 更新源（软件更新页可选）：自动=镜像优先，指定镜像=该镜像+直连兜底，GitHub 直连=仅直连。 */
+    public static final class Source {
+        public final String id;
+        public final String label;
+        public final String prefix; // null = 自动；"" = 直连；其他 = 指定镜像前缀
+
+        Source(String id, String label, String prefix) {
+            this.id = id;
+            this.label = label;
+            this.prefix = prefix;
+        }
+    }
+
+    public static final String SOURCE_AUTO = "auto";
+    public static final String SOURCE_GITHUB = "github";
+    /** 设置里保存所选更新源的键（icity_widget_prefs）。 */
+    public static final String SOURCE_ID_KEY = "update_source";
+
+    public static final Source[] SOURCES = {
+            new Source(SOURCE_AUTO, "自动（镜像优先）", null),
+            new Source("gh_proxy", "gh-proxy.com 镜像", "https://gh-proxy.com/"),
+            new Source("ghproxy_net", "ghproxy.net 镜像", "https://ghproxy.net/"),
+            new Source("ghfast_top", "ghfast.top 镜像", "https://ghfast.top/"),
+            new Source(SOURCE_GITHUB, "GitHub 直连", "")
+    };
+
+    public static Source sourceById(String id) {
+        if (id != null) {
+            for (Source s : SOURCES) if (s.id.equals(id)) return s;
+        }
+        return SOURCES[0];
+    }
+
+    /** 按所选更新源生成地址候选：自动/未知源走全部镜像+直连；指定镜像走该镜像+直连；直连仅原地址。 */
+    public static String[] candidatesFor(String sourceId, String url) {
+        Source s = sourceById(sourceId);
+        if (s.prefix == null) return mirrorCandidates(url);
+        if (s.prefix.isEmpty()) return new String[]{url};
+        return new String[]{s.prefix + url, url};
+    }
+
     private UpdateChecker() {
     }
 

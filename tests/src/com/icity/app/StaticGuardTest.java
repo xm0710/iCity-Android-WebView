@@ -33,6 +33,7 @@ final class StaticGuardTest {
         widgetGuards();
         diaryGuards();
         navGuards();
+        v19Guards();
         releaseGuards();
     }
 
@@ -61,7 +62,7 @@ final class StaticGuardTest {
         Assert.ok("设置页显示应用名 iCity（无旧长名）",
                 settingsXml.contains("android:text=\"iCity\"") && !settingsXml.contains("iCity安卓网页封装"));
         Assert.ok("设置页页脚运行时带版本号（iCity <版本>）",
-                read(PKG + "AppSettingsActivity.java").contains("\"iCity \" + Updater.currentVersionName"));
+                read(PKG + "SettingsPage.java").contains("\"iCity \" + Updater.currentVersionName"));
         String infoXml = read("res/layout/activity_app_info.xml");
         Assert.ok("应用介绍页标题为 iCity（无旧长名）",
                 infoXml.contains("android:text=\"iCity\"") && !infoXml.contains("iCity安卓网页封装"));
@@ -82,9 +83,10 @@ final class StaticGuardTest {
         Assert.ok("MainActivity 在 setContentView 前调用 ThemeManager.apply",
                 before(main, "ThemeManager.apply(this)", "setContentView("));
 
-        String settings = read(PKG + "AppSettingsActivity.java");
-        Assert.ok("AppSettingsActivity 在 setContentView 前调用 ThemeManager.apply",
-                before(settings, "ThemeManager.apply(this)", "setContentView("));
+        String settings = read(PKG + "SettingsPage.java");
+        Assert.ok("设置标签页随主题切换原地重绘（不重建 Activity）",
+                settings.contains("Glass.page(activity)") && settings.contains("host.onThemeChanged()")
+                        && main.contains("private void onSettingsThemeChanged()"));
 
         String pink = "FDF3F6|FCE4EC|F48FB1|EC407A|F06292|E91E63|F8BBD0|FF80AB";
         Assert.ok("res/ 与 java/ 中无粉色遗留色值", !regexFound(pink, true, "res", "java"));
@@ -128,23 +130,30 @@ final class StaticGuardTest {
     // ---------- 日记页签（往期日记缩列 / 长文淡化省略 / 次级全文页） ----------
     private static void diaryGuards() {
         String main = read(PKG + "MainActivity.java");
-        Assert.ok("底部导航新增「日记」页签并跳 DiaryActivity",
-                main.contains("\"日记\"") && main.contains("DiaryActivity.class") && main.contains("ic_diary"));
-        Assert.ok("首页底栏为 首页 | 日记 | 设置 三项", main.contains("bar.addView(diary") && count(main, "navItem(") >= 4);
+        Assert.ok("底部导航改为并列标签：首页 / 日记 / 设置 由 TabHostController 承载",
+                main.contains("\"日记\"") && main.contains("ic_diary")
+                        && main.contains("new TabHostController(") && main.contains("TAB_DIARY")
+                        && main.contains("new DiaryPage(") && main.contains("new SettingsPage("));
+        Assert.ok("首页底栏为 首页 | 日记 | 设置 三项（ActionConfig 配置）",
+                main.contains("ActionConfig.HOME, ActionConfig.DIARY, ActionConfig.SETTINGS")
+                        && main.contains("String[] labels = {\"首页\", \"日记\", \"设置\"}"));
         String manifest = read("AndroidManifest.xml");
-        Assert.ok("Manifest 注册 DiaryActivity 与 DiaryDetailActivity",
-                manifest.contains(".DiaryActivity") && manifest.contains(".DiaryDetailActivity"));
+        Assert.ok("Manifest 注册 DiaryDetailActivity 与 UpdateActivity（不再注册旧标签 Activity）",
+                manifest.contains(".DiaryDetailActivity") && manifest.contains(".UpdateActivity")
+                        && !manifest.contains(".DiaryActivity") && !manifest.contains(".AppSettingsActivity"));
         String settingsXml = read("res/layout/activity_app_settings.xml");
-        Assert.ok("设置页底栏同步为三项（含 nav_diary）",
-                settingsXml.contains("nav_diary") && settingsXml.contains("nav_home"));
+        Assert.ok("设置页布局不再内嵌底栏（底栏只在 MainActivity 常驻）",
+                !settingsXml.contains("nav_diary") && !settingsXml.contains("nav_home")
+                        && !settingsXml.contains("nav_settings"));
         String diaryXml = read("res/layout/activity_diary.xml");
-        Assert.ok("日记页底栏：首页 / 日记(当前) / 设置",
-                diaryXml.contains("nav_home") && diaryXml.contains("nav_settings") && diaryXml.contains("android:text=\"日记\""));
+        Assert.ok("日记页布局不再内嵌底栏",
+                !diaryXml.contains("nav_home") && !diaryXml.contains("nav_settings")
+                        && diaryXml.contains("android:text=\"日记\""));
         Assert.ok("日记页签图标资源存在",
                 new File(ROOT, "res/drawable/ic_diary.xml").isFile()
                         && new File(ROOT, "res/drawable/ic_diary_light.xml").isFile());
 
-        String diary = read(PKG + "DiaryActivity.java");
+        String diary = read(PKG + "DiaryPage.java");
         Assert.ok("日记页用隐藏 WebView 同步往期日记（/posts + 站内全量翻页）",
                 diary.contains("new WebView(") && diary.contains("/posts") && diary.contains("SCRAPE_ALL_JS"));
         Assert.ok("日记页轮询页面内全量抓取结果（__icityDiaryResult + unquote）",
@@ -157,7 +166,7 @@ final class StaticGuardTest {
         Assert.ok("列表项显示账号名称与正文",
                 diary.contains("d.account") && diary.contains("d.content") && diary.contains("d.handle"));
         Assert.ok("列表头部时间/账号限宽防横向裁切",
-                diary.contains("setMaxWidth(Glass.dp(this, 104))") && diary.contains("setMaxWidth(Glass.dp(this, 90))")
+                diary.contains("setMaxWidth(Glass.dp(activity, 104))") && diary.contains("setMaxWidth(Glass.dp(activity, 90))")
                         && diary.contains("setEllipsize(TextUtils.TruncateAt.END)"));
         Assert.ok("列表正文超过 3 行截断并淡化（FadeTextView）",
                 diary.contains("setMaxLines(3)") && diary.contains("new FadeTextView("));
@@ -196,7 +205,7 @@ final class StaticGuardTest {
         Assert.ok("次级页「查看原帖」跳回首页 WebView",
                 detail.contains("open_url") && main.contains("open_url") && main.contains("isCityUrl"));
         Assert.ok("次级页跟随主题", before(detail, "ThemeManager.apply(this)", "setContentView("));
-        Assert.ok("日记页跟随主题", before(diary, "ThemeManager.apply(this)", "setContentView("));
+        Assert.ok("日记标签页随主题重绘并保留滚动", diary.contains("void rebuildForTheme()") && diary.contains("restoreScroll(y)"));
         String store = read(PKG + "DiaryStore.java");
         Assert.ok("往期日记持久化到 diaries.json", store.contains("diaries.json"));
         Assert.ok("缓存结构带版本号（v2 丢弃旧版错抓缓存）",
@@ -228,16 +237,22 @@ final class StaticGuardTest {
         Assert.ok("更新包文件名固定 icity.apk", provider.contains("\"icity.apk\""));
 
         String updater = read(PKG + "Updater.java");
-        Assert.ok("下载前校验 SHA-256", before(updater, "sha256(", "install(activity"));
+        Assert.ok("下载完成后校验 SHA-256", updater.contains("sha256(out)")
+                && updater.contains("actual.equalsIgnoreCase(rel.sha)"));
         Assert.ok("校验不等则中止安装（抛出/返回）",
                 updater.contains("actual.equalsIgnoreCase(rel.sha)") || updater.contains("equalsIgnoreCase(rel.sha)"));
         Assert.ok("下载目录为 cacheDir/update，文件名为 icity.apk",
                 provider.contains("getCacheDir(), \"update\"), APK_NAME") && provider.contains("APK_NAME = \"icity.apk\""));
         Assert.ok("启动静默检查限频 6 小时", updater.contains("6L * 60 * 60 * 1000"));
-        Assert.ok("更新检查接口默认走镜像候选", updater.contains("UpdateChecker.mirrorCandidates(UpdateChecker.RELEASES_API)"));
-        Assert.ok("更新包下载默认走镜像候选", updater.contains("UpdateChecker.mirrorCandidates(rel.apkUrl)"));
+        Assert.ok("更新检查按所选更新源生成候选", updater.contains("UpdateChecker.candidatesFor(sourceId, UpdateChecker.RELEASES_API)"));
+        Assert.ok("更新包下载按所选更新源生成候选", updater.contains("UpdateChecker.candidatesFor(sourceId, rel.apkUrl)"));
         Assert.ok("镜像列表非空且首位为 gh-proxy", UpdateChecker.MIRROR_PREFIXES.length > 0
                 && UpdateChecker.MIRROR_PREFIXES[0].contains("gh-proxy.com"));
+        Assert.ok("更新源可选（自动 / 镜像 / GitHub 直连）",
+                UpdateChecker.SOURCES.length >= 2 && UpdateChecker.SOURCE_AUTO.equals(UpdateChecker.SOURCES[0].id)
+                        && UpdateChecker.sourceById(UpdateChecker.SOURCE_GITHUB).prefix.isEmpty());
+        Assert.ok("软件更新不再弹窗（无 promptIfNew）",
+                !updater.contains("promptIfNew") && !read(PKG + "MainActivity.java").contains("Updater.promptIfNew"));
     }
 
     // ---------- 桌面小部件（RemoteViews 白名单） ----------
@@ -378,15 +393,16 @@ final class StaticGuardTest {
                         && nav.contains("public static boolean isForward(Activity from, Intent intent)")
                         && nav.contains("return targetDepth >= fromDepth;")
                         && !nav.contains("isForwardTab"));
-        Assert.ok("深度表：首页 0 < 日记 1 < 设置/日记详情 2 < 设置子页 3",
+        Assert.ok("深度表：首页宿主（含并列标签）0 < 二级页（详情/资料/小部件/介绍/许可/更新）1",
                 nav.contains("MainActivity.class.getName())) return 0;")
-                        && nav.contains("DiaryActivity.class.getName())) return 1;")
-                        && nav.contains("AppSettingsActivity.class.getName()")
-                        && nav.contains("DiaryDetailActivity.class.getName())) return 2;")
+                        && nav.contains("DiaryDetailActivity.class.getName()")
                         && nav.contains("ProfileEditActivity.class.getName()")
                         && nav.contains("AppInfoActivity.class.getName()")
                         && nav.contains("LicenseActivity.class.getName()")
-                        && nav.contains("WidgetConfigActivity.class.getName())) return 3;"));
+                        && nav.contains("WidgetConfigActivity.class.getName()")
+                        && nav.contains("UpdateActivity.class.getName())) return 1;")
+                        && !nav.contains("DiaryActivity.class.getName()")
+                        && !nav.contains("AppSettingsActivity.class.getName()"));
         Assert.ok("push/pushAndFinish/backToRoot 都由深度比较选推进/返回动画",
                 count(nav, "enterAnim(from, intent, reduced)") >= 2
                         && count(nav, "exitAnim(from, intent, reduced)") >= 2
@@ -453,22 +469,31 @@ final class StaticGuardTest {
                 wcLayout.contains("?attr/icityPageBg") && wcLayout.contains("?attr/icityTextPrimary")
                         && !wcLayout.contains("#FFF5F5F5"));
 
-        // 5) 各页面统一接入
+        // 5) 各页面统一接入（v1.9：底栏三标签改为 MainActivity 内并列页，布局/图标/文字不动）
         String main = read(PKG + "MainActivity.java");
         Assert.ok("MainActivity 继承 NavActivity 并统一返回",
                 main.contains("public class MainActivity extends NavActivity")
                         && main.contains("installMainBack()") && !main.contains("public void onBackPressed"));
-        Assert.ok("首页底栏：日记/设置走 NavTransitions.push",
-                main.contains("NavTransitions.push(this, new Intent(this, DiaryActivity.class))")
-                        && main.contains("NavTransitions.push(this, new Intent(this, AppSettingsActivity.class))"));
+        Assert.ok("底部导航接入 ActionConfig/ActionExecutor（原有点击与三格不变）",
+                main.contains("ActionConfig.HOME, ActionConfig.DIARY, ActionConfig.SETTINGS")
+                        && main.contains("ActionExecutor.execute(action, webView")
+                        && main.contains("private void onNavClick(ActionConfig.Action action)")
+                        && main.contains("String[] labels = {\"首页\", \"日记\", \"设置\"}")
+                        && main.contains("R.drawable.ic_home") && main.contains("R.drawable.ic_diary")
+                        && main.contains("R.drawable.ic_settings"));
+        Assert.ok("标签切换不写返回栈（无 push/DairyActivity/AppSettingsActivity 跳转）",
+                main.contains("tabs.selectTab(TAB_HOME, true)") && main.contains("tabs.selectTab(TAB_DIARY, true)")
+                        && main.contains("tabs.selectTab(TAB_SETTINGS, true)")
+                        && !main.contains("DiaryActivity.class") && !main.contains("AppSettingsActivity.class")
+                        && !main.contains("NavTransitions.push(this, new Intent(this, DiaryActivity.class))"));
         Assert.ok("首页只在主题变化时重建底栏（返回不跳动）",
                 main.contains("appliedGxt != gxt") && main.contains("appliedGxt = gxt"));
         Assert.ok("外部入口统一 readIntent 一次性消费（onCreate 与 onNewIntent 共用）",
-                main.contains("if (!readIntent(getIntent())) webView.loadUrl(HOME_URL);")
+                main.contains("if (!readIntent(getIntent())) webView.loadUrl(startUrl);")
                         && main.contains("stripOneShotExtras(getIntent());")
                         && main.contains("readIntent(intent);")
                         && count(main, "getBooleanExtra(\"open_profile_edit\"") == 1
-                        && count(main, "getStringExtra(\"open_url\")") == 1
+                        && count(main, "getStringExtra(\"open_url\"") == 1
                         && count(main, "getStringExtra(WidgetProvider.EXTRA_ACTION)") == 1);
         Assert.ok("入口 extra 读取后立即清除（重建/复用不重复跳转或提示）",
                 main.contains("intent.removeExtra(\"open_profile_edit\")")
@@ -478,31 +503,52 @@ final class StaticGuardTest {
                 main.contains("if (\"like\".equals(action))")
                         && main.contains("else if (\"save\".equals(action))")
                         && main.contains("readIntent(intent);"));
+        Assert.ok("返回键优先级：关展开卡片 → 非首页标签回首页 → 网页历史 → 退出",
+                main.contains("settingsPage.isCardExpanded()") && main.contains("settingsPage.collapseCard()")
+                        && main.contains("tabs.getCurrentTab() != TAB_HOME")
+                        && main.contains("webView.canGoBack()") && main.contains("NavTransitions.pop(MainActivity.this)"));
+        Assert.ok("网页页面/历史变化同步导航选中态并触发动作注入",
+                main.contains("ActionExecutor.onPageFinished(MainActivity.this, view, url)")
+                        && main.contains("ActionExecutor.onHistoryChanged(MainActivity.this, view, url)")
+                        && main.contains("refreshNavSelection()")
+                        && main.contains("ActionConfig.actionForUrl(webView.getUrl())"));
+        Assert.ok("转屏/重建保存并恢复标签、URL 与滚动位置",
+                main.contains("onSaveInstanceState(Bundle outState)")
+                        && main.contains("outState.putInt(STATE_TAB") && main.contains("outState.putString(STATE_URL")
+                        && main.contains("diaryPage.getScrollY()") && main.contains("settingsPage.getScrollY()")
+                        && main.contains("tabs.snapTo(startTab)"));
+        Assert.ok("软件更新入口进入二级页（不再弹窗）",
+                main.contains("openUpdatePage()")
+                        && main.contains("new Intent(MainActivity.this, UpdateActivity.class)"));
 
-        String settings = read(PKG + "AppSettingsActivity.java");
-        Assert.ok("设置页：应用介绍/许可/小部件编辑走二级 push",
-                settings.contains("NavTransitions.push(this, new Intent(this, AppInfoActivity.class))")
-                        && settings.contains("NavTransitions.push(this, new Intent(this, LicenseActivity.class))")
-                        && settings.contains("NavTransitions.push(this, i)"));
-        Assert.ok("设置页：回首页/切日记按返回方向反向（backToRoot）",
-                settings.contains("NavTransitions.backToRoot(this, new Intent(this, MainActivity.class))")
-                        && settings.contains("NavTransitions.backToRoot(this, new Intent(this, DiaryActivity.class))"));
-        Assert.ok("设置页：卡片展开时返回先收卡片（手势不退出页面）",
-                settings.contains("installSettingsBack()")
-                        && settings.contains("accountCard.collapse()")
-                        && settings.contains("return !(accountCard != null && accountCard.isExpanded());"));
-        Assert.ok("设置页：离屏无动画复位卡片 + 主题只重建一次 + 保留滚动",
-                settings.contains("accountCard.resetCollapsed()") && settings.contains("recreating")
-                        && settings.contains("STATE_SCROLL"));
-        Assert.ok("设置页不再覆写旧 onBackPressed", !settings.contains("public void onBackPressed"));
+        String settings = read(PKG + "SettingsPage.java");
+        Assert.ok("设置标签页：应用介绍/许可/小部件编辑走二级 push",
+                settings.contains("NavTransitions.push(activity, new Intent(activity, AppInfoActivity.class))")
+                        && settings.contains("NavTransitions.push(activity, new Intent(activity, LicenseActivity.class))")
+                        && settings.contains("NavTransitions.push(activity, i)"));
+        Assert.ok("设置标签页：软件更新进入二级页（host.openUpdatePage，不再弹窗）",
+                settings.contains("openUpdatePage()") && settings.contains("row_update")
+                        && !settings.contains("Updater.promptIfNew"));
+        Assert.ok("设置标签页：隐藏网页原入口为单独开关（只隐藏不删元素）",
+                settings.contains("ActionExecutor.isHideWebNavEnabled(activity)")
+                        && settings.contains("ActionExecutor.setHideWebNavEnabled(activity, next)"));
+        Assert.ok("设置标签页：卡片展开时返回先收卡片（MainActivity 返回分发）",
+                settings.contains("boolean isCardExpanded()") && settings.contains("void collapseCard()")
+                        && main.contains("settingsPage.collapseCard()"));
+        Assert.ok("设置标签页：离屏复位卡片 + 主题原地重建保留滚动",
+                settings.contains("accountCard.resetCollapsed()") && settings.contains("rebuildForTheme()")
+                        && settings.contains("getScrollY()") && main.contains("onSettingsThemeChanged()"));
+        Assert.ok("设置/日记标签页不再覆写旧 onBackPressed",
+                !settings.contains("public void onBackPressed"));
+        String diaryPage = read(PKG + "DiaryPage.java");
+        Assert.ok("日记标签页：条目点击 push 详情、未登录回首页标签",
+                diaryPage.contains("NavTransitions.push(activity, i)")
+                        && diaryPage.contains("DiaryDetailActivity.class")
+                        && diaryPage.contains("host.openHomeTab()"));
+        Assert.ok("日记标签页常驻保留滚动与同步状态（不重建 Activity）",
+                diaryPage.contains("int getScrollY()") && diaryPage.contains("void restoreScroll(int y)")
+                        && diaryPage.contains("private void renderList()"));
 
-        String diary = read(PKG + "DiaryActivity.java");
-        Assert.ok("日记页：继承 NavActivity，二级详情 push、去设置 pushAndFinish、回首页 backToRoot",
-                diary.contains("public class DiaryActivity extends NavActivity")
-                        && diary.contains("installPopBack()")
-                        && diary.contains("NavTransitions.push(this, i)")
-                        && diary.contains("NavTransitions.pushAndFinish(this, new Intent(this, AppSettingsActivity.class))")
-                        && diary.contains("NavTransitions.backToRoot(this, new Intent(this, MainActivity.class))"));
         String detail = read(PKG + "DiaryDetailActivity.java");
         Assert.ok("日记详情：继承 NavActivity，返回 pop、查看原帖 backToRoot",
                 detail.contains("public class DiaryDetailActivity extends NavActivity")
@@ -585,8 +631,8 @@ final class StaticGuardTest {
         Assert.ok("应用介绍与开源许可拆成两行", settings.contains("row_app_info") && settings.contains("开源许可")
                 && settings.contains("应用介绍"));
         Assert.ok("应用介绍行跳到 AppInfoActivity",
-                read(PKG + "AppSettingsActivity.java").contains("AppInfoActivity.class"));
-        Assert.ok("设置页底用液态玻璃渐变", read(PKG + "AppSettingsActivity.java").contains("Glass.page(this)"));
+                read(PKG + "SettingsPage.java").contains("AppInfoActivity.class"));
+        Assert.ok("设置页底用液态玻璃渐变", read(PKG + "SettingsPage.java").contains("Glass.page(activity)"));
         Assert.ok("Glass 工具存在（半透明渐变 + 描边）",
                 read(PKG + "Glass.java").contains("surface(") && read(PKG + "Glass.java").contains("setStroke("));
         Assert.ok("Glass 不写死粉色/灰色主题色（读 attr）", read(PKG + "Glass.java").contains("icityAccent"));
@@ -615,6 +661,90 @@ final class StaticGuardTest {
         String provider = read(PKG + "UpdateFileProvider.java");
         Assert.ok("Provider 支持 upload/ 路径且防目录穿越",
                 provider.contains("UPLOAD_DIR") && provider.contains("uploadUri(") && provider.contains(".."));
+    }
+
+    // ---------- v1.9 标签并列宿主 / 动作配置执行器 / 软件更新二级页 ----------
+    private static void v19Guards() {
+        String tab = read(PKG + "TabHostController.java");
+        Assert.ok("TabHostController：三个并列标签懒创建并常驻保留状态（不写返回栈）",
+                tab.contains("public final class TabHostController") && tab.contains("TAB_COUNT = 3")
+                        && tab.contains("interface Provider") && tab.contains("View createPage(int tab)")
+                        && tab.contains("getPageContent") && tab.contains("View.GONE")
+                        && !tab.contains("backStack") && !tab.contains("startActivity"));
+        Assert.ok("标签切换 260ms（220–280ms）标准缓动、无弹跳",
+                tab.contains("DURATION_MS = 260L")
+                        && tab.contains("new PathInterpolator(0.4f, 0f, 0.2f, 1f)"));
+        Assert.ok("方向按索引：目标更大从右入、更小从左入（镜像）",
+                tab.contains("animateSwitch(oldP, newP, tab > oldIndex)")
+                        && tab.contains("final float dir = forward ? 1f : -1f;")
+                        && tab.contains("newP.wrap.setTranslationX(dir * slide)")
+                        && tab.contains("oldP.wrap.setTranslationX(-dir * parallax * t)")
+                        && tab.contains("oldP.dim.setAlpha(DIM_ALPHA * t)"));
+        Assert.ok("旧页只小幅视差并轻微变暗，两页同时可见，不缩放",
+                tab.contains("SLIDE_DP = 28f") && tab.contains("PARALLAX_DP = 12f")
+                        && tab.contains("DIM_ALPHA = 0.18f")
+                        && tab.contains("oldP.wrap.setVisibility(View.VISIBLE)")
+                        && tab.contains("newP.wrap.setVisibility(View.VISIBLE)")
+                        && !tab.contains("setScale")
+                        && !tab.contains("newP.wrap.setAlpha") && !tab.contains("oldP.wrap.setAlpha"));
+        Assert.ok("快速连点先收敛上一动画再从当前标签继续",
+                tab.contains("completeAnim()") && tab.contains("a.removeAllUpdateListeners()")
+                        && tab.contains("resetTransform(animNew)"));
+        Assert.ok("减弱动态直接切换（不走位移动画）",
+                tab.contains("NavTransitions.isReducedMotion(activity)"));
+        Assert.ok("底栏只更新选中态、不参与页面滑动",
+                tab.contains("listener.onTabSelected(tab)") && !tab.contains("bottomNav"));
+
+        String cfg = read(PKG + "ActionConfig.java");
+        Assert.ok("三个动作配置 home/diary/settings 含完整字段",
+                cfg.contains("\"home\"") && cfg.contains("\"diary\"") && cfg.contains("\"settings\"")
+                        && cfg.contains("public final String actionId") && cfg.contains("public final String targetUrl")
+                        && cfg.contains("public final String[] selectors") && cfg.contains("public final Mode mode")
+                        && cfg.contains("public final boolean allowHideOriginal")
+                        && cfg.contains("public final Fallback fallback")
+                        && cfg.contains("public final int maxRetries"));
+        Assert.ok("动作选择器只用稳定属性（href/aria-label/data-*），无坐标/比例/哈希 class",
+                cfg.contains("a[href=") && cfg.contains("aria-label") && cfg.contains("data-nav")
+                        && cfg.contains("data-action") && !cfg.contains(":nth-child")
+                        && !cfg.contains("getBoundingClientRect") && !cfg.contains("xpath"));
+        String ex = read(PKG + "ActionExecutor.java");
+        Assert.ok("ActionExecutor：URL 走 loadUrl、网页原元素走 evaluateJavascript + click",
+                ex.contains("webView.loadUrl(url)") && ex.contains("evaluateJavascript(buildClickScript(action)")
+                        && ex.contains("el.click()"));
+        Assert.ok("找不到元素低频重试并限次，失败记录 actionId/URL/原因",
+                ex.contains("RETRY_DELAY_MS = 320L") && ex.contains("tries >= action.maxRetries")
+                        && ex.contains("action.actionId") && ex.contains("pageUrl")
+                        && ex.contains("selector_not_found"));
+        Assert.ok("隐藏网页原入口只 visibility:hidden + 标记，可单独开关，不删元素",
+                ex.contains("visibility='hidden'") && ex.contains("data-icity-hidden")
+                        && ex.contains("isHideWebNavEnabled") && ex.contains("setHideWebNavEnabled")
+                        && !ex.contains("removeChild"));
+        Assert.ok("页面/历史变化回调重置重试与隐藏去重",
+                ex.contains("onPageChanged()") && ex.contains("onPageFinished(")
+                        && ex.contains("onHistoryChanged(") && ex.contains("lastHideUrl"));
+
+        String updXml = read("res/layout/activity_update.xml");
+        Assert.ok("软件更新页两块卡片：更新区（更新源/检查/进度/下载）+ 更新公告（Markdown）",
+                count(updXml, "<com.icity.app.GlassCard") >= 2
+                        && updXml.contains("row_update_source") && updXml.contains("btn_check_update")
+                        && updXml.contains("update_progress") && updXml.contains("btn_download_update")
+                        && updXml.contains("update_notes") && updXml.contains("更新公告"));
+        String upd = read(PKG + "UpdateActivity.java");
+        Assert.ok("UpdateActivity 为二级页：NavActivity + 返回 pop + Markdown 渲染公告",
+                upd.contains("public class UpdateActivity extends NavActivity")
+                        && upd.contains("installPopBack()") && upd.contains("MarkdownNotes.parse(md)")
+                        && upd.contains("renderNotes(") && upd.contains("NavTransitions.pop(this)"));
+        Assert.ok("更新页支持选择更新源 / 检查更新 / 下载进度 / 下载并安装",
+                upd.contains("showSourceDialog()") && upd.contains("checkNow(")
+                        && upd.contains("Updater.download(") && upd.contains("Updater.install(UpdateActivity.this)"));
+        String uc = read(PKG + "UpdateChecker.java");
+        Assert.ok("更新源可配置：自动（镜像优先）/ 指定镜像 / GitHub 直连",
+                uc.contains("SOURCE_AUTO") && uc.contains("SOURCE_GITHUB")
+                        && uc.contains("SOURCES =") && uc.contains("candidatesFor("));
+        String md = read(PKG + "MarkdownNotes.java");
+        Assert.ok("MarkdownNotes 解析标题/列表/引用/代码/分隔线/段落",
+                md.contains("H1") && md.contains("BULLET") && md.contains("NUMBERED")
+                        && md.contains("QUOTE") && md.contains("CODE") && md.contains("RULE"));
     }
 
     // ---------- 工具 ----------

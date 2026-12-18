@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="96dp"
+        android:paddingBottom="32dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -179,6 +179,46 @@
                         android:textSize="22sp"
                         android:textColor="?attr/icityTextHint" />
                 </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp"
+                    android:layout_marginLeft="48dp" android:background="?attr/icityDivider" />
+
+                <!-- 隐藏网页原有底部入口（只隐藏不删元素，可单独关闭；默认关闭） -->
+                <LinearLayout
+                    android:id="@+id/row_hide_web_nav"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:background="@drawable/row_ripple"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <TextView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/settings_icon_bg"
+                        android:gravity="center"
+                        android:text="◐"
+                        android:textSize="16sp"
+                        android:textColor="#FFFFFF" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:paddingLeft="14dp"
+                        android:text="隐藏网页底部入口"
+                        android:textSize="16sp"
+                        android:textColor="?attr/icityTextPrimary" />
+                    <TextView
+                        android:id="@+id/hide_web_nav_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="已关闭"
+                        android:textSize="13sp"
+                        android:textColor="?attr/icityTextSecondary" />
+                </LinearLayout>
             </com.icity.app.GlassCard>
 
             <!-- ===== 分组 2：小部件 ===== -->
@@ -322,7 +362,7 @@
                         android:id="@+id/update_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="当前版本 1.8"
+                        android:text="当前版本 1.9"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
                     <TextView
@@ -430,73 +470,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:text="iCity 1.8 · 个人封装版"
+                android:text="iCity 1.9 · 个人封装版"
                 android:textSize="12sp"
                 android:textColor="?attr/icityTextHint"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
     </ScrollView>
 
-    <!-- 底部导航（与首页同款：通栏 + 顶部细分隔线，选中项用强调色）：首页 | 日记 | 设置 -->
-    <LinearLayout
-        android:id="@+id/bottom_nav"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_gravity="bottom"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="@drawable/settings_nav_bg"
-        android:elevation="6dp">
-
-        <LinearLayout
-            android:id="@+id/nav_home"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center"
-            android:background="@drawable/row_ripple"
-            android:clickable="true"
-            android:focusable="true">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="首页"
-                android:textSize="15sp"
-                android:textColor="?attr/icityNavInactive" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/nav_diary"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center"
-            android:background="@drawable/row_ripple"
-            android:clickable="true"
-            android:focusable="true">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="日记"
-                android:textSize="15sp"
-                android:textColor="?attr/icityNavInactive" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="设置"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textColor="?attr/icityAccent" />
-        </LinearLayout>
-    </LinearLayout>
 </FrameLayout>

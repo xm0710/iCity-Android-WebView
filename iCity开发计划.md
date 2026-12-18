@@ -2,8 +2,8 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.8 |
-| 日期 | 2026-12-17 |
+| 文档版本 | v1.9 |
+| 日期 | 2026-12-19 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
 | 技术栈 | 纯 Android 框架 Java 8（无 Gradle / 无 AndroidX / 无第三方库）；`build.sh` = aapt2 + javac + d8 + zipalign + apksigner |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 27 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryActivity` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`） |
-| 资源 | 11 个布局（v1.3 新增 `activity_diary` / `activity_diary_detail`；另有 `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、新增 `drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.8 重新构建，297,830 字节，SHA-256 `163745a6…71daf85755`），versionName 1.8 / versionCode 9 |
-| 测试 | `test.sh`：JVM 307 项（UpdateChecker 28 + Diary 65 + 结构守卫 214）+ APK 核对 3 项 = 310 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.8`（历史 `v1.1` ~ `v1.7`） |
+| 源码 | `java/com/icity/app/` 33 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`） |
+| 资源 | 12 个布局（v1.9 新增 `activity_update`；`activity_diary` / `activity_diary_detail` / `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、`drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.9 重新构建，314,288 字节，SHA-256 `2de7adea…4dab51df`），versionName 1.9 / versionCode 10 |
+| 测试 | `test.sh`：JVM 383 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + 结构守卫 241）+ APK 核对 3 项 = 386 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.9`（历史 `v1.1` ~ `v1.8`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -77,7 +77,13 @@ v1.8  ✅ 已完成并发布（2026-12-18）
  ├─ 阶段 31 修复小部件头像发灰 + 头像改动同步（circleCrop 不透明绘制；编辑页直接刷新全部小部件；账号卡片 refresh 重载头像）
  └─ 阶段 32 测试与文档收尾（新增 7 项守卫；JVM 307 + APK 3 = 310；公告/文档/发布同步）
 
-v1.9+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.9  ✅ 已完成并发布（2026-12-19）
+ ├─ 阶段 33 底部标签改并列顶层页 + 轻量方向切换动画（TabHostController：常驻保留状态/不写返回栈；新页 ±28dp、旧页 ∓12dp + 0.18 变暗、260ms 标准缓动；快速连点收敛；不启横向翻页手势）
+ ├─ 阶段 34 底栏动作配置与执行器（ActionConfig 三动作 + ActionExecutor：URL / JS 点击 / 原生三模式、稳定选择器、限次重试日志、隐藏网页原入口开关、页面/历史同步选中）
+ ├─ 阶段 35 软件更新改二级页（UpdateActivity 两块卡片：更新区域 + Markdown 更新公告；更新源可选 5 个；Updater 异步 check/autoCheck/download/install，静默检查不弹窗）
+ └─ 阶段 36 收尾（测试与文档、发版：新增 V19LogicTest 49 + 守卫 18；JVM 383 + APK 3 = 386 全绿；v1.9 公告/文档/发布同步）
+
+v1.10+ ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -191,17 +197,28 @@ v1.9+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.9+ 候选清单（未排期，需用户拍板）
+## 2.8 v1.9 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 33 标签并列顶层页与切换动画 | 底栏三页是并列顶层页，不写返回栈；切换轻微位移/变暗、方向按索引、快速连点不串 | `TabHostController`（懒创建常驻、`snapTo/selectTab/completeAnim`、260ms `PathInterpolator(0.4,0,0.2,1)`、新页 `dir*28dp→0`、旧页 `0→-dir*12dp`、遮罩 `0→0.18`、减弱动态直切、不启横向手势）；`DiaryPage` / `SettingsPage` 页面控制器替代独立 Activity；`MainActivity` 恢复标签/URL/滚动、返回优先级（全屏→收卡片→回首页标签→网页回退→退出）；`NavTransitions` 深度表改 Main 0 + 六二级页 1 | 守卫 18 项 v19Guards 中标签部分 + 装机看三标签来回/快速连点/滚动保留/返回键 |
+| 34 底栏动作配置与执行器 | 底栏布局交互不变，点击逻辑接入配置化执行器 | `ActionConfig`（home/diary/settings 三动作：id/URL/选择器/模式/回退/maxRetries/matchPaths/navIndex）；`ActionExecutor`（URL 直载、JS 点击、原生三模式；`RETRY_DELAY 320` 限次；日志含 actionId/URL/原因；`onPageChanged/onPageFinished/onHistoryChanged`；隐藏网页原入口只 `visibility:hidden` + `data-icity-hidden`，开关默认关）；`MainActivity` 底栏 `onNavClick` 与 `refreshNavSelection` 同步选中 | `V19LogicTest` 49 项中动作/路径部分 + 守卫 18 项中执行器部分 + 装机点底栏/网页内切页看选中态与隐藏开关 |
+| 35 软件更新二级页与多源 | 更新不再弹窗，进二级页；两块卡片；多更新源与 Markdown 公告 | `UpdateActivity` + `activity_update.xml`（更新区域 + 更新公告两块 `GlassCard`；源选择对话框；检查/下载安装/进度）；`MarkdownNotes.parse` 零依赖解析 + 原生渲染；`UpdateChecker.SOURCES/candidatesFor/sourceById`；`Updater` 重写（异步 `check/autoCheck/download/install`、SHA-256 校验、权限引导）；`SettingsPage` 入口 push | `V19LogicTest` 更新源/Markdown 部分 + 守卫 18 项 + 装机看源切换/公告排版/下载进度/安装 |
+| 36 收尾 | 测试与文档、发版 | 测试 JVM 383（+V19LogicTest 49，守卫 241）+ APK 3 = 386 全绿；v1.9 公告；README/页面设计/测试说明/手册/计划/方案/memory 同步；GitHub main + tag `v1.9` + Release 附件校验 | `bash test.sh` 全绿 + Release v1.9 附件 314,288 字节与 SHA 一致 |
+
+---
+
+## 3. v1.10+ 候选清单（未排期，需用户拍板）
+
+> 已随 v1.9 落地：C1 下载进度可视化（更新页进度条 + 字节文案）、C2 更新公告全文可滚动（`UpdateActivity` 第二块卡片 Markdown 渲染）、C7 主题切换去掉 `recreate()` 闪烁（设置页原地 `rebuildForTheme` + 重建底栏）。
 
 | 编号 | 候选 | 动机 | 验收标准 | 状态 |
 |---|---|---|---|---|
-| C1 | 更新下载进度可视化（通知/进度条） | 目前下载只弹「正在下载」，大包无进度感 | 下载中显示进度；失败可重试；不影响前台网页 | 待定 |
-| C2 | 设置页「立即检查更新」后显示发布说明全文可滚动 | 长公告弹窗展示受限 | 弹窗正文可滚动、点链接外跳 | 待定 |
 | C3 | 第三套主题 / 跟随系统深浅色 | 用户可能想再选 | 新主题只扩展 `attrs.xml` 与 `ThemeManager`，不动布局结构 | 待定 |
 | C4 | 小部件增加更多样式或尺寸档 | 仿 KWGT 模板迭代 | 新布局过 RemoteViews 白名单守卫、嵌套 ≤ 10 | 待定 |
 | C5 | CI 增加 `test` 步骤（ubuntu runner 上跑 JVM 分支，APK 校验跳过或装 aapt2） | 发版前自动挡错误 | workflow 先跑测试再发 Release；`test.sh` 支持无 aapt2 降级 | 待定 |
 | C6 | 换正式 release keystore（弃用 debug 签名） | 目前 debug 密钥入库为可覆盖安装 | 升级前需用户确认「老包可覆盖」路径 | 待定（有破坏覆盖安装风险） |
-| C7 | 设置页主题切换去掉 `recreate()` 闪烁 | 观感更顺 | 两套主题运行时重绘，不闪 | 待定 |
+| C8 | 动作配置支持网页内按钮自动点击（JS_CLICK）的更多入口（如底部原「设置/日记」入口定位不失效） | 站点改版时选择器可能失效 | 只改 `ActionConfig` 配置并记日志，不改执行器 | 待定 |
 
 > 以上仅为候选，**未获用户确认不动手**；用户提出新需求时先落清单、问清再排阶段。
 
@@ -216,5 +233,5 @@ v1.9+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 | D3 | 公告风格 | 三段式、项目符号、不用表格；SHA 只藏注释行 |
 | D4 | 测试依赖 | 零依赖自写断言器；不引 JUnit/Gradle |
 | D6 | 账号卡片展开内容 | 用户选定 **A + C + E**：微信式个人资料头部 + 小部件预览卡 + 数字概览（v1.3 已实现） |
-| D7 | 更新镜像顺序 | gh-proxy.com → ghproxy.net → ghfast.top → 直连 |
-| D5 | 设置页主题切换方式 | 选完 `recreate()` 立即生效（接受闪一下） |
+| D7 | 更新镜像顺序 | v1.9 起多源可选（自动/gh_proxy/ghproxy.net/ghfast.top/GitHub 直连）；「自动」顺序 gh-proxy.com → ghproxy.net → ghfast.top → 直连 |
+| D5 | 设置页主题切换方式 | v1.9 起改为原地重建（`SettingsPage.rebuildForTheme` + `MainActivity.onSettingsThemeChanged` 重建底栏/重绘已创建页面并保留滚动），不再 `recreate()` |
