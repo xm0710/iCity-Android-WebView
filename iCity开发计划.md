@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.7 |
+| 文档版本 | v1.8 |
 | 日期 | 2026-12-17 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
@@ -18,9 +18,9 @@
 |---|---|
 | 源码 | `java/com/icity/app/` 27 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryActivity` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`） |
 | 资源 | 11 个布局（v1.3 新增 `activity_diary` / `activity_diary_detail`；另有 `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、新增 `drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.7 重新构建，297,830 字节，SHA-256 `db9edf44…dca7a9a2`），versionName 1.7 / versionCode 8 |
-| 测试 | `test.sh`：JVM 300 项（UpdateChecker 28 + Diary 65 + 结构守卫 207）+ APK 核对 3 项 = 303 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.7`（历史 `v1.1` ~ `v1.6`） |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.8 重新构建，297,830 字节，SHA-256 `163745a6…71daf85755`），versionName 1.8 / versionCode 9 |
+| 测试 | `test.sh`：JVM 307 项（UpdateChecker 28 + Diary 65 + 结构守卫 214）+ APK 核对 3 项 = 310 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.8`（历史 `v1.1` ~ `v1.7`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -72,7 +72,12 @@ v1.7  ✅ 已完成并发布（2026-12-17）
  ├─ 阶段 28 外部入口一次性消费（MainActivity.readIntent + stripOneShotExtras；小部件 like/save 冷热启动）
  └─ 阶段 29 测试与文档收尾（新增 6 项守卫；JVM 300 + APK 3 = 303；公告/文档/发布同步）
 
-v1.8+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.8  ✅ 已完成并发布（2026-12-18）
+ ├─ 阶段 30 小部件头像/账号行下移留白（4 套布局 paddingTop 4dp → 8dp；正文/天气/底栏不动）
+ ├─ 阶段 31 修复小部件头像发灰 + 头像改动同步（circleCrop 不透明绘制；编辑页直接刷新全部小部件；账号卡片 refresh 重载头像）
+ └─ 阶段 32 测试与文档收尾（新增 7 项守卫；JVM 307 + APK 3 = 310；公告/文档/发布同步）
+
+v1.9+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -166,6 +171,16 @@ v1.8+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
+## 2.7 v1.8 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 30 小部件下移留白 | 头像与账号行稍微朝下空一点 | 4 套 `widget_*` 布局 `widget_body` `paddingTop` 4dp → 8dp；卡片内其它元素位置不变 | 守卫 4 项（4 套布局 8dp）+ 装机看桌面小部件 |
+| 31 头像发灰与同步 | 小部件头像不再灰；编辑头像后应用到小部件与账号卡片 | `WidgetProvider.circleCrop` 不透明底圆 + `paint.setAlpha(255)`；`ProfileEditActivity.refreshWidgets` 直接更新全部小部件；`AccountCardController` 保存 `avatarView` 并在 `refresh` 调 `applyAvatar` | 守卫 3 项 + 装机换头像后看小部件与设置页账号卡片 |
+| 32 收尾 | 测试与文档、发版 | 测试 307 JVM + 3 APK = 310 全绿；v1.8 公告；README/页面设计/测试说明/手册/计划/方案/memory 同步 | `bash test.sh` 全绿 + Release v1.8 |
+
+---
+
 ## 2.6 v1.7 阶段任务卡（已全部关闭）
 
 | 阶段 | 目标 | 主要产出 | 验收 |
@@ -176,7 +191,7 @@ v1.8+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.8+ 候选清单（未排期，需用户拍板）
+## 3. v1.9+ 候选清单（未排期，需用户拍板）
 
 | 编号 | 候选 | 动机 | 验收标准 | 状态 |
 |---|---|---|---|---|

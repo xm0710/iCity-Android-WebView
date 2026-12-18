@@ -1,6 +1,7 @@
 package com.icity.app;
 
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -159,8 +160,11 @@ public class ProfileEditActivity extends NavActivity {
     }
 
     private void refreshWidgets() {
-        Intent intent = new Intent("com.icity.app.UPDATE_WIDGET");
-        intent.setComponent(new ComponentName(this, WidgetProvider.class));
-        sendBroadcast(intent);
+        // 直接刷新全部桌面小部件（与设置页改主题同一路径，避免广播延迟或被 ROM 拦截）
+        AppWidgetManager mgr = AppWidgetManager.getInstance(this);
+        ComponentName cn = new ComponentName(this, WidgetProvider.class);
+        for (int id : mgr.getAppWidgetIds(cn)) {
+            WidgetProvider.updateWidget(this, mgr, id);
+        }
     }
 }

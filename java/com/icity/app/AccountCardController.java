@@ -65,6 +65,7 @@ public class AccountCardController {
     private boolean expanded = false;
 
     private TextView nickView, accView;
+    private ImageView avatarView;
     private int radiusCollapsed, radiusExpanded;
 
     public AccountCardController(Activity activity, FrameLayout root) {
@@ -108,17 +109,15 @@ public class AccountCardController {
         card.addView(inner, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        ImageView avatar = new ImageView(activity);
-        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Bitmap bm = loadAvatar();
-        if (bm != null) avatar.setImageBitmap(bm);
-        else avatar.setImageResource(R.mipmap.ic_launcher);
+        avatarView = new ImageView(activity);
+        avatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        applyAvatar(avatarView);
         GradientDrawable ab = new GradientDrawable();
         ab.setShape(GradientDrawable.OVAL);
         ab.setColor(0xFFFFFFFF);
-        avatar.setBackground(ab);
-        avatar.setClipToOutline(true);
-        inner.addView(avatar, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        avatarView.setBackground(ab);
+        avatarView.setClipToOutline(true);
+        inner.addView(avatarView, new LinearLayout.LayoutParams(dp(52), dp(52)));
 
         LinearLayout texts = new LinearLayout(activity);
         texts.setOrientation(LinearLayout.VERTICAL);
@@ -177,6 +176,15 @@ public class AccountCardController {
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
         nickView.setText(sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]));
         accView.setText(sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]));
+        // 从「个人信息编辑」换头像返回设置页时，收起态卡片同步换成新头像
+        applyAvatar(avatarView);
+    }
+
+    private void applyAvatar(ImageView iv) {
+        if (iv == null) return;
+        Bitmap bm = loadAvatar();
+        if (bm != null) iv.setImageBitmap(bm);
+        else iv.setImageResource(R.mipmap.ic_launcher);
     }
 
     private Bitmap loadAvatar() {

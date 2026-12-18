@@ -278,6 +278,8 @@ final class StaticGuardTest {
             Assert.ok(path + " 账号名称左对齐（标题栏与资料列）",
                     x.contains("android:gravity=\"start|center_vertical\"") && x.contains("android:gravity=\"start\""));
             Assert.ok(path + " 正文收窄为 2 行", x.contains("android:maxLines=\"2\""));
+            Assert.ok(path + " 内容区顶部留白 8dp（头像与账号行下移一些）",
+                    x.contains("android:paddingTop=\"8dp\""));
             Assert.ok(path + " 顶部只保留返回箭头与「日记」（不再重复昵称）",
                     x.contains("android:id=\"@+id/widget_back\"")
                             && x.contains("android:id=\"@+id/widget_title\"")
@@ -316,6 +318,14 @@ final class StaticGuardTest {
                         && !read(PKG + "AccountCardController.java").contains("· 日记")
                         && read(PKG + "SaveImageActivity.java").contains("c.drawText(\"日记\"")
                         && !read(PKG + "SaveImageActivity.java").contains("· 日记"));
+        Assert.ok("头像圆形裁剪不透明绘制（半透明 alpha 会把位图画灰）",
+                !wp.contains("0x1FFFFFFF") && wp.contains("paint.setAlpha(255)"));
+        Assert.ok("个人信息编辑换头像/保存后直接刷新全部小部件（不依赖广播）",
+                read(PKG + "ProfileEditActivity.java").contains("WidgetProvider.updateWidget(this, mgr, id)"));
+        String cardCtl = read(PKG + "AccountCardController.java");
+        Assert.ok("账号卡片 refresh 同步重载头像（编辑返回后收起态卡片也更新）",
+                cardCtl.contains("applyAvatar(avatarView)")
+                        && cardCtl.contains("private void applyAvatar(ImageView iv)"));
     }
 
     // ---------- 导航转场统一（v1.5） ----------

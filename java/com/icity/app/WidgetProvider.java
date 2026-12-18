@@ -203,9 +203,11 @@ public class WidgetProvider extends AppWidgetProvider {
         Bitmap out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         float r = sizePx / 2f;
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(0x1FFFFFFF);
-        canvas.drawCircle(r, r, r, paint);
+        // 注意：Paint 的 alpha 会乘到 BitmapShader 上。此前底圆用约 12% 不透明度的半透明白色，
+        // 导致整张头像被画成半透明、叠在卡片上发灰发淡；底圆与头像都必须完全不透明绘制。
+        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bg.setColor(0xFFFFFFFF);
+        canvas.drawCircle(r, r, r, bg);
         BitmapShader shader = new BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
         Matrix m = new Matrix();
         float scale = Math.max((float) sizePx / src.getWidth(), (float) sizePx / src.getHeight());
@@ -213,7 +215,9 @@ public class WidgetProvider extends AppWidgetProvider {
         m.postTranslate((sizePx - src.getWidth() * scale) / 2f,
                 (sizePx - src.getHeight() * scale) / 2f);
         shader.setLocalMatrix(m);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setShader(shader);
+        paint.setAlpha(255);
         canvas.drawCircle(r, r, r, paint);
         return out;
     }
