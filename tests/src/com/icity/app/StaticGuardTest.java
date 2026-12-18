@@ -35,6 +35,7 @@ final class StaticGuardTest {
         navGuards();
         v19Guards();
         v110Guards();
+        v111Guards();
         releaseGuards();
     }
 
@@ -332,7 +333,7 @@ final class StaticGuardTest {
         Assert.ok("小部件预览卡与存为图片同步只显示「日记」",
                 read(PKG + "AccountCardController.java").contains("title.setText(\"日记\")")
                         && !read(PKG + "AccountCardController.java").contains("· 日记")
-                        && read(PKG + "SaveImageActivity.java").contains("c.drawText(\"日记\"")
+                        && read(PKG + "SaveImageActivity.java").contains("title.setText(\"日记\")")
                         && !read(PKG + "SaveImageActivity.java").contains("· 日记"));
         Assert.ok("头像圆形裁剪不透明绘制（半透明 alpha 会把位图画灰）",
                 !wp.contains("0x1FFFFFFF") && wp.contains("paint.setAlpha(255)"));
@@ -807,6 +808,65 @@ final class StaticGuardTest {
                 detail.contains("detail_date") && detail.contains("diary.dateLabel()")
                         && detailXml.contains("android:id=\"@+id/detail_date\"")
                         && detailXml.indexOf("detail_date") > detailXml.indexOf("detail_time"));
+    }
+
+    // ---------- v1.11 日记时间补齐 / 更新反馈 / 存为图片重做 ----------
+    private static void v111Guards() {
+        String diary = read(PKG + "Diary.java");
+        Assert.ok("Diary 提供仅时分/相对时间兜底补齐（fillMissingTimes）",
+                diary.contains("public static void fillMissingTimes(")
+                        && diary.contains("parseClockOnly(") && diary.contains("parseRelative(")
+                        && diary.contains("P_DATE_MD_CN") && diary.contains("formatTime("));
+        Assert.ok("Diary.merge 新条目缺时间戳时沿用旧缓存",
+                diary.contains("enrichFromExisting(") && diary.contains("importedTs"));
+        String scraper = read(PKG + "DiaryScraper.java");
+        Assert.ok("DiaryScraper 抓取脚本解析 day-cut 日期分隔与跨页状态",
+                scraper.contains("day-cut") && scraper.contains("icParseDay")
+                        && scraper.contains("var state={dayMs:0,lastTs:0,now:")
+                        && scraper.contains("icCollect(document,state)") && scraper.contains("icCollect(doc,state)"));
+        Assert.ok("DiaryScraper 解析后兜底补齐时间戳", scraper.contains("Diary.fillMissingTimes(r.items"));
+
+        String upd = read(PKG + "UpdateActivity.java");
+        Assert.ok("检查更新按钮按下有缩放/涟漪反馈，且按钮文案切为检查中",
+                upd.contains("attachPressFeedback(btnCheck)") && upd.contains("attachPressFeedback(btnDownload)")
+                        && upd.contains("setOnTouchListener") && upd.contains("scaleX(0.97f)")
+                        && upd.contains("\"正在检查更新…\"") && upd.contains("setCheckUi("));
+        Assert.ok("检查更新过程显示不确定进度条与当前尝试源进度",
+                upd.contains("checkProgress.setVisibility") && upd.contains("Updater.check(this, Updater.getSource(this),")
+                        && upd.contains("statusView.setText(msg)") && upd.contains("Toast.makeText"));
+        String updXml = read("res/layout/activity_update.xml");
+        Assert.ok("更新页布局含不确定检查进度条",
+                updXml.contains("android:id=\"@+id/update_check_progress\"")
+                        && updXml.contains("android:indeterminate=\"true\""));
+        String up = read(PKG + "Updater.java");
+        Assert.ok("Updater.check 支持进度回调（逐源尝试提示）",
+                up.contains("public interface CheckProgress") && up.contains("void onProgress(String message)")
+                        && up.contains("第 \" + idx + \"/\" + total + \" 个源"));
+
+        String save = read(PKG + "SaveImageActivity.java");
+        Assert.ok("存为图片直接加载 4 套真实小部件布局之一",
+                save.contains("R.layout.widget_gxt_layout") && save.contains("R.layout.widget_gxt_layout_light")
+                        && save.contains("R.layout.widget_layout") && save.contains("R.layout.widget_layout_light")
+                        && save.contains("LayoutInflater.from(this).inflate(layoutId, null)"));
+        Assert.ok("存为图片用 WidgetProvider.circleCrop 圆形头像（不再自画错位 BitmapShader）",
+                save.contains("WidgetProvider.circleCrop(") && save.contains("R.id.widget_avatar")
+                        && !save.contains("BitmapShader"));
+        Assert.ok("存为图片按 4×2 比例离屏 measure/layout/draw",
+                save.contains("int w = dp(360), h = dp(176)") && save.contains("root.measure(")
+                        && save.contains("root.layout(0, 0, w, h)") && save.contains("root.draw(c)"));
+        Assert.ok("存为图片把时间写成当前时间文本", save.contains("R.id.widget_time")
+                && save.contains("yyyy-MM-dd HH:mm"));
+        String[] layouts = {
+                "res/layout/widget_layout.xml", "res/layout/widget_layout_light.xml",
+                "res/layout/widget_gxt_layout.xml", "res/layout/widget_gxt_layout_light.xml"};
+        for (String path : layouts) {
+            String xml = read(path);
+            int weather = xml.indexOf("android:id=\"@+id/widget_weather_row\"");
+            int spacer = xml.indexOf("android:layout_weight=\"1\"", weather);
+            int timeRow = xml.indexOf("android:id=\"@+id/widget_time_row\"");
+            Assert.ok(path + " 时间行前有 weight 占位撑到右下角",
+                    weather > 0 && spacer > weather && timeRow > spacer);
+        }
     }
 
     // ---------- 工具 ----------

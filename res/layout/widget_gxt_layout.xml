@@ -178,13 +178,18 @@
                     android:textColor="#FF8B98A5" />
             </LinearLayout>
 
+            <!-- 占位撑开：时间行固定在右下角 -->
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
             <LinearLayout
                 android:id="@+id/widget_time_row"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginLeft="8dp"
+                android:gravity="center_vertical|end"
                 android:clickable="true">
 
                 <ImageView

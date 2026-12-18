@@ -27,6 +27,9 @@ public class Diary {
     private static final Pattern P_DATE_TIME = Pattern.compile(
             "^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})(?:[ T]+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?");
     private static final Pattern P_DATE_CN = Pattern.compile("^(\\d{4})年(\\d{1,2})月(\\d{1,2})日");
+    private static final Pattern P_DATE_MD_CN = Pattern.compile(
+            "^(\\d{1,2})月(\\d{1,2})日(?:\\s*(\\d{1,2}):(\\d{2}))?");
+    private static final Pattern P_CLOCK = Pattern.compile("^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$");
 
     /** 解析发布时间：优先 timeMs，其次从 time 原文解析（yyyy-MM-dd HH:mm / yyyy年M月D日等；相对时间返回 0）。 */
     public long timestampMs() {
@@ -42,6 +45,7 @@ public class Diary {
         try {
             Matcher m = P_DATE_TIME.matcher(raw);
             int y, mo, d, hh = 0, mm = 0, ss = 0;
+            boolean noYear = false;
             if (m.find()) {
                 y = Integer.parseInt(m.group(1));
                 mo = Integer.parseInt(m.group(2));
@@ -49,18 +53,30 @@ public class Diary {
                 if (m.group(4) != null) hh = Integer.parseInt(m.group(4));
                 if (m.group(5) != null) mm = Integer.parseInt(m.group(5));
                 if (m.group(6) != null) ss = Integer.parseInt(m.group(6));
-            } else {
-                m = P_DATE_CN.matcher(raw);
-                if (!m.find()) return 0L;
+            } else if ((m = P_DATE_CN.matcher(raw)).find()) {
                 y = Integer.parseInt(m.group(1));
                 mo = Integer.parseInt(m.group(2));
                 d = Integer.parseInt(m.group(3));
+            } else if ((m = P_DATE_MD_CN.matcher(raw)).find()) {
+                y = Calendar.getInstance().get(Calendar.YEAR);
+                noYear = true;
+                mo = Integer.parseInt(m.group(1));
+                d = Integer.parseInt(m.group(2));
+                if (m.group(3) != null) hh = Integer.parseInt(m.group(3));
+                if (m.group(4) != null) mm = Integer.parseInt(m.group(4));
+            } else {
+                return 0L;
             }
             if (mo < 1 || mo > 12 || d < 1 || d > 31) return 0L;
             Calendar c = Calendar.getInstance();
             c.clear();
             c.set(y, mo - 1, d, hh, mm, ss);
-            return c.getTimeInMillis();
+            long ms = c.getTimeInMillis();
+            if (noYear && ms > System.currentTimeMillis() + 86400000L) {
+                c.set(y - 1, mo - 1, d, hh, mm, ss);
+                ms = c.getTimeInMillis();
+            }
+            return ms;
         } catch (Exception e) {
             return 0L;
         }
@@ -88,6 +104,14 @@ public class Diary {
             }
             return ""; // 只有日期 → 由 dateLabel() 显示
         }
+        m = P_DATE_MD_CN.matcher(raw);
+        if (m.find()) {
+            if (m.group(3) != null) {
+                int hh = Integer.parseInt(m.group(3));
+                return (hh < 10 ? "0" : "") + hh + ":" + m.group(4);
+            }
+            return ""; // 无年份、只有日期 → 由 dateLabel() 显示
+        }
         return raw;
     }
 
@@ -105,6 +129,98 @@ public class Diary {
                 return 0;
             }
         });
+    }
+
+    /** 毫秒时间戳格式化为「yyyy-MM-dd HH:mm」（本地时区，供 timeLabel 再取 HH:mm）。 */
+    public static String formatTime(long ms) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ms);
+        return c.get(Calendar.YEAR) + "-" + pad2(c.get(Calendar.MONTH) + 1) + "-"
+                + pad2(c.get(Calendar.DAY_OF_MONTH)) + " " + pad2(c.get(Calendar.HOUR_OF_DAY))
+                + ":" + pad2(c.get(Calendar.MINUTE));
+    }
+
+    private static String pad2(int n) {
+        return n < 10 ? "0" + n : String.valueOf(n);
+    }
+
+    /**
+     * 兜底推断缺失的时间戳（抓取脚本未拿到绝对时间时）：
+     * 按列表原有顺序（新的在前）处理，仅时分的按上一条的日期补齐（超出上一条则回退一天），
+     * 相对时间（刚刚 / N 分钟前 / N 小时前 / N 天前）按当前时间回推。原地写回 timeMs 与 time。
+     */
+    public static void fillMissingTimes(List<Diary> list, long nowMs) {
+        if (list == null || list.isEmpty()) return;
+        long prev = 0L;
+        for (Diary d : list) {
+            if (d == null) continue;
+            long ts = d.timestampMs();
+            if (ts <= 0L) {
+                String raw = d.time == null ? "" : d.time.trim();
+                ts = parseRelative(raw, nowMs);
+                if (ts <= 0L) ts = parseClockOnly(raw, prev, nowMs);
+                if (ts > 0L) {
+                    d.timeMs = ts;
+                    d.time = formatTime(ts);
+                }
+            }
+            if (ts > 0L) prev = ts;
+        }
+    }
+
+    /** 解析「刚刚 / N 秒前 / N 分钟前 / N 小时前 / N 天前 / N 周前 / N 个月前 / N 年前」为毫秒时间戳；不匹配返回 0。 */
+    private static long parseRelative(String raw, long nowMs) {
+        if (raw.isEmpty()) return 0L;
+        String s = raw.replace(" ", "").replace("\u00a0", "");
+        if (s.equals("刚刚") || s.equals("刚才")) return nowMs;
+        Matcher m = Pattern.compile("^(\\d+)(秒|分钟|小时|天|周|个月|月|年)前$").matcher(s);
+        if (!m.find()) return 0L;
+        int n;
+        try {
+            n = Integer.parseInt(m.group(1));
+        } catch (Exception e) {
+            return 0L;
+        }
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(nowMs);
+        String unit = m.group(2);
+        if ("秒".equals(unit)) c.add(Calendar.SECOND, -n);
+        else if ("分钟".equals(unit)) c.add(Calendar.MINUTE, -n);
+        else if ("小时".equals(unit)) c.add(Calendar.HOUR_OF_DAY, -n);
+        else if ("天".equals(unit)) c.add(Calendar.DAY_OF_YEAR, -n);
+        else if ("周".equals(unit)) c.add(Calendar.DAY_OF_YEAR, -7 * n);
+        else if ("个月".equals(unit) || "月".equals(unit)) c.add(Calendar.MONTH, -n);
+        else if ("年".equals(unit)) c.add(Calendar.YEAR, -n);
+        else return 0L;
+        return c.getTimeInMillis();
+    }
+
+    /** 仅时分（HH:mm[:ss]）按上一条日期（或今天）补齐为完整时间戳。 */
+    private static long parseClockOnly(String raw, long prevTs, long nowMs) {
+        Matcher m = P_CLOCK.matcher(raw);
+        if (!m.find()) return 0L;
+        int hh, mm, ss = 0;
+        try {
+            hh = Integer.parseInt(m.group(1));
+            mm = Integer.parseInt(m.group(2));
+            if (m.group(3) != null) ss = Integer.parseInt(m.group(3));
+        } catch (Exception e) {
+            return 0L;
+        }
+        if (hh > 23 || mm > 59 || ss > 59) return 0L;
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(prevTs > 0L ? prevTs : nowMs);
+        c.set(Calendar.HOUR_OF_DAY, hh);
+        c.set(Calendar.MINUTE, mm);
+        c.set(Calendar.SECOND, ss);
+        c.set(Calendar.MILLISECOND, 0);
+        long cand = c.getTimeInMillis();
+        if (prevTs > 0L) {
+            for (int i = 0; i < 32 && cand > prevTs; i++) cand -= 86400000L;
+        } else if (cand > nowMs + 300000L) {
+            cand -= 86400000L;
+        }
+        return cand;
     }
 
     public boolean hasMedia() {
@@ -146,7 +262,10 @@ public class Diary {
         Set<String> seen = new HashSet<String>();
         if (incoming != null) {
             for (Diary d : incoming) {
-                if (d != null && d.isUsable() && seen.add(d.key())) out.add(d);
+                if (d != null && d.isUsable() && seen.add(d.key())) {
+                    enrichFromExisting(d, existing);
+                    out.add(d);
+                }
             }
         }
         if (existing != null) {
@@ -156,5 +275,23 @@ public class Diary {
         }
         sortNewestFirst(out);
         return out;
+    }
+
+    /** 新抓取条目缺少时间戳/时间原文时，沿用旧缓存里同一条目的信息，避免同步后日期消失。 */
+    private static void enrichFromExisting(Diary d, List<Diary> existing) {
+        if (existing == null || existing.isEmpty()) return;
+        String key = d.key();
+        for (Diary e : existing) {
+            if (e == null || !key.equals(e.key())) continue;
+            boolean importedTs = e.timestampMs() > 0L;
+            if (d.timestampMs() <= 0L && importedTs) {
+                d.timeMs = e.timeMs > 0L ? e.timeMs : e.timestampMs();
+                if (d.time == null || d.time.trim().isEmpty()) d.time = e.time;
+            }
+            if ((d.time == null || d.time.trim().isEmpty()) && e.time != null) d.time = e.time;
+            if ((d.account == null || d.account.isEmpty()) && e.account != null) d.account = e.account;
+            if ((d.handle == null || d.handle.isEmpty()) && e.handle != null) d.handle = e.handle;
+            return;
+        }
     }
 }

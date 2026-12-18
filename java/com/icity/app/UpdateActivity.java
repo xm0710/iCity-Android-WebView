@@ -34,6 +34,7 @@ public class UpdateActivity extends NavActivity {
 
     private TextView currentView, statusView, sourceValue, btnCheck, btnDownload, progressText;
     private ProgressBar progressBar;
+    private ProgressBar checkProgress;
     private View progressBox;
     private LinearLayout notesBox;
 
@@ -57,6 +58,7 @@ public class UpdateActivity extends NavActivity {
         btnCheck = findViewById(R.id.btn_check_update);
         btnDownload = findViewById(R.id.btn_download_update);
         progressBar = findViewById(R.id.update_progress);
+        checkProgress = findViewById(R.id.update_check_progress);
         progressText = findViewById(R.id.update_progress_text);
         progressBox = findViewById(R.id.update_progress_box);
         notesBox = findViewById(R.id.update_notes);
@@ -65,6 +67,8 @@ public class UpdateActivity extends NavActivity {
         btnCheck.setTextColor(0xFFFFFFFF);
         btnDownload.setBackground(Glass.ghostButton(this));
         btnDownload.setTextColor(Glass.accent(this));
+        attachPressFeedback(btnCheck);
+        attachPressFeedback(btnDownload);
 
         currentView.setText("当前版本 " + Updater.currentVersionName(this));
         sourceValue.setText(Updater.sourceLabel(this));
@@ -97,6 +101,10 @@ public class UpdateActivity extends NavActivity {
             Toast.makeText(this, "正在下载，请稍候再切换更新源", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (checking) {
+            Toast.makeText(this, "正在检查更新，请稍候…", Toast.LENGTH_SHORT).show();
+            return;
+        }
         final UpdateChecker.Source[] sources = UpdateChecker.SOURCES;
         String[] labels = new String[sources.length];
         int checked = 0;
@@ -123,40 +131,78 @@ public class UpdateActivity extends NavActivity {
     // ===== 检查更新 =====
 
     private void checkNow(final boolean silent) {
-        if (checking || downloading) return;
+        if (checking) {
+            if (!silent) Toast.makeText(this, "正在检查更新，请稍候…", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (downloading) {
+            if (!silent) Toast.makeText(this, "正在下载更新，请稍候…", Toast.LENGTH_SHORT).show();
+            return;
+        }
         checking = true;
-        btnCheck.setEnabled(false);
-        btnCheck.setAlpha(0.6f);
-        if (!silent || notesBox.getChildCount() == 0) statusView.setText("正在检查更新…");
+        setCheckUi(true, "正在检查更新…");
 
-        Updater.check(this, Updater.getSource(this), result -> {
-            if (invalid()) return;
-            checking = false;
-            btnCheck.setEnabled(true);
-            btnCheck.setAlpha(1f);
-            if (!result.ok) {
-                if (pendingRelease == null) statusView.setText(result.error);
-                if (!silent) Toast.makeText(this, result.error, Toast.LENGTH_SHORT).show();
-                return;
+        Updater.check(this, Updater.getSource(this),
+                msg -> {
+                    if (invalid() || !checking) return;
+                    statusView.setText(msg);
+                },
+                result -> {
+                    if (invalid()) return;
+                    checking = false;
+                    setCheckUi(false, null);
+                    if (!result.ok) {
+                        statusView.setText(pendingRelease != null
+                                ? "检查更新失败，显示上次缓存（" + pendingRelease.tag + "）" : result.error);
+                        if (!silent) Toast.makeText(this, result.error, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    UpdateChecker.Release rel = result.release;
+                    if (rel == null) {
+                        pendingRelease = null;
+                        btnDownload.setVisibility(View.GONE);
+                        statusView.setText("仓库暂无可用版本");
+                        if (!silent) Toast.makeText(this, "仓库暂无可用版本", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    renderNotes(rel.notes);
+                    if (result.hasUpdate) {
+                        pendingRelease = rel;
+                        statusView.setText("发现新版本 " + rel.tag + "（当前 " + result.currentVersion + "）");
+                        btnDownload.setText("下载并安装 " + rel.tag);
+                        btnDownload.setVisibility(View.VISIBLE);
+                        if (!silent) Toast.makeText(this, "发现新版本 " + rel.tag, Toast.LENGTH_SHORT).show();
+                    } else {
+                        pendingRelease = null;
+                        statusView.setText("当前已是最新版本（" + result.currentVersion + "）");
+                        btnDownload.setVisibility(View.GONE);
+                        if (!silent) Toast.makeText(this, "当前已是最新版本", Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    /** 检查更新按钮/进度条状态：检查中显示不确定进度条并改写按钮文案，结束后恢复。 */
+    private void setCheckUi(boolean on, String status) {
+        if (checkProgress != null) checkProgress.setVisibility(on ? View.VISIBLE : View.GONE);
+        btnCheck.setText(on ? "正在检查更新…" : "检查更新");
+        btnCheck.setAlpha(on ? 0.72f : 1f);
+        if (status != null && statusView != null) statusView.setText(status);
+    }
+
+    /** 按下缩放 + 背景涟漪反馈（不拦截点击，返回 false 交给按钮自身处理）。 */
+    private static void attachPressFeedback(final View v) {
+        if (v == null) return;
+        v.setOnTouchListener((view, ev) -> {
+            int action = ev.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                view.animate().cancel();
+                view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(80).start();
+            } else if (action == android.view.MotionEvent.ACTION_UP
+                    || action == android.view.MotionEvent.ACTION_CANCEL) {
+                view.animate().cancel();
+                view.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
             }
-            UpdateChecker.Release rel = result.release;
-            if (rel == null) {
-                pendingRelease = null;
-                btnDownload.setVisibility(View.GONE);
-                statusView.setText("仓库暂无可用版本");
-                return;
-            }
-            renderNotes(rel.notes);
-            if (result.hasUpdate) {
-                pendingRelease = rel;
-                statusView.setText("发现新版本 " + rel.tag + "（当前 " + result.currentVersion + "）");
-                btnDownload.setText("下载并安装 " + rel.tag);
-                btnDownload.setVisibility(View.VISIBLE);
-            } else {
-                pendingRelease = null;
-                statusView.setText("当前已是最新版本（" + result.currentVersion + "）");
-                btnDownload.setVisibility(View.GONE);
-            }
+            return false;
         });
     }
 
@@ -164,9 +210,12 @@ public class UpdateActivity extends NavActivity {
 
     private void startDownload() {
         if (downloading || pendingRelease == null) return;
+        if (checking) {
+            Toast.makeText(this, "正在检查更新，请稍候…", Toast.LENGTH_SHORT).show();
+            return;
+        }
         final UpdateChecker.Release rel = pendingRelease;
         downloading = true;
-        btnCheck.setEnabled(false);
         btnCheck.setAlpha(0.6f);
         btnDownload.setEnabled(false);
         btnDownload.setAlpha(0.6f);
@@ -191,7 +240,6 @@ public class UpdateActivity extends NavActivity {
             public void onComplete(Updater.DownloadResult r) {
                 if (invalid()) return;
                 downloading = false;
-                btnCheck.setEnabled(true);
                 btnCheck.setAlpha(1f);
                 btnDownload.setEnabled(true);
                 btnDownload.setAlpha(1f);

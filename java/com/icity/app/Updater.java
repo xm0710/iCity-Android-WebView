@@ -106,14 +106,27 @@ public final class Updater {
         void onResult(CheckResult result);
     }
 
+    /** 检查更新过程进度（主线程回调，用于更新页显示当前正在尝试的源）。 */
+    public interface CheckProgress {
+        void onProgress(String message);
+    }
+
     /** 异步检查更新（按所选更新源）；成功时缓存最新版本与公告。 */
     public static void check(final Context ctx, final String sourceId, final CheckCallback cb) {
+        check(ctx, sourceId, null, cb);
+    }
+
+    /** 异步检查更新（带进度回调：逐个候选源尝试时告知当前源）。 */
+    public static void check(final Context ctx, final String sourceId,
+                             final CheckProgress progress, final CheckCallback cb) {
         final Context app = ctx.getApplicationContext();
         final String cur = currentVersionName(app);
         new Thread(() -> {
             CheckResult result;
             try {
-                String json = fetchReleases(sourceId);
+                if (progress != null) MAIN.post(() -> progress.onProgress("正在检查更新…"));
+                String json = fetchReleases(sourceId, progress);
+                if (progress != null) MAIN.post(() -> progress.onProgress("已获取版本信息，正在解析…"));
                 UpdateChecker.Release rel = UpdateChecker.pickBest(json);
                 boolean has = rel != null && rel.version > UpdateChecker.parseVersion(cur);
                 if (rel != null) cacheRelease(app, rel);
@@ -301,10 +314,17 @@ public final class Updater {
 
     // ===== 网络与校验 =====
 
-    /** 按指定更新源拉取 Releases JSON（候选逐条尝试，任意一条成功即返回）。 */
-    private static String fetchReleases(String sourceId) throws Exception {
+    /** 按指定更新源拉取 Releases JSON（候选逐条尝试，任意一条成功即返回；逐条回调进度）。 */
+    private static String fetchReleases(String sourceId, final CheckProgress progress) throws Exception {
+        String[] cands = UpdateChecker.candidatesFor(sourceId, UpdateChecker.RELEASES_API);
         Exception last = null;
-        for (String url : UpdateChecker.candidatesFor(sourceId, UpdateChecker.RELEASES_API)) {
+        for (int i = 0; i < cands.length; i++) {
+            final String url = cands[i];
+            final int idx = i + 1, total = cands.length;
+            if (progress != null) {
+                final String host = hostOf(url);
+                MAIN.post(() -> progress.onProgress("正在检查更新…（" + host + "，第 " + idx + "/" + total + " 个源）"));
+            }
             try {
                 String json = httpGetString(url);
                 if (json != null && json.trim().startsWith("[")) return json;
@@ -313,6 +333,15 @@ public final class Updater {
             }
         }
         throw last != null ? last : new Exception("releases fetch failed");
+    }
+
+    private static String hostOf(String url) {
+        try {
+            String h = new java.net.URL(url).getHost();
+            return h == null ? url : h;
+        } catch (Exception e) {
+            return url;
+        }
     }
 
     private static HttpURLConnection open(String urlStr) throws Exception {

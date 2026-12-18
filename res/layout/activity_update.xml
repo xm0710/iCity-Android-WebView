@@ -86,6 +86,17 @@
                     android:textSize="14sp"
                     android:textColor="?attr/icityTextPrimary" />
 
+                <!-- 检查更新进度（不确定进度条：检查中显示，结束后隐藏） -->
+                <ProgressBar
+                    android:id="@+id/update_check_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="10dp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="?attr/icityAccent"
+                    android:visibility="gone" />
+
                 <!-- 更新源选择行 -->
                 <LinearLayout
                     android:id="@+id/row_update_source"

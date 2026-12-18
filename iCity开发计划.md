@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.10 |
+| 文档版本 | v1.11 |
 | 日期 | 2026-12-19 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 34 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`；v1.10 新增 `ProfileSync` 并改日记时间展示/排序） |
+| 源码 | `java/com/icity/app/` 34 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`；v1.10 新增 `ProfileSync` 并改日记时间展示/排序；v1.11 改 `Diary`/`DiaryScraper`/`Updater`/`UpdateActivity`/`SaveImageActivity`/`WidgetProvider` 与 4 套小部件布局） |
 | 资源 | 12 个布局（v1.9 新增 `activity_update`；`activity_diary` / `activity_diary_detail` / `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、`drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.10 重新构建，322,483 字节，SHA-256 `cd5915e5…8d8fdd729`），versionName 1.10 / versionCode 11 |
-| 测试 | `test.sh`：JVM 446 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + V110LogicTest 48 + 结构守卫 256）+ APK 核对 3 项 = 449 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.10`（历史 `v1.1` ~ `v1.9`） |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.11 重新构建，330,673 字节，SHA-256 `618360ee…0150c6c9`），versionName 1.11 / versionCode 12 |
+| 测试 | `test.sh`：JVM 485 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + V110LogicTest 48 + V111LogicTest 23 + 结构守卫 272）+ APK 核对 3 项 = 488 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.11`（历史 `v1.1` ~ `v1.10`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -88,7 +88,13 @@ v1.10  ✅ 已完成并发布（2026-12-19）
  ├─ 阶段 38 日记时间列显示年月日 + 最新在前（Diary.timeMs/timestampMs/dateLabel/timeLabel/sortNewestFirst；抓取 ts 与缓存 ts；列表/详情时间下显示 YYYY年M月D日；加载与合并后按时间降序）
  └─ 阶段 39 收尾（测试与文档、发版：新增 V110LogicTest 48 + 守卫 15；JVM 446 + APK 3 = 449 全绿；v1.10 公告/文档/发布同步）
 
-v1.11+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.11  ✅ 已完成并发布（2026-12-19）
+ ├─ 阶段 40 日记时间补齐与排序修复（DiaryScraper 跨页 state + li.day-cut 日期分隔 + icResolveTime 时分推算；Diary.fillMissingTimes 兜底与 merge.enrichFromExisting；无年份 M月D日 解析；列表/详情年月日仍显示）
+ ├─ 阶段 41 软件更新页反馈（检查/下载按钮按压缩放 0.97 + 涟漪；检查中按钮文案/不确定进度条/重复点提示；Updater.CheckProgress 逐源进度消息；结果 Toast 与缓存失败提示）
+ ├─ 阶段 42 小部件存为图片重写（SaveImageActivity inflate 四套真实 widget 布局、WidgetProvider.circleCrop 圆头像、离屏 360dp×176dp 渲染、TextClock 手动写时间；4 套布局加弹性占位使天气靠左、时间右下）
+ └─ 阶段 43 收尾（测试与文档、发版：新增 V111LogicTest 23 + 守卫 16；JVM 485 + APK 3 = 488 全绿；v1.11 公告/文档/发布同步）
+
+v1.12+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -223,7 +229,18 @@ v1.11+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.11+ 候选清单（未排期，需用户拍板）
+## 2.10 v1.11 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 40 日记时间/排序修复 | 列表时间下真正显示年月日；按最新在最上（含跨天、跨页） | `DiaryScraper` 抓取脚本跨页共享 `state{dayMs,lastTs,now}`、`li.day-cut` 更新日期、`icResolveTime` 优先级、`parse` 末调 `Diary.fillMissingTimes`；`Diary.fillMissingTimes`/`parseRelative`/`parseClockOnly`/`enrichFromExisting`/`M月D日` 解析；`DiaryStore` 仍存 `timeMs/time` | `V111LogicTest` 23 项 + 守卫 16 项 + 装机看日记列表（时间、年月日、最新在顶） |
+| 41 更新页反馈 | 按钮点击有按压反馈；检查更新有进度反馈 | `UpdateActivity.attachPressFeedback`/`setCheckUi`/`checkProgress` + 结果 Toast；`activity_update.xml` 新增不确定进度条 `update_check_progress`；`Updater.CheckProgress` + `check(ctx, sourceId, progress, cb)` + `fetchReleases` 逐源消息 + `hostOf` | 守卫更新部分 + 装机点「检查更新」「下载并安装」看按压/进度 |
+| 42 存为图片重写 | 头像正常圆形；时间在右下；存图布局与桌面小部件一致 | `SaveImageActivity` inflate 四套真实布局 + 相同配色/正文/天气显隐/`circleCrop`/`TextClock`；离屏 `measure/layout/draw` 输出 PNG；4 套布局天气与时间行之间加 `weight` 占位、`widget_time_row` 右对齐；`WidgetProvider.buildContentSpan`/`circleCrop` 改 package-private | 守卫存图与布局部分 + 装机点小部件「存为图片」看相册图 |
+| 43 收尾 | 测试与文档、发版 | JVM 485（+V111LogicTest 23，守卫 272）+ APK 3 = 488 全绿；v1.11 公告；文档同步；GitHub main + tag `v1.11` + Release 附件校验 | `bash test.sh` 全绿 + Release v1.11 附件 330,673 字节与 SHA 一致 |
+
+---
+
+## 3. v1.12+ 候选清单（未排期，需用户拍板）
 
 > 已随 v1.9 落地：C1 下载进度可视化（更新页进度条 + 字节文案）、C2 更新公告全文可滚动（`UpdateActivity` 第二块卡片 Markdown 渲染）、C7 主题切换去掉 `recreate()` 闪烁（设置页原地 `rebuildForTheme` + 重建底栏）。
 

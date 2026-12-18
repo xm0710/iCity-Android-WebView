@@ -179,7 +179,7 @@ public class WidgetProvider extends AppWidgetProvider {
     }
 
     // 生成富文本：普通文字用系统默认色；【IMG】占位渲染为灰色「图片信息」
-    private static Spanned buildContentSpan(String raw, boolean night, boolean gxt) {
+    static Spanned buildContentSpan(String raw, boolean night, boolean gxt) {
         if (raw == null) raw = "";
         String escaped = TextUtils.htmlEncode(raw);
         String imgGray = gxt ? (night ? "#8B98A5" : "#9AA0A6") : (night ? "#8E8E8E" : "#9E9E9E");
@@ -199,7 +199,7 @@ public class WidgetProvider extends AppWidgetProvider {
     }
 
     /** 把任意位图中心裁剪并裁成圆形（抗锯齿），供 RemoteViews 头像使用。 */
-    private static Bitmap circleCrop(Bitmap src, int sizePx) {
+    static Bitmap circleCrop(Bitmap src, int sizePx) {
         Bitmap out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         float r = sizePx / 2f;

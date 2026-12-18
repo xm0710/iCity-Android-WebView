@@ -85,8 +85,9 @@ final class V110LogicTest {
         // 抓取脚本带出时间戳
         Assert.ok("SCRAPE_JS 提取发布时间戳 ts", DiaryScraper.SCRAPE_JS.contains("ts:ts")
                 && DiaryScraper.SCRAPE_JS.contains("getTime()"));
-        Assert.ok("SCRAPE_JS 时间优先取 datetime / 非相对 title",
-                DiaryScraper.SCRAPE_JS.contains("datetime") && DiaryScraper.SCRAPE_JS.contains("ttitle"));
+        Assert.ok("SCRAPE_JS 解析绝对时间（datetime / 日期分隔 / 相对 / 仅时分）",
+                DiaryScraper.SCRAPE_JS.contains("datetime") && DiaryScraper.SCRAPE_JS.contains("icParseAbsTime")
+                        && DiaryScraper.SCRAPE_JS.contains("icParseDay") && DiaryScraper.SCRAPE_JS.contains("icParseClock"));
     }
 
     private static Diary invalidDiary() {
