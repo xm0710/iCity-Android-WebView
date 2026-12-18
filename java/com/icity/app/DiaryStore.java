@@ -50,6 +50,7 @@ public final class DiaryStore {
                 d.content = o.optString("content", "");
                 d.media = o.optString("media", "");
                 d.time = o.optString("time", "");
+                d.timeMs = o.optLong("ts", 0L);
                 d.url = o.optString("url", "");
                 if (d.isUsable()) out.add(d);
             }
@@ -71,6 +72,7 @@ public final class DiaryStore {
                     o.put("content", d.content);
                     o.put("media", d.media);
                     o.put("time", d.time);
+                    o.put("ts", d.timestampMs());
                     o.put("url", d.url);
                     arr.put(o);
                 }

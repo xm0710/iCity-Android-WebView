@@ -42,6 +42,7 @@ public class DiaryDetailActivity extends NavActivity {
         TextView accountView = findViewById(R.id.detail_account);
         TextView handleView = findViewById(R.id.detail_handle);
         TextView timeView = findViewById(R.id.detail_time);
+        TextView dateView = findViewById(R.id.detail_date);
         TextView contentView = findViewById(R.id.detail_content);
         TextView mediaView = findViewById(R.id.detail_media);
 
@@ -55,11 +56,19 @@ public class DiaryDetailActivity extends NavActivity {
         } else {
             handleView.setVisibility(View.GONE);
         }
-        if (!diary.time.isEmpty()) {
-            timeView.setText(diary.time);
+        String timeLabel = diary.timeLabel();
+        if (!timeLabel.isEmpty()) {
+            timeView.setText(timeLabel);
             timeView.setVisibility(View.VISIBLE);
         } else {
             timeView.setVisibility(View.GONE);
+        }
+        String dateLabel = diary.dateLabel();
+        if (!dateLabel.isEmpty()) {
+            dateView.setText(dateLabel);
+            dateView.setVisibility(View.VISIBLE);
+        } else {
+            dateView.setVisibility(View.GONE);
         }
         contentView.setText(diary.displayContent());
 

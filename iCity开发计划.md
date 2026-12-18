@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.9 |
+| 文档版本 | v1.10 |
 | 日期 | 2026-12-19 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 33 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`） |
+| 源码 | `java/com/icity/app/` 34 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`；v1.10 新增 `ProfileSync` 并改日记时间展示/排序） |
 | 资源 | 12 个布局（v1.9 新增 `activity_update`；`activity_diary` / `activity_diary_detail` / `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、`drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.9 重新构建，314,288 字节，SHA-256 `2de7adea…4dab51df`），versionName 1.9 / versionCode 10 |
-| 测试 | `test.sh`：JVM 383 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + 结构守卫 241）+ APK 核对 3 项 = 386 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.9`（历史 `v1.1` ~ `v1.8`） |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.10 重新构建，322,483 字节，SHA-256 `cd5915e5…8d8fdd729`），versionName 1.10 / versionCode 11 |
+| 测试 | `test.sh`：JVM 446 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + V110LogicTest 48 + 结构守卫 256）+ APK 核对 3 项 = 449 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.10`（历史 `v1.1` ~ `v1.9`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -83,7 +83,12 @@ v1.9  ✅ 已完成并发布（2026-12-19）
  ├─ 阶段 35 软件更新改二级页（UpdateActivity 两块卡片：更新区域 + Markdown 更新公告；更新源可选 5 个；Updater 异步 check/autoCheck/download/install，静默检查不弹窗）
  └─ 阶段 36 收尾（测试与文档、发版：新增 V19LogicTest 49 + 守卫 18；JVM 383 + APK 3 = 386 全绿；v1.9 公告/文档/发布同步）
 
-v1.10+ ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.10  ✅ 已完成并发布（2026-12-19）
+ ├─ 阶段 37 个人资料编辑保存同步回 icity.ly 账号（ProfileSync + 隐藏 WebView 提交站点资料表单：昵称/头像；未登录或失败只保存本地并提示；AccountCardController 展开态复位修复旧资料残留；MainActivity 消费刷新标记 reload 首页）
+ ├─ 阶段 38 日记时间列显示年月日 + 最新在前（Diary.timeMs/timestampMs/dateLabel/timeLabel/sortNewestFirst；抓取 ts 与缓存 ts；列表/详情时间下显示 YYYY年M月D日；加载与合并后按时间降序）
+ └─ 阶段 39 收尾（测试与文档、发版：新增 V110LogicTest 48 + 守卫 15；JVM 446 + APK 3 = 449 全绿；v1.10 公告/文档/发布同步）
+
+v1.11+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -208,7 +213,17 @@ v1.10+ ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.10+ 候选清单（未排期，需用户拍板）
+## 2.9 v1.10 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 37 资料同步账号 | 应用内改头像/昵称能应用到 icity.ly 账号；返回卡片不显示旧值 | `ProfileSync`（脚本生成/结果解析/登录页判断/刷新标记）；`ProfileEditActivity` 保存同步流程（隐藏 WebView、站内资料页表单、超时/未登录/缺控件提示）；`MainActivity.onResume` 消费标记刷新首页；`AccountCardController.refresh` 展开态先复位 | `V110LogicTest` 中 ProfileSync 部分 + 守卫 15 项中同步部分 + 装机改头像/昵称保存后看站点变化与失败提示 |
+| 38 日记年月日与排序 | 时间下面附年月日；新日记在最上面 | `Diary` 时间戳解析/`dateLabel`/`timeLabel`/`sortNewestFirst`；`DiaryScraper` 输出 `ts`；`DiaryStore` 存 `ts`；`DiaryPage` 时间列纵向两行 + 加载/合并排序；`DiaryDetailActivity` `detail_date` | `V110LogicTest` 日记部分 + 守卫 15 项中日记部分 + 装机看日记列表日期与排序 |
+| 39 收尾 | 测试与文档、发版 | JVM 446（+V110LogicTest 48，守卫 256）+ APK 3 = 449 全绿；v1.10 公告；文档同步；GitHub main + tag `v1.10` + Release 附件校验 | `bash test.sh` 全绿 + Release v1.10 附件 322,483 字节与 SHA 一致 |
+
+---
+
+## 3. v1.11+ 候选清单（未排期，需用户拍板）
 
 > 已随 v1.9 落地：C1 下载进度可视化（更新页进度条 + 字节文案）、C2 更新公告全文可滚动（`UpdateActivity` 第二块卡片 Markdown 渲染）、C7 主题切换去掉 `recreate()` 闪烁（设置页原地 `rebuildForTheme` + 重建底栏）。
 

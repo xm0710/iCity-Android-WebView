@@ -47,6 +47,18 @@ public class JSONObject {
         return optBoolean(key, false);
     }
 
+    public long optLong(String key, long def) {
+        Object v = map.get(key);
+        if (v instanceof Number) return ((Number) v).longValue();
+        if (v instanceof String) {
+            try {
+                return Long.parseLong(((String) v).trim());
+            } catch (Exception ignored) {
+            }
+        }
+        return def;
+    }
+
     public JSONObject optJSONObject(String key) {
         Object v = map.get(key);
         if (v instanceof Map) {

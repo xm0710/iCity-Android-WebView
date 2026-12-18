@@ -120,6 +120,16 @@ public final class DiaryScraper {
                     + "else{time=icClean(icText(te)).replace(/\\n+/g,' ');}"
                     + "}"
                     + "if(time.length>32){time=time.slice(0,32);}"
+                    + "var ts=0;"
+                    + "if(te){"
+                    + "var traw=tdt||'';"
+                    + "if(!traw&&ttitle&&!trel){traw=ttitle;}"
+                    + "if(!traw){traw=icClean(icText(te)).replace(/\\n+/g,' ');}"
+                    + "if(traw){"
+                    + "if(/^\\d{10}$/.test(traw)){ts=parseInt(traw,10)*1000;}"
+                    + "else{try{var tdate=new Date(traw);if(!isNaN(tdate.getTime())){ts=tdate.getTime();}}catch(e4){}}"
+                    + "}"
+                    + "}"
                     + "var isVideo=!!(li.querySelector('video,iframe[src*=\"video\"],iframe[src*=\"youku\"],iframe[src*=\"bilibili\"],iframe[src*=\"qq.com\"],a[href*=\".mp4\"],[class*=\"video-player\"],.video'));"
                     + "var isImage=false;"
                     + "if(!isVideo){"
@@ -135,7 +145,7 @@ public final class DiaryScraper {
                     + "isImage=true;break;"
                     + "}"
                     + "}"
-                    + "var item={id:String(id),account:acc,handle:handle,content:content,media:isVideo?'video':(isImage?'image':''),time:time,url:link};"
+                    + "var item={id:String(id),account:acc,handle:handle,content:content,media:isVideo?'video':(isImage?'image':''),time:time,ts:ts,url:link};"
                     + "return (item.content||item.media)?item:null;"
                     + "}"
                     + "function icCollect(doc){"
@@ -308,6 +318,8 @@ public final class DiaryScraper {
                     String m = it.optString("media", "");
                     d.media = ("video".equals(m) || "image".equals(m)) ? m : "";
                     d.time = it.optString("time", "").trim();
+                    d.timeMs = it.optLong("ts", 0L);
+                    if (d.timeMs > 0L && d.timeMs < 100000000000L) d.timeMs *= 1000L; // 兼容秒级时间戳
                     d.url = it.optString("url", "").trim();
                     if (d.isUsable()) r.items.add(d);
                 }

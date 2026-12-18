@@ -22,6 +22,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"
   "$PROJ/java/com/icity/app/UpdateChecker.java" \
   "$PROJ/java/com/icity/app/ActionConfig.java" \
   "$PROJ/java/com/icity/app/MarkdownNotes.java" \
+  "$PROJ/java/com/icity/app/ProfileSync.java" \
   "$PROJ/java/com/icity/app/Diary.java" \
   "$PROJ/java/com/icity/app/DiaryScraper.java" \
   "$PROJ"/tests/src/com/icity/app/*.java || { echo "测试代码编译失败"; exit 1; }

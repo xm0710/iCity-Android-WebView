@@ -85,6 +85,7 @@ final class DiaryPage {
         // 先展示本地缓存（离线也能翻看往期记录）
         all.clear();
         all.addAll(DiaryStore.load(activity));
+        Diary.sortNewestFirst(all);
         if (!all.isEmpty()) {
             statusMsg = "已记录 " + all.size() + " 篇，正在同步最新往期日记…";
             statusView.setText(statusMsg);
@@ -269,6 +270,7 @@ final class DiaryPage {
             return;
         }
         List<Diary> merged = Diary.merge(r.items, all);
+        Diary.sortNewestFirst(merged);
         all.clear();
         all.addAll(merged);
         DiaryStore.save(activity, all);
@@ -395,18 +397,41 @@ final class DiaryPage {
             hlp.leftMargin = Glass.dp(activity, 6);
             header.addView(handle, hlp);
         }
-        if (d.time != null && !d.time.isEmpty()) {
-            TextView time = new TextView(activity);
-            time.setText(d.time);
-            time.setTextSize(11);
-            time.setTextColor(hint);
-            time.setSingleLine(true);
-            time.setEllipsize(TextUtils.TruncateAt.END);
-            time.setMaxWidth(Glass.dp(activity, 104));
+        // 时间列：第一行时间，下面附带年、月、日（新的在前由 Diary.sortNewestFirst 保证）
+        String timeLabel = d.timeLabel();
+        String dateLabel = d.dateLabel();
+        if (!timeLabel.isEmpty() || !dateLabel.isEmpty()) {
+            LinearLayout timeCol = new LinearLayout(activity);
+            timeCol.setOrientation(LinearLayout.VERTICAL);
+            timeCol.setGravity(Gravity.END);
+            if (!timeLabel.isEmpty()) {
+                TextView time = new TextView(activity);
+                time.setText(timeLabel);
+                time.setTextSize(11);
+                time.setTextColor(hint);
+                time.setGravity(Gravity.END);
+                time.setSingleLine(true);
+                time.setEllipsize(TextUtils.TruncateAt.END);
+                time.setMaxWidth(Glass.dp(activity, 104));
+                timeCol.addView(time);
+            }
+            if (!dateLabel.isEmpty()) {
+                TextView date = new TextView(activity);
+                date.setText(dateLabel);
+                date.setTextSize(10);
+                date.setTextColor(hint);
+                date.setGravity(Gravity.END);
+                date.setSingleLine(true);
+                date.setMaxWidth(Glass.dp(activity, 104));
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (!timeLabel.isEmpty()) dlp.topMargin = Glass.dp(activity, 2);
+                timeCol.addView(date, dlp);
+            }
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             tlp.leftMargin = Glass.dp(activity, 8);
-            header.addView(time, tlp);
+            header.addView(timeCol, tlp);
         }
         card.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

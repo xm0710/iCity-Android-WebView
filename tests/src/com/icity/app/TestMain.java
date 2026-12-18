@@ -7,6 +7,7 @@ public final class TestMain {
         UpdateCheckerTest.run();
         DiaryTest.run();
         V19LogicTest.run();
+        V110LogicTest.run();
         StaticGuardTest.run();
         int total = Assert.total();
         int failed = Assert.failed();

@@ -34,6 +34,7 @@ final class StaticGuardTest {
         diaryGuards();
         navGuards();
         v19Guards();
+        v110Guards();
         releaseGuards();
     }
 
@@ -745,6 +746,67 @@ final class StaticGuardTest {
         Assert.ok("MarkdownNotes 解析标题/列表/引用/代码/分隔线/段落",
                 md.contains("H1") && md.contains("BULLET") && md.contains("NUMBERED")
                         && md.contains("QUOTE") && md.contains("CODE") && md.contains("RULE"));
+    }
+
+    // ---------- v1.10 个人资料同步账号 / 日记年月日与最新在前 ----------
+    private static void v110Guards() {
+        String pe = read(PKG + "ProfileEditActivity.java");
+        Assert.ok("个人编辑保存时同步昵称/头像回 icity.ly 账号（隐藏 WebView + ProfileSync 脚本）",
+                pe.contains("startAccountSync(") && pe.contains("new WebView(this)")
+                        && pe.contains("ProfileSync.buildApplyScript(") && pe.contains("ProfileSync.parseResult(")
+                        && pe.contains("ProfileSync.markAccountDirty()"));
+        Assert.ok("同步走站点自己的编辑页（/users/edit，补充 /settings/user/index），页面加载后注入",
+                pe.contains("ProfileSync.USERS_EDIT_URL") && pe.contains("ProfileSync.SETTINGS_PROFILE_URL")
+                        && pe.contains("onPageFinished(") && pe.contains("evaluateJavascript("));
+        Assert.ok("未登录/找不到字段/超时时本地已保存并提示原因，可回退网页版编辑",
+                pe.contains("未登录 icity.ly") && pe.contains("同步账号失败")
+                        && pe.contains("ProfileSync.isLoginUrl(") && pe.contains("reasonText()")
+                        && pe.contains("btn_web_edit"));
+        Assert.ok("头像选择后标记待同步，保存时与昵称一同提交；同步中禁止重复提交",
+                pe.contains("avatarChanged = true") && pe.contains("if (syncRunning) return;")
+                        && pe.contains("encodeAvatarBase64()"));
+        Assert.ok("同步结束后关闭并销毁隐藏 WebView 防泄漏",
+                pe.contains("cleanupSyncWeb()") && pe.contains("syncWeb.destroy()") && pe.contains("onDestroy()"));
+        String ps = read(PKG + "ProfileSync.java");
+        Assert.ok("ProfileSync 只用站点原表单与稳定属性（不猜私有接口/不用坐标与哈希 class）",
+                ps.contains("new FormData(form)") && ps.contains("credentials:'same-origin'")
+                        && ps.contains("attr(el,'name')") && ps.contains("attr(el,'placeholder')")
+                        && !ps.contains("getBoundingClientRect") && !ps.contains(":nth-child")
+                        && !ps.contains("xpath"));
+        String main = read(PKG + "MainActivity.java");
+        Assert.ok("同步成功回到前台后刷新首页 WebView 显示站点头像/昵称",
+                main.contains("ProfileSync.consumeAccountDirty()") && main.contains("webView.reload()"));
+        String card = read(PKG + "AccountCardController.java");
+        Assert.ok("编辑返回时已展开的账号卡片无动画复位，避免残留旧昵称/头像",
+                card.contains("public void refresh()") && card.contains("if (overlay != null) cleanupCollapsed();"));
+
+        String profileXml = read("res/layout/activity_profile_edit.xml");
+        Assert.ok("个人编辑页有账号同步状态提示位", profileXml.contains("android:id=\"@+id/sync_status\""));
+
+        String diary = read(PKG + "DiaryPage.java");
+        Assert.ok("日记列表时间下面显示年、月、日（时间列纵向排列）",
+                diary.contains("d.timeLabel()") && diary.contains("d.dateLabel()")
+                        && diary.contains("new LinearLayout(activity)") && diary.contains("timeCol.setOrientation(LinearLayout.VERTICAL)")
+                        && diary.contains("timeCol.addView(date"));
+        Assert.ok("日记列表加载与合并后按时间最新在前",
+                diary.contains("Diary.sortNewestFirst(all)") && diary.contains("Diary.sortNewestFirst(merged)"));
+        String model = read(PKG + "Diary.java");
+        Assert.ok("Diary 支持时间戳解析、年月日标签与最新在前排序",
+                model.contains("public long timeMs") && model.contains("timestampMs()")
+                        && model.contains("dateLabel()") && model.contains("timeLabel()")
+                        && model.contains("sortNewestFirst(List<Diary>"));
+        String scraper = read(PKG + "DiaryScraper.java");
+        Assert.ok("抓取脚本输出发布时间戳并解析进模型",
+                scraper.contains("ts:ts") && scraper.contains("getTime()") && scraper.contains("optLong(\"ts\""));
+        String store = read(PKG + "DiaryStore.java");
+        Assert.ok("日记本地缓存保存/读取时间戳",
+                store.contains("o.put(\"ts\", d.timestampMs())") && store.contains("optLong(\"ts\""));
+        String detail = read(PKG + "DiaryDetailActivity.java");
+        String detailXml = read("res/layout/activity_diary_detail.xml");
+        Assert.ok("日记详情页时间下方同样显示年月日",
+                detail.contains("detail_date") && detail.contains("diary.dateLabel()")
+                        && detailXml.contains("android:id=\"@+id/detail_date\"")
+                        && detailXml.indexOf("detail_date") > detailXml.indexOf("detail_time"));
     }
 
     // ---------- 工具 ----------

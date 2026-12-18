@@ -172,6 +172,8 @@ public class AccountCardController {
 
     /** 数据变化时刷新卡片显示 */
     public void refresh() {
+        // 从个人信息编辑返回时若卡片仍处于展开态，先无动画复位，避免详情层残留旧昵称/旧签名
+        if (overlay != null) cleanupCollapsed();
         if (card == null || nickView == null) return;
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
         nickView.setText(sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]));

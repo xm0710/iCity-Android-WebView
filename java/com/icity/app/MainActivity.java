@@ -414,6 +414,14 @@ public class MainActivity extends NavActivity {
     protected void onResume() {
         super.onResume();
         applyTheme();
+        // 个人资料已同步到 icity.ly 账号：刷新首页 WebView，让站点头像/昵称同步更新
+        if (webView != null && ProfileSync.consumeAccountDirty()) {
+            if (webView.getUrl() != null && isCityUrl(webView.getUrl())) {
+                webView.reload();
+            } else {
+                webView.loadUrl(ActionConfig.HOME_URL);
+            }
+        }
         // 从二级页返回（如资料编辑换头像、软件更新检查）时刷新当前设置标签页
         if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS && settingsPage != null) {
             settingsPage.onShown();
