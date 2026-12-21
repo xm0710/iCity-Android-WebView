@@ -2,6 +2,7 @@ package com.icity.app;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -62,6 +63,7 @@ public final class BottomNavBar extends FrameLayout {
 
     private int selected = SLOT_HOME;
     private int lastSelected = -1;
+    private Bitmap backdrop;
     private final int dp;
     private final int capsuleHeight;
     private final int totalHeight;
@@ -124,8 +126,8 @@ public final class BottomNavBar extends FrameLayout {
         capsule.setElevation(dip(glass ? 14 : 10));
         capsule.setTranslationZ(dip(glass ? 4 : 0));
         if (glass) {
-            // 液态玻璃：半透明折射底 + 左上高光 + 右下主题色焦散 + 镜面描边
-            capsule.setBackground(new LiquidGlassDrawable(density, gxt, accent, false, 32f));
+            // 液态玻璃：优先采样导航栏后方的真实模糊画面 + 折射高光/镜面描边
+            capsule.setBackground(new LiquidGlassDrawable(density, gxt, accent, false, 32f, backdrop));
         } else {
             int capStroke = gxt ? 0x33FFFFFF : 0x40FFFFFF;
             GradientDrawable cap = new GradientDrawable();
@@ -318,7 +320,21 @@ public final class BottomNavBar extends FrameLayout {
         lastSelected = slot;
     }
 
-    public int getSelectedSlot() {
+    public /** v1.22：更新导航栏后方截取并模糊后的背景图（真实 backdrop 采样）。 */
+    void setBackdropBitmap(Bitmap bitmap) {
+        backdrop = bitmap;
+        if (!STYLE_GLASS.equals(styleOf(getContext()))) return;
+        Context c = getContext();
+        boolean gxt = WidgetProvider.THEME_GXT.equals(ThemeManager.themeOf(c));
+        float density = c.getResources().getDisplayMetrics().density;
+        capsule.setBackground(new LiquidGlassDrawable(density, gxt, Glass.accent(c), false, 32f, backdrop));
+    }
+
+    View capsuleView() {
+        return capsule;
+    }
+
+    int getSelectedSlot() {
         return selected;
     }
 

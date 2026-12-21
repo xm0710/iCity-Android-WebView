@@ -46,6 +46,7 @@ final class StaticGuardTest {
         v119Guards();
         v120Guards();
         v121Guards();
+        v122Guards();
         releaseGuards();
     }
 
@@ -967,9 +968,9 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String test = read("test.sh");
         String changes = read("v1.18-changes.md");
-        Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.21",
-                manifest.contains("android:versionName=\"1.21\"") && manifest.contains("android:versionCode=\"22\"")
-                        && build.contains("VERSION_NAME:-1.21") && build.contains("VERSION_CODE:-22")
+        Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.22",
+                manifest.contains("android:versionName=\"1.22\"") && manifest.contains("android:versionCode=\"23\"")
+                        && build.contains("VERSION_NAME:-1.22") && build.contains("VERSION_CODE:-23")
                         && changes.contains("悬浮胶囊导航") && changes.contains("26px"));
         Assert.ok("v1.19 加号仍保留 26px 背景模糊与毛玻璃面板，并升级为选择「直接发日记 / 保存灵感」两阶段",
                 main.contains("buildComposerPanel()") && main.contains("buildModePanel()")
@@ -1001,9 +1002,9 @@ final class StaticGuardTest {
         String tab = read(PKG + "TabHostController.java");
         String diary = read(PKG + "DiaryPage.java");
         String settings = read(PKG + "SettingsPage.java");
-        Assert.ok("v1.19 公告/详情 Activity/灵感布局存在（当前版本已升级 1.21）",
-                manifest.contains("android:versionName=\"1.21\"") && manifest.contains("android:versionCode=\"22\"")
-                        && build.contains("VERSION_NAME:-1.21") && build.contains("VERSION_CODE:-22")
+        Assert.ok("v1.19 公告/详情 Activity/灵感布局存在（当前版本已升级 1.22）",
+                manifest.contains("android:versionName=\"1.22\"") && manifest.contains("android:versionCode=\"23\"")
+                        && build.contains("VERSION_NAME:-1.22") && build.contains("VERSION_CODE:-23")
                         && manifest.contains(".InspirationDetailActivity")
                         && changes.contains("独立悬浮底部导航栏") && changes.contains("灵感")
                         && inspXml.contains("android:text=\"灵感\""));
@@ -1064,9 +1065,9 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.20-changes.md");
-        Assert.ok("v1.20 公告存在（当前版本已升级 1.21）",
-                manifest.contains("android:versionName=\"1.21\"") && manifest.contains("android:versionCode=\"22\"")
-                        && build.contains("VERSION_NAME:-1.21") && build.contains("VERSION_CODE:-22")
+        Assert.ok("v1.20 公告存在（当前版本已升级 1.22）",
+                manifest.contains("android:versionName=\"1.22\"") && manifest.contains("android:versionCode=\"23\"")
+                        && build.contains("VERSION_NAME:-1.22") && build.contains("VERSION_CODE:-23")
                         && changes.contains("外观") && changes.contains("液态玻璃"));
         Assert.ok("设置页新增「外观」入口并把主题收纳进外观，内含「导航栏」选项",
                 settingsXml.contains("android:text=\"外观\"")
@@ -1081,7 +1082,7 @@ final class StaticGuardTest {
                         && liquid.contains("RadialGradient")
                         && liquid.contains("LinearGradient")
                         && liquid.contains("canvas.clipPath(clip)")
-                        && bottomNav.contains("new LiquidGlassDrawable(density, gxt, accent, false, 32f)")
+                        && bottomNav.contains("new LiquidGlassDrawable(density, gxt, accent, false, 32f, backdrop)")
                         && bottomNav.contains("new LiquidGlassDrawable(density, gxt, accent, true, 999f)"));
         Assert.ok("导航栏风格持久化并在外观中切换后即时刷新底栏",
                 bottomNav.contains("PREF_NAV_STYLE")
@@ -1111,9 +1112,9 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.21-changes.md");
-        Assert.ok("v1.21 版本 1.21 / versionCode 22 且公告存在",
-                manifest.contains("android:versionName=\"1.21\"") && manifest.contains("android:versionCode=\"22\"")
-                        && build.contains("VERSION_NAME:-1.21") && build.contains("VERSION_CODE:-22")
+        Assert.ok("v1.21 版本守卫（当前版本已升级 1.22）且公告存在",
+                manifest.contains("android:versionName=\"1.22\"") && manifest.contains("android:versionCode=\"23\"")
+                        && build.contains("VERSION_NAME:-1.22") && build.contains("VERSION_CODE:-23")
                         && changes.contains("液态玻璃") && changes.contains("12 套"));
         Assert.ok("加号中心与其他按钮中心同一水平线（topMargin = 总高 - 胶囊高/2 - 加号尺寸/2）",
                 bottomNav.contains("plusLp.topMargin = totalHeight - capsuleHeight / 2 - plusSize / 2"));
@@ -1136,6 +1137,35 @@ final class StaticGuardTest {
                         && settings.contains("rainbowCircle()")
                         && settings.contains("ThemeColors.IDS.length + colorRows.length - 1"));
         Assert.ok("v1.21 逻辑测试已注册", read("tests/src/com/icity/app/TestMain.java").contains("V121LogicTest.run();"));
+    }
+
+    // ---------- v1.22 液态玻璃真实背景采样：移植 AndroidLiquidGlass 的 LayerBackdrop + Blur 思路 ----------
+
+    private static void v122Guards() {
+        String main = read(PKG + "MainActivity.java");
+        String bottomNav = read(PKG + "BottomNavBar.java");
+        String liquid = read(PKG + "LiquidGlassDrawable.java");
+        String manifest = read("AndroidManifest.xml");
+        String build = read("build.sh");
+        String changes = read("v1.22-changes.md");
+        Assert.ok("v1.22 版本 1.22 / versionCode 23 且公告存在",
+                manifest.contains("android:versionName=\"1.22\"") && manifest.contains("android:versionCode=\"23\"")
+                        && build.contains("VERSION_NAME:-1.22") && build.contains("VERSION_CODE:-23")
+                        && changes.contains("AndroidLiquidGlass") && changes.contains("LayerBackdrop"));
+        Assert.ok("MainActivity 截取导航栏后方 pageHost 区域并做三次盒式模糊",
+                main.contains("captureNavBackdrop()") && main.contains("pageHost.draw(canvas)")
+                        && main.contains("blurBitmap(") && main.contains("isBitmapBlank(")
+                        && main.contains("addOnScrollChangedListener") && main.contains("setBackdropBitmap("));
+        Assert.ok("BottomNavBar 向液态玻璃传入 backdrop 位图",
+                bottomNav.contains("private Bitmap backdrop") && bottomNav.contains("setBackdropBitmap(Bitmap bitmap)")
+                        && bottomNav.contains("View capsuleView()")
+                        && bottomNav.contains("new LiquidGlassDrawable(density, gxt, accent, false, 32f, backdrop)"));
+        Assert.ok("LiquidGlassDrawable 优先绘制真实模糊背景（含饱和度/薄雾/渐变叠加），无背景时回退磨砂底",
+                liquid.contains("private final Bitmap backdrop")
+                        && liquid.contains("canvas.drawBitmap(backdrop, null, b, bp)")
+                        && liquid.contains("ColorMatrixColorFilter")
+                        && liquid.contains("0x66FFFFFF")
+                        && liquid.contains("0xF0FFFFFF"));
     }
 
     private static void releaseGuards() {

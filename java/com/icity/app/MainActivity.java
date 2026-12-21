@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -110,6 +111,16 @@ public class MainActivity extends NavActivity {
     private List<String> pendingDirectImages = new ArrayList<>();
     private int navBottomInsetPx = 0;
     private int navSideInsetPx = 0;
+    // v1.22：真实液态玻璃背景——截取导航栏后方页面内容并模糊后交给 BottomNavBar 绘制（同 AndroidLiquidGlass 采样思路）
+    private Bitmap navBackdropBitmap;
+    private boolean navBackdropScheduled = false;
+    private final Runnable navBackdropTask = new Runnable() {
+        @Override
+        public void run() {
+            navBackdropScheduled = false;
+            captureNavBackdrop();
+        }
+    };
     private TextView pinButton;
     private String appliedTheme = "";
     private static final class MediaItem {
@@ -170,6 +181,7 @@ public class MainActivity extends NavActivity {
                     @Override
                     public void onNavStyleChanged() {
                         if (navBar != null) navBar.refreshTheme();
+                        scheduleNavBackdrop(60);
                     }
 
                     @Override
@@ -194,8 +206,13 @@ public class MainActivity extends NavActivity {
                 if (tab == TAB_INSPIRATION && inspirationPage != null) inspirationPage.refresh();
                 refreshNavSelection();
                 if (pinButton != null) pinButton.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
+                scheduleNavBackdrop(90);
             }
         });
+
+        // v1.22：滚动 / 布局变化时刷新导航栏后方的真实模糊背景（节流，约 50ms 一次）
+        pageHost.getViewTreeObserver().addOnScrollChangedListener(() -> scheduleNavBackdrop(70));
+        pageHost.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> scheduleNavBackdrop(90));
 
         // v1.19 独立悬浮导航栏：叠在页面宿主之上，不占页面布局高度
         appliedTheme = ThemeManager.signatureOf(this);
@@ -206,6 +223,7 @@ public class MainActivity extends NavActivity {
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         navLp.setMargins(dip(14), 0, dip(14), dip(10));
         root.addView(navBar, navLp);
+        scheduleNavBackdrop(180);
 
         // 全面屏/手势导航安全区：记录底部与左右安全边距，应用给悬浮底栏与各页底部留白
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -338,7 +356,126 @@ public class MainActivity extends NavActivity {
         if (navBar != null) {
             navBar.refreshTheme();
             refreshNavSelection();
+            scheduleNavBackdrop(60);
         }
+    }
+
+    // ===== v1.22 导航栏真实毛玻璃背景采样（参考 Kyant0/AndroidLiquidGlass 的 LayerBackdrop + Blur） =====
+
+    private void scheduleNavBackdrop(long delayMs) {
+        if (root == null || navBar == null || pageHost == null) return;
+        if (!BottomNavBar.STYLE_GLASS.equals(BottomNavBar.styleOf(this))) return;
+        if (composerOpen) return;
+        if (navBackdropScheduled) return;
+        navBackdropScheduled = true;
+        root.postDelayed(navBackdropTask, Math.max(16, delayMs));
+    }
+
+    /** 截取胶囊正后方的页面内容，下采样 + 三次模糊（近似高斯），再交给液态玻璃绘制。 */
+    private void captureNavBackdrop() {
+        if (navBar == null || pageHost == null || root == null) return;
+        if (!BottomNavBar.STYLE_GLASS.equals(BottomNavBar.styleOf(this))) return;
+        if (composerOpen) return;
+        View capsule = navBar.capsuleView();
+        int cw = capsule.getWidth();
+        int ch = capsule.getHeight();
+        if (cw <= 0 || ch <= 0 || pageHost.getWidth() <= 0 || pageHost.getHeight() <= 0) return;
+        int[] capLoc = new int[2];
+        int[] hostLoc = new int[2];
+        capsule.getLocationInWindow(capLoc);
+        pageHost.getLocationInWindow(hostLoc);
+        int left = capLoc[0] - hostLoc[0];
+        int top = capLoc[1] - hostLoc[1];
+
+        int factor = Math.max(2, (int) Math.ceil(cw / 360f));
+        int bw = Math.max(1, cw / factor);
+        int bh = Math.max(1, ch / factor);
+        Bitmap bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        boolean gxt = WidgetProvider.THEME_GXT.equals(ThemeManager.themeOf(this));
+        canvas.drawColor(gxt ? 0xFF15202B : 0xFFF7F8FC);
+        canvas.save();
+        canvas.scale(bw / (float) cw, bh / (float) ch);
+        canvas.translate(-left, -top);
+        try {
+            pageHost.draw(canvas);
+        } catch (Throwable t) {
+            Log.w(TAG, "nav backdrop capture failed", t);
+        }
+        canvas.restore();
+        if (isBitmapBlank(bmp)) {
+            bmp.recycle();
+            return;
+        }
+        blurBitmap(bmp, Math.max(4, bh / 3));
+        navBackdropBitmap = bmp;
+        navBar.setBackdropBitmap(bmp);
+    }
+
+    private static boolean isBitmapBlank(Bitmap bmp) {
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        int[] row = new int[w];
+        for (int y = 0; y < h; y += Math.max(1, h / 6)) {
+            bmp.getPixels(row, 0, w, 0, y, w, 1);
+            int first = row[0];
+            for (int x = 0; x < w; x += Math.max(1, w / 12)) {
+                if (row[x] != first) return false;
+            }
+        }
+        return true;
+    }
+
+    /** 小图三次可分离盒式模糊：近似高斯，用于导航栏毛玻璃背景（下采样后仅几 KB，滚动时开销极低）。 */
+    private static void blurBitmap(Bitmap bmp, int radius) {
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        if (w < 2 || h < 2 || radius <= 0) return;
+        radius = Math.min(radius, Math.max(1, Math.min(w, h) / 2));
+        int[] pix = new int[w * h];
+        int[] tmp = new int[w * h];
+        bmp.getPixels(pix, 0, w, 0, 0, w, h);
+        int count = radius * 2 + 1;
+        for (int pass = 0; pass < 3; pass++) {
+            for (int y = 0; y < h; y++) {
+                int row = y * w;
+                int r = 0, g = 0, b = 0, a = 0;
+                for (int i = -radius; i <= radius; i++) {
+                    int c = pix[row + clampInt(i, 0, w - 1)];
+                    a += (c >>> 24) & 0xFF; r += (c >> 16) & 0xFF;
+                    g += (c >> 8) & 0xFF; b += c & 0xFF;
+                }
+                for (int x = 0; x < w; x++) {
+                    tmp[row + x] = ((a / count) << 24) | ((r / count) << 16) | ((g / count) << 8) | (b / count);
+                    int out = pix[row + clampInt(x - radius, 0, w - 1)];
+                    int in = pix[row + clampInt(x + radius + 1, 0, w - 1)];
+                    a += ((in >>> 24) & 0xFF) - ((out >>> 24) & 0xFF);
+                    r += ((in >> 16) & 0xFF) - ((out >> 16) & 0xFF);
+                    g += ((in >> 8) & 0xFF) - ((out >> 8) & 0xFF);
+                    b += (in & 0xFF) - (out & 0xFF);
+                }
+            }
+            for (int x = 0; x < w; x++) {
+                int r = 0, g = 0, b = 0, a = 0;
+                for (int i = -radius; i <= radius; i++) {
+                    int c = tmp[clampInt(i, 0, h - 1) * w + x];
+                    a += (c >>> 24) & 0xFF; r += (c >> 16) & 0xFF;
+                    g += (c >> 8) & 0xFF; b += c & 0xFF;
+                }
+                for (int y = 0; y < h; y++) {
+                    pix[y * w + x] = ((a / count) << 24) | ((r / count) << 16) | ((g / count) << 8) | (b / count);
+                    int out = tmp[clampInt(y - radius, 0, h - 1) * w + x];
+                    int in = tmp[clampInt(y + radius + 1, 0, h - 1) * w + x];
+                    a += ((in >>> 24) & 0xFF) - ((out >>> 24) & 0xFF);
+                    r += ((in >> 16) & 0xFF) - ((out >> 16) & 0xFF);
+                    g += ((in >> 8) & 0xFF) - ((out >> 8) & 0xFF);
+                    b += (in & 0xFF) - (out & 0xFF);
+                }
+            }
+        }
+        bmp.setPixels(pix, 0, w, 0, 0, w, h);
+    }
+
+    private static int clampInt(int v, int lo, int hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
     }
 
     /** 全面屏/手势导航安全区：给悬浮底栏留左右与底部安全边距，并同步各页底部内容留白。 */
@@ -778,6 +915,7 @@ public class MainActivity extends NavActivity {
         if (pinButton != null && tabs != null) {
             pinButton.setVisibility(tabs.getCurrentTab() == TAB_HOME ? View.VISIBLE : View.GONE);
         }
+        scheduleNavBackdrop(100);
     }
 
     // ===== 附件选择（照片 / 视频，本地复制到 filesDir/inspiration_media） =====
@@ -1154,6 +1292,7 @@ public class MainActivity extends NavActivity {
         if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS && settingsPage != null) {
             settingsPage.onShown();
         }
+        scheduleNavBackdrop(120);
     }
 
     // 让首页原生 UI 跟随设置页选择的主题
@@ -1602,6 +1741,7 @@ public class MainActivity extends NavActivity {
 
     @Override
     protected void onDestroy() {
+        if (root != null) root.removeCallbacks(navBackdropTask);
         if (diaryPage != null) {
             diaryPage.onDestroy();
             diaryPage = null;

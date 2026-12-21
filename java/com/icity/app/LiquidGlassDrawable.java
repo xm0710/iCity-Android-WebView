@@ -1,7 +1,10 @@
 package com.icity.app;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -26,14 +29,20 @@ final class LiquidGlassDrawable extends Drawable {
     private final float radiusDp;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Bitmap backdrop; // v1.22 真实背景模糊图层（由 MainActivity 截取导航栏后方内容并高斯模糊）
     private int alpha = 255;
 
     LiquidGlassDrawable(float density, boolean dark, int accent, boolean orb, float radiusDp) {
+        this(density, dark, accent, orb, radiusDp, null);
+    }
+
+    LiquidGlassDrawable(float density, boolean dark, int accent, boolean orb, float radiusDp, Bitmap backdrop) {
         this.density = density;
         this.dark = dark;
         this.accent = accent;
         this.orb = orb;
         this.radiusDp = radiusDp;
+        this.backdrop = orb ? null : backdrop;
         fill.setStyle(Paint.Style.FILL);
         line.setStyle(Paint.Style.STROKE);
     }
@@ -52,18 +61,35 @@ final class LiquidGlassDrawable extends Drawable {
         canvas.save();
         canvas.clipPath(clip);
 
-        // 1) 磨砂底：高白度半透明，顶部略亮、底部微冷，避免彩色渐变显脏
-        int[] baseColors;
-        if (orb) {
-            baseColors = new int[]{argb(0xF2242830), argb(0xF315181D), argb(0xF2060709)};
-        } else if (dark) {
-            baseColors = new int[]{argb(0xD92B3038), argb(0xC71F242C), argb(0xB8151920)};
+        // 1) 真实背景：优先绘制截取并模糊后的导航栏后方内容（AndroidLiquidGlass 的 backdrop 采样思路）；
+        //    没有截图层时回退到高白度磨砂底
+        if (backdrop != null && !backdrop.isRecycled()) {
+            Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            ColorMatrix cm = new ColorMatrix();
+            cm.setSaturation(dark ? 1.18f : 1.28f);
+            bp.setColorFilter(new ColorMatrixColorFilter(cm));
+            canvas.drawBitmap(backdrop, null, b, bp);
+            // 乳白/深色玻璃薄雾：让模糊背景透出来但不过分抢眼
+            fill.setShader(null);
+            fill.setColor(dark ? 0x73151A21 : 0x66FFFFFF);
+            canvas.drawRect(b, fill);
+            fill.setShader(new LinearGradient(b.left, b.top, b.left, b.bottom,
+                    new int[]{dark ? 0x30FFFFFF : 0x59FFFFFF, dark ? 0x08000000 : 0x0DFFFFFF, dark ? 0x26000000 : 0x14000000},
+                    new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(b, fill);
         } else {
-            baseColors = new int[]{argb(0xF0FFFFFF), argb(0xDDF8F9FB), argb(0xC7EFF1F5)};
+            int[] baseColors;
+            if (orb) {
+                baseColors = new int[]{argb(0xF2242830), argb(0xF315181D), argb(0xF2060709)};
+            } else if (dark) {
+                baseColors = new int[]{argb(0xD92B3038), argb(0xC71F242C), argb(0xB8151920)};
+            } else {
+                baseColors = new int[]{argb(0xF0FFFFFF), argb(0xDDF8F9FB), argb(0xC7EFF1F5)};
+            }
+            fill.setShader(new LinearGradient(b.left, b.top, b.left, b.bottom,
+                    baseColors, new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(b, fill);
         }
-        fill.setShader(new LinearGradient(b.left, b.top, b.left, b.bottom,
-                baseColors, new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRect(b, fill);
 
         // 2) 左上柔光（面光源，不做成灰色大圆斑）
         if (orb) {
