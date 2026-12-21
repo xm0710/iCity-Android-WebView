@@ -45,6 +45,7 @@ final class StaticGuardTest {
         v118Guards();
         v119Guards();
         v120Guards();
+        v121Guards();
         releaseGuards();
     }
 
@@ -966,9 +967,9 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String test = read("test.sh");
         String changes = read("v1.18-changes.md");
-        Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.20",
-                manifest.contains("android:versionName=\"1.20\"") && manifest.contains("android:versionCode=\"21\"")
-                        && build.contains("VERSION_NAME:-1.20") && build.contains("VERSION_CODE:-21")
+        Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.21",
+                manifest.contains("android:versionName=\"1.21\"") && manifest.contains("android:versionCode=\"22\"")
+                        && build.contains("VERSION_NAME:-1.21") && build.contains("VERSION_CODE:-22")
                         && changes.contains("悬浮胶囊导航") && changes.contains("26px"));
         Assert.ok("v1.19 加号仍保留 26px 背景模糊与毛玻璃面板，并升级为选择「直接发日记 / 保存灵感」两阶段",
                 main.contains("buildComposerPanel()") && main.contains("buildModePanel()")
@@ -1000,9 +1001,9 @@ final class StaticGuardTest {
         String tab = read(PKG + "TabHostController.java");
         String diary = read(PKG + "DiaryPage.java");
         String settings = read(PKG + "SettingsPage.java");
-        Assert.ok("v1.19 公告/详情 Activity/灵感布局存在（当前版本已升级 1.20）",
-                manifest.contains("android:versionName=\"1.20\"") && manifest.contains("android:versionCode=\"21\"")
-                        && build.contains("VERSION_NAME:-1.20") && build.contains("VERSION_CODE:-21")
+        Assert.ok("v1.19 公告/详情 Activity/灵感布局存在（当前版本已升级 1.21）",
+                manifest.contains("android:versionName=\"1.21\"") && manifest.contains("android:versionCode=\"22\"")
+                        && build.contains("VERSION_NAME:-1.21") && build.contains("VERSION_CODE:-22")
                         && manifest.contains(".InspirationDetailActivity")
                         && changes.contains("独立悬浮底部导航栏") && changes.contains("灵感")
                         && inspXml.contains("android:text=\"灵感\""));
@@ -1063,9 +1064,9 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.20-changes.md");
-        Assert.ok("v1.20 版本 1.20 / versionCode 21 且公告存在",
-                manifest.contains("android:versionName=\"1.20\"") && manifest.contains("android:versionCode=\"21\"")
-                        && build.contains("VERSION_NAME:-1.20") && build.contains("VERSION_CODE:-21")
+        Assert.ok("v1.20 公告存在（当前版本已升级 1.21）",
+                manifest.contains("android:versionName=\"1.21\"") && manifest.contains("android:versionCode=\"22\"")
+                        && build.contains("VERSION_NAME:-1.21") && build.contains("VERSION_CODE:-22")
                         && changes.contains("外观") && changes.contains("液态玻璃"));
         Assert.ok("设置页新增「外观」入口并把主题收纳进外观，内含「导航栏」选项",
                 settingsXml.contains("android:text=\"外观\"")
@@ -1096,6 +1097,45 @@ final class StaticGuardTest {
                 bottomNav.contains("this.totalHeight = dip(70)")
                         && bottomNav.contains("int plusSize = dip(56)")
                         && bottomNav.contains("Gravity.TOP | Gravity.CENTER_HORIZONTAL"));
+    }
+
+    // ---------- v1.21 液态玻璃重做 + 加号中心对齐 + 12 色预设与十六进制自定义颜色 ----------
+
+    private static void v121Guards() {
+        String main = read(PKG + "MainActivity.java");
+        String settings = read(PKG + "SettingsPage.java");
+        String bottomNav = read(PKG + "BottomNavBar.java");
+        String liquid = read(PKG + "LiquidGlassDrawable.java");
+        String themeColors = read(PKG + "ThemeColors.java");
+        String themeManager = read(PKG + "ThemeManager.java");
+        String manifest = read("AndroidManifest.xml");
+        String build = read("build.sh");
+        String changes = read("v1.21-changes.md");
+        Assert.ok("v1.21 版本 1.21 / versionCode 22 且公告存在",
+                manifest.contains("android:versionName=\"1.21\"") && manifest.contains("android:versionCode=\"22\"")
+                        && build.contains("VERSION_NAME:-1.21") && build.contains("VERSION_CODE:-22")
+                        && changes.contains("液态玻璃") && changes.contains("12 套"));
+        Assert.ok("加号中心与其他按钮中心同一水平线（topMargin = 总高 - 胶囊高/2 - 加号尺寸/2）",
+                bottomNav.contains("plusLp.topMargin = totalHeight - capsuleHeight / 2 - plusSize / 2"));
+        Assert.ok("液态玻璃重做为高白度轻磨砂胶囊 + 中性磨砂选中胶囊，去掉彩色脏渐变",
+                liquid.contains("0xF0FFFFFF") && liquid.contains("0xDDF8F9FB")
+                        && bottomNav.contains("0xD9E2E5EA")
+                        && !liquid.contains("canvas.drawRoundRect(new RectF(b.left + inset * 1.7f"));
+        Assert.ok("预设主题色扩充为 12 套，新增 6 套走动态色板推导",
+                themeColors.contains("\"red\", \"pink\", \"yellow\", \"mint\", \"sky\", \"brown\"")
+                        && themeColors.contains("usesDerivedPalette(")
+                        && themeManager.contains("ThemeColors.usesDerivedPalette(c)"));
+        Assert.ok("自定义颜色支持输入 #RRGGBB 并实时联动滑块",
+                themeColors.contains("public static Integer parseHex(String raw)")
+                        && settings.contains("EditText hexInput")
+                        && settings.contains("hexInput.addTextChangedListener")
+                        && settings.contains("ThemeColors.parseHex(")
+                        && settings.contains("hexInput.setHint(\"#RRGGBB\")"));
+        Assert.ok("颜色弹窗为两行 12 色网格，自定义行用彩虹色点",
+                settings.contains("LinearLayout[] colorRows = new LinearLayout[2]")
+                        && settings.contains("rainbowCircle()")
+                        && settings.contains("ThemeColors.IDS.length + colorRows.length - 1"));
+        Assert.ok("v1.21 逻辑测试已注册", read("tests/src/com/icity/app/TestMain.java").contains("V121LogicTest.run();"));
     }
 
     private static void releaseGuards() {

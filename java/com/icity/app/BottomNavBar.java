@@ -99,6 +99,8 @@ public final class BottomNavBar extends FrameLayout {
         plusButton.setFocusable(true);
         int plusSize = dip(56);
         LayoutParams plusLp = new LayoutParams(plusSize, plusSize, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        // v1.20：加号中心与胶囊内其他按钮中心保持同一水平线（胶囊垂直居中：中心 = 总高 - 胶囊高/2）
+        plusLp.topMargin = totalHeight - capsuleHeight / 2 - plusSize / 2;
         addView(plusButton, plusLp);
         style(); // 默认主题
     }
@@ -197,14 +199,14 @@ public final class BottomNavBar extends FrameLayout {
     private android.graphics.drawable.Drawable indicatorBg(Context c, int pillColor, boolean glass) {
         if (!glass) return M3.shape(c, pillColor, 999f);
         boolean gxt = WidgetProvider.THEME_GXT.equals(ThemeManager.themeOf(c));
-        int accent = Glass.accent(c);
+        // 对标参考样式的轻磨砂选中胶囊：中性白灰/深灰半透明，不铺满主题色
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
-                ((gxt ? 0x66 : 0x55) << 24) | (accent & 0x00FFFFFF),
-                ((gxt ? 0x44 : 0x30) << 24) | (accent & 0x00FFFFFF)
+                gxt ? 0x5C46525F : 0xE6ECEEF2,
+                gxt ? 0x3D2B343F : 0xD9E2E5EA
         });
         g.setShape(GradientDrawable.RECTANGLE);
         g.setCornerRadius(dip(999));
-        g.setStroke(Math.max(1, dip(1)), gxt ? 0x59FFFFFF : 0xA6FFFFFF);
+        g.setStroke(Math.max(1, dip(1)), gxt ? 0x3DFFFFFF : 0x99FFFFFF);
         return g;
     }
 

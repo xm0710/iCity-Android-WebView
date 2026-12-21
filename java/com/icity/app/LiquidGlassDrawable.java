@@ -13,10 +13,9 @@ import android.graphics.drawable.Drawable;
 
 /**
  * v1.20 液态玻璃导航栏材质（参考 Apache-2.0 的 Kyant0/AndroidLiquidGlass 视觉语言，纯原生 Canvas 实现）：
- * - 半透明玻璃底：顶部偏亮、底部偏冷，透出后方页面内容；
- * - 左上角高光折射（radial specular）+ 右下角主题色焦散（accent caustic）；
- * - 顶部镜面弧光 + 外圈高光/主题色渐变描边，形成"液态"折射边缘；
- * 椭圆模式用于独立悬浮加号玻璃球。
+ * 对标「灵动蓝盒」那种轻盈的毛玻璃悬浮胶囊——高白度半透明磨砂底、极细镜面高光边、几乎没有彩色脏渐变；
+ * 左上细窄高光 + 右下极淡主题色折射，深色模式为清透蓝黑玻璃。
+ * 椭圆模式用于独立悬浮加号玻璃球（亮黑玻璃 + 小面积高光）。
  */
 final class LiquidGlassDrawable extends Drawable {
 
@@ -50,78 +49,79 @@ final class LiquidGlassDrawable extends Drawable {
         Path clip = new Path();
         clip.addRoundRect(b, radius, radius, Path.Direction.CW);
 
-        // 1) 玻璃主体：半透明渐变底
         canvas.save();
         canvas.clipPath(clip);
-        int[] baseColors = orb
-                ? (dark
-                    ? new int[]{argb(0xF23A4150), argb(0xF2212530), argb(0xF30B0D12)}
-                    : new int[]{argb(0xF2373C46), argb(0xF21D2027), argb(0xF30B0C10)})
-                : (dark
-                    ? new int[]{argb(0xB8D8ECFF), argb(0x7A9FC8E8), argb(0x66101A24)}
-                    : new int[]{argb(0xD9FFFFFF), argb(0xA6FFFFFF), argb(0x80EEF4FF)});
-        if (dark && !orb) {
-            // 深色模式：清透的蓝黑玻璃，而不是亮白
-            baseColors = new int[]{argb(0xCC2C3A4A), argb(0xA61B2632), argb(0x99101922)};
+
+        // 1) 磨砂底：高白度半透明，顶部略亮、底部微冷，避免彩色渐变显脏
+        int[] baseColors;
+        if (orb) {
+            baseColors = new int[]{argb(0xF2242830), argb(0xF315181D), argb(0xF2060709)};
+        } else if (dark) {
+            baseColors = new int[]{argb(0xD92B3038), argb(0xC71F242C), argb(0xB8151920)};
+        } else {
+            baseColors = new int[]{argb(0xF0FFFFFF), argb(0xDDF8F9FB), argb(0xC7EFF1F5)};
         }
-        float[] basePos = {0f, 0.45f, 1f};
-        fill.setShader(new LinearGradient(b.left, b.top, b.left + w * 0.18f, b.bottom,
-                baseColors, basePos, Shader.TileMode.CLAMP));
+        fill.setShader(new LinearGradient(b.left, b.top, b.left, b.bottom,
+                baseColors, new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(b, fill);
 
-        // 2) 左上高光折射（specular）
-        float sxc = b.left + w * 0.20f;
-        float syc = b.top + h * (orb ? 0.08f : 0.02f);
-        float sr = Math.max(w * 0.55f, h * 1.8f);
-        fill.setShader(new RadialGradient(sxc, syc, sr,
-                new int[]{white(dark ? (orb ? 0x88 : 0x5C) : (orb ? 0x99 : 0x7A)),
-                        white(orb ? 0x26 : 0x1A), white(0)},
-                new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRect(b, fill);
+        // 2) 左上柔光（面光源，不做成灰色大圆斑）
+        if (orb) {
+            float sx = b.left + w * 0.30f;
+            float sy = b.top + h * 0.12f;
+            float sr = Math.max(w * 0.42f, h * 0.72f);
+            fill.setShader(new RadialGradient(sx, sy, sr,
+                    new int[]{white(0x73), white(0x1F), white(0)},
+                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(b, fill);
+            // 亮黑玻璃只在下缘留一点主题色折射
+            float cr = Math.max(w * 0.55f, h * 0.9f);
+            fill.setShader(new RadialGradient(b.left + w * 0.78f, b.top + h * 0.98f, cr,
+                    new int[]{withAlpha(accent, 0x4D), withAlpha(accent, 0x12), withAlpha(accent, 0)},
+                    new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(b, fill);
+        } else {
+            float sx = b.left + w * 0.16f;
+            float sy = b.top + h * 0.02f;
+            float sr = Math.max(w * 0.60f, h * 2.2f);
+            fill.setShader(new RadialGradient(sx, sy, sr,
+                    new int[]{white(dark ? 0x38 : 0x52), white(0x14), white(0)},
+                    new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(b, fill);
+            // 右下极淡主题色焦散
+            float cr = Math.max(w * 0.48f, h * 1.8f);
+            fill.setShader(new RadialGradient(b.left + w * 0.94f, b.top + h * 1.0f, cr,
+                    new int[]{withAlpha(accent, dark ? 0x2E : 0x1F), withAlpha(accent, 0)},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(b, fill);
+        }
 
-        // 3) 右下主题色焦散（caustic）
-        float cr = Math.max(w * 0.55f, h * 1.5f);
-        fill.setShader(new RadialGradient(b.left + w * 0.92f, b.top + h * 1.02f, cr,
-                new int[]{withAlpha(accent, dark ? (orb ? 0x55 : 0x66) : (orb ? 0x40 : 0x4D)),
-                        withAlpha(accent, 0x16), withAlpha(accent, 0)},
-                new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRect(b, fill);
-
-        // 4) 底部内阴影，压出厚度
-        fill.setShader(new LinearGradient(b.left, b.top + h * 0.52f, b.left, b.bottom,
-                new int[]{0x00000000, dark ? 0x33000000 : 0x12000000},
+        // 3) 底部内阴影（很轻，只给一点厚度）
+        fill.setShader(new LinearGradient(b.left, b.top + h * 0.62f, b.left, b.bottom,
+                new int[]{0x00000000, dark ? 0x26000000 : 0x0D000000},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(b, fill);
 
-        // 5) 顶部镜面弧光：沿上边缘一道细亮线（两端淡出）
-        float inset = 1.3f * density;
-        line.setStrokeWidth(1.15f * density);
-        line.setShader(new LinearGradient(b.left + w * 0.08f, 0, b.right - w * 0.08f, 0,
-                new int[]{white(0), white(dark ? 0xB3 : 0xE6), white(dark ? 0x99 : 0xCC), white(0)},
-                new float[]{0f, 0.22f, 0.78f, 1f}, Shader.TileMode.CLAMP));
+        // 4) 顶部细镜面高光：只在上沿一条细线，两端淡出
+        float inset = 1.0f * density;
+        line.setStrokeWidth(1.05f * density);
+        line.setShader(new LinearGradient(b.left + w * 0.14f, 0, b.right - w * 0.14f, 0,
+                new int[]{white(0), white(dark ? 0x99 : 0xE6), white(dark ? 0x80 : 0xD9), white(0)},
+                new float[]{0f, 0.24f, 0.76f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(new RectF(b.left + inset, b.top + inset,
-                b.right - inset, b.bottom - inset), Math.max(0, radius - inset), Math.max(0, radius - inset), line);
-
-        // 6) 右下边缘折射亮边（让玻璃下沿也有液面反光）
-        line.setStrokeWidth(1.0f * density);
-        line.setShader(new LinearGradient(b.left, b.bottom, b.right, b.top,
-                new int[]{withAlpha(accent, 0), withAlpha(accent, dark ? 0x66 : 0x59),
-                        white(dark ? 0x59 : 0x99)},
-                new float[]{0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(new RectF(b.left + inset * 1.7f, b.top + inset * 1.7f,
-                b.right - inset * 1.7f, b.bottom - inset * 1.7f),
-                Math.max(0, radius - inset * 1.7f), Math.max(0, radius - inset * 1.7f), line);
+                b.right - inset, b.bottom - inset),
+                Math.max(0, radius - inset), Math.max(0, radius - inset), line);
         canvas.restore();
 
-        // 7) 外圈液态玻璃描边：高光 → 淡白 → 主题色折射边
-        line.setStrokeWidth(1.25f * density);
+        // 5) 外圈玻璃描边：清透高光 → 极淡白 → 主题色折射边
+        line.setStrokeWidth(1.0f * density);
         line.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom,
-                new int[]{white(dark ? 0x8C : 0xC8), white(dark ? 0x1F : 0x3D),
-                        withAlpha(accent, dark ? 0x80 : 0x66)},
-                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(new RectF(b.left + 0.6f * density, b.top + 0.6f * density,
-                b.right - 0.6f * density, b.bottom - 0.6f * density),
-                Math.max(0, radius - 0.6f * density), Math.max(0, radius - 0.6f * density), line);
+                new int[]{white(dark ? 0x66 : 0xB3), white(dark ? 0x14 : 0x1F),
+                        withAlpha(accent, dark ? 0x59 : 0x40)},
+                new float[]{0f, 0.58f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(new RectF(b.left + 0.5f * density, b.top + 0.5f * density,
+                b.right - 0.5f * density, b.bottom - 0.5f * density),
+                Math.max(0, radius - 0.5f * density), Math.max(0, radius - 0.5f * density), line);
     }
 
     private int argb(int color) {

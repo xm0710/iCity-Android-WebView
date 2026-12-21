@@ -84,12 +84,13 @@ public final class ThemeManager {
     /** 颜色方案 → 主题 overlay 样式（默认海蓝 / 自定义返回 0，不叠加静态样式）。 */
     static int overlayOf(String colorId, boolean gxt) {
         String c = ThemeColors.normalize(colorId);
-        if (ThemeColors.DEFAULT.equals(c) || ThemeColors.CUSTOM.equals(c)) return 0;
+        if (ThemeColors.DEFAULT.equals(c) || ThemeColors.usesDerivedPalette(c)) return 0;
         if (ThemeColors.IDS[1].equals(c)) return gxt ? R.style.AppColorGreenGxt : R.style.AppColorGreen;
         if (ThemeColors.IDS[2].equals(c)) return gxt ? R.style.AppColorTealGxt : R.style.AppColorTeal;
         if (ThemeColors.IDS[3].equals(c)) return gxt ? R.style.AppColorPurpleGxt : R.style.AppColorPurple;
         if (ThemeColors.IDS[4].equals(c)) return gxt ? R.style.AppColorOrangeGxt : R.style.AppColorOrange;
-        return gxt ? R.style.AppColorRoseGxt : R.style.AppColorRose;
+        if (ThemeColors.IDS[5].equals(c)) return gxt ? R.style.AppColorRoseGxt : R.style.AppColorRose;
+        return 0;
     }
 
     /**
@@ -97,9 +98,9 @@ public final class ThemeManager {
      * 返回 0 表示当前不是自定义颜色或该 attr 不由颜色方案覆盖（走原主题 attr）。
      */
     public static int customAttr(Context c, int attrRes) {
-        if (!ThemeColors.isCustom(colorOf(c))) return 0;
+        String id = colorOf(c);
+        if (!ThemeColors.usesDerivedPalette(id)) return 0;
         boolean gxt = isGxt(c);
-        String id = ThemeColors.CUSTOM;
         if (attrRes == R.attr.icityAccent || attrRes == R.attr.icityIconBg) {
             return gxt ? ThemeColors.darkAccent(id) : ThemeColors.primary(id);
         }

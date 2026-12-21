@@ -24,12 +24,18 @@ public final class ThemeColors {
 
     public static final String DEFAULT = "blue";
     public static final String CUSTOM = "custom";
-    public static final String[] IDS = {"blue", "green", "teal", "purple", "orange", "rose"};
-    public static final String[] LABELS = {"海蓝", "松绿", "青碧", "靛紫", "暖橙", "玫红"};
+    public static final String[] IDS = {"blue", "green", "teal", "purple", "orange", "rose",
+            "red", "pink", "yellow", "mint", "sky", "brown"};
+    public static final String[] LABELS = {"海蓝", "松绿", "青碧", "靛紫", "暖橙", "玫红",
+            "朱红", "樱粉", "琥珀黄", "薄荷绿", "天空蓝", "可可棕"};
 
-    /** 色板圆点颜色（与浅色 M3 primary 一致）。 */
+    /** 前 6 套使用 styles.xml 静态 overlay；后 6 套（v1.20）与自定义色一样动态推导整套色板。 */
+    private static final int STATIC_COUNT = 6;
+
+    /** 色板圆点颜色（前 6 与浅色 M3 primary 一致；新增 6 色取清晰可辨的基础色）。 */
     private static final int[] SWATCH = {
-            0xFF415F91, 0xFF386A20, 0xFF006A6A, 0xFF6750A4, 0xFF8B5000, 0xFF9C414F
+            0xFF415F91, 0xFF386A20, 0xFF006A6A, 0xFF6750A4, 0xFF8B5000, 0xFF9C414F,
+            0xFFC62828, 0xFFC2185B, 0xFF9A6B00, 0xFF2E8B62, 0xFF1E78C8, 0xFF795548
     };
 
     // ===== 浅色组（native / m3 / 网页皮肤 / 小部件）=====
@@ -106,6 +112,37 @@ public final class ThemeColors {
         return CUSTOM.equals(id);
     }
 
+    /** 是否走动态推导色板：自定义色，或 v1.20 新增的 6 套预设（无静态 overlay）。 */
+    public static boolean usesDerivedPalette(String id) {
+        if (isCustom(id)) return true;
+        int idx = indexOf(id);
+        return idx >= STATIC_COUNT && idx < IDS.length;
+    }
+
+    /** 动态推导的基准色。 */
+    private static int baseColorOf(String id) {
+        if (isCustom(id)) return sCustom;
+        return SWATCH[indexOf(id)];
+    }
+
+    /** 解析用户输入的 #RRGGBB / RRGGBB（忽略 # 与大小写）；非法返回 null。 */
+    public static Integer parseHex(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim();
+        if (s.startsWith("#")) s = s.substring(1);
+        if (s.length() != 6) return null;
+        for (int i = 0; i < 6; i++) {
+            char ch = s.charAt(i);
+            boolean hex = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+            if (!hex) return null;
+        }
+        try {
+            return 0xFF000000 | Integer.parseInt(s, 16);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     /** 非法或空值回退到默认「海蓝」；custom 合法保留。 */
     public static String normalize(String id) {
         if (CUSTOM.equals(id)) return CUSTOM;
@@ -141,82 +178,82 @@ public final class ThemeColors {
     }
 
     public static int primary(String id) {
-        if (isCustom(id)) return derivePrimary(sCustom);
+        if (usesDerivedPalette(id)) return derivePrimary(baseColorOf(id));
         return PRIMARY[indexOf(id)];
     }
 
     public static int primaryDark(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], hsv[1], clamp(hsv[2] * 0.82f, 0.08f, 1f));
         }
         return PRIMARY_DARK[indexOf(id)];
     }
 
     public static int primaryDarker(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], hsv[1], clamp(hsv[2] * 0.66f, 0.06f, 1f));
         }
         return PRIMARY_DARKER[indexOf(id)];
     }
 
     public static int primaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], clamp(hsv[1] * 0.55f, 0.08f, 1f), 0.94f);
         }
         return PRIMARY_CONTAINER[indexOf(id)];
     }
 
     public static int onPrimaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], hsv[1], clamp(hsv[2] * 0.38f, 0.14f, 0.32f));
         }
         return ON_PRIMARY_CONTAINER[indexOf(id)];
     }
 
     public static int secondaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], clamp(hsv[1] * 0.36f, 0.05f, 0.42f), 0.90f);
         }
         return SECONDARY_CONTAINER[indexOf(id)];
     }
 
     public static int onSecondaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], clamp(hsv[1] * 0.55f, 0.08f, 0.6f), 0.22f);
         }
         return ON_SECONDARY_CONTAINER[indexOf(id)];
     }
 
     public static int tertiaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb((hsv[0] + 55f) % 360f, clamp(hsv[1] * 0.5f, 0.08f, 0.5f), 0.94f);
         }
         return TERTIARY_CONTAINER[indexOf(id)];
     }
 
     public static int onTertiaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb((hsv[0] + 55f) % 360f, clamp(hsv[1] * 0.7f, 0.1f, 0.7f), 0.25f);
         }
         return ON_TERTIARY_CONTAINER[indexOf(id)];
     }
 
     public static int darkAccent(String id) {
-        if (isCustom(id)) return deriveDarkAccent(sCustom);
+        if (usesDerivedPalette(id)) return deriveDarkAccent(baseColorOf(id));
         return DARK_ACCENT[indexOf(id)];
     }
 
     public static int darkPrimaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], clamp(hsv[1] * 0.55f, 0.08f, 0.6f),
                     clamp(hsv[2] * 0.44f, 0.16f, 0.3f));
         }
@@ -224,48 +261,48 @@ public final class ThemeColors {
     }
 
     public static int darkOnPrimaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], clamp(hsv[1] * 0.55f, 0.08f, 0.5f), 0.92f);
         }
         return DARK_ON_PRIMARY_CONTAINER[indexOf(id)];
     }
 
     public static int darkSecondaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], clamp(hsv[1] * 0.4f, 0.06f, 0.42f), 0.21f);
         }
         return DARK_SECONDARY_CONTAINER[indexOf(id)];
     }
 
     public static int darkOnSecondaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb(hsv[0], clamp(hsv[1] * 0.36f, 0.05f, 0.42f), 0.88f);
         }
         return DARK_ON_SECONDARY_CONTAINER[indexOf(id)];
     }
 
     public static int darkTertiaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb((hsv[0] + 55f) % 360f, clamp(hsv[1] * 0.36f, 0.06f, 0.4f), 0.22f);
         }
         return DARK_TERTIARY_CONTAINER[indexOf(id)];
     }
 
     public static int darkOnTertiaryContainer(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(derivePrimary(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(derivePrimary(baseColorOf(id)));
             return hsvToRgb((hsv[0] + 55f) % 360f, clamp(hsv[1] * 0.46f, 0.06f, 0.45f), 0.90f);
         }
         return DARK_ON_TERTIARY_CONTAINER[indexOf(id)];
     }
 
     public static int nightPrimary(String id) {
-        if (isCustom(id)) {
-            float[] hsv = rgbToHsv(deriveDarkAccent(sCustom));
+        if (usesDerivedPalette(id)) {
+            float[] hsv = rgbToHsv(deriveDarkAccent(baseColorOf(id)));
             return hsvToRgb(hsv[0], clamp(hsv[1] * 0.72f, 0.08f, 0.72f), 0.96f);
         }
         return NIGHT_PRIMARY[indexOf(id)];

@@ -9,6 +9,10 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -16,6 +20,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebStorage;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -400,9 +405,14 @@ final class SettingsPage {
         ui.caption = new TextView(activity);
         ui.caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         ui.colorRings = new FrameLayout[ThemeColors.IDS.length];
-        LinearLayout colorRow = new LinearLayout(activity);
-        colorRow.setOrientation(LinearLayout.HORIZONTAL);
-        colorRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout[] colorRows = new LinearLayout[2];
+        for (int r = 0; r < colorRows.length; r++) {
+            colorRows[r] = new LinearLayout(activity);
+            colorRows[r].setOrientation(LinearLayout.HORIZONTAL);
+            colorRows[r].setGravity(Gravity.CENTER_VERTICAL);
+            box.addView(colorRows[r], dialogLp(r == 0 ? 2 : 2));
+        }
+        int perRow = (ThemeColors.IDS.length + colorRows.length - 1) / colorRows.length;
         for (int i = 0; i < ThemeColors.IDS.length; i++) {
             final String cid = ThemeColors.IDS[i];
             FrameLayout cell = new FrameLayout(activity);
@@ -421,10 +431,9 @@ final class SettingsPage {
                 refreshThemeDialog(ui);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Glass.dp(activity, 46), 1f);
-            colorRow.addView(cell, lp);
+            colorRows[i / perRow].addView(cell, lp);
             ui.colorRings[i] = ring;
         }
-        box.addView(colorRow, dialogLp(2));
 
         // v1.16 自定义颜色行
         ui.customRow = new LinearLayout(activity);
@@ -499,7 +508,7 @@ final class SettingsPage {
                 styleColorRing(ring, dotColor, sel);
             }
         }
-        // 自定义颜色行：圆点显示当前自定义色；选中时外环同色 + 行底高亮，未选中时保持通透不抢焦点
+        // 自定义颜色行：未选中时显示彩虹色点（表示可任选），选中时显示当前自定义色
         int customColor = ThemeColors.custom();
         boolean customSel = ThemeColors.isCustom(curColor);
         int customDotColor = customSel ? customColor : ThemeColors.swatchOf(curColor);
@@ -507,7 +516,7 @@ final class SettingsPage {
             styleColorRing(ui.customRing, customDotColor, customSel);
         }
         if (ui.customDot != null) {
-            ui.customDot.setBackground(circle(customDotColor));
+            ui.customDot.setBackground(customSel ? circle(customColor) : rainbowCircle());
         }
         if (ui.customRow != null) {
             GradientDrawable rowBg = new GradientDrawable();
@@ -544,7 +553,15 @@ final class SettingsPage {
         return g;
     }
 
-    /** v1.16 自定义颜色选择器：色相 / 饱和度 / 明度三条滑块 + 圆形预览与十六进制值。 */
+    private GradientDrawable rainbowCircle() {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{
+                0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047, 0xFF1E88E5, 0xFF8E24AA, 0xFFE53935
+        });
+        g.setShape(GradientDrawable.OVAL);
+        return g;
+    }
+
+    /** v1.16 自定义颜色选择器（v1.20 支持直接输入 #RRGGBB）：色相/饱和度/明度滑块 + 输入框 + 圆形预览。 */
     private void showCustomColorDialog(ThemeDialogUi ui) {
         String curId = ThemeManager.colorOf(activity);
         int start = (ThemeColors.isCustom(curId) ? ThemeColors.custom() : ThemeColors.swatchOf(curId)) | 0xFF000000;
@@ -562,11 +579,35 @@ final class SettingsPage {
         plp.gravity = Gravity.CENTER_HORIZONTAL;
         plp.topMargin = Glass.dp(activity, 2);
         box.addView(preview, plp);
-        final TextView hexView = new TextView(activity);
-        hexView.setGravity(Gravity.CENTER);
-        hexView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        hexView.setTextColor(Glass.textSecondary(activity));
-        box.addView(hexView, dialogLp(6));
+
+        // 十六进制输入行：可直接输入 #RRGGBB / RRGGBB
+        LinearLayout hexRow = new LinearLayout(activity);
+        hexRow.setOrientation(LinearLayout.HORIZONTAL);
+        hexRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView hexLabel = new TextView(activity);
+        hexLabel.setText("输入颜色");
+        hexLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        hexLabel.setTextColor(Glass.textPrimary(activity));
+        hexRow.addView(hexLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final EditText hexInput = new EditText(activity);
+        hexInput.setSingleLine(true);
+        hexInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        hexInput.setGravity(Gravity.CENTER);
+        hexInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        hexInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(7)});
+        hexInput.setHint("#RRGGBB");
+        hexInput.setHintTextColor(Glass.textSecondary(activity));
+        hexInput.setTextColor(Glass.textPrimary(activity));
+        hexInput.setSelectAllOnFocus(true);
+        GradientDrawable hexBg = new GradientDrawable();
+        hexBg.setShape(GradientDrawable.RECTANGLE);
+        hexBg.setCornerRadius(Glass.dp(activity, 12));
+        hexBg.setColor(Glass.attr(activity, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9));
+        hexInput.setBackground(hexBg);
+        hexInput.setPadding(Glass.dp(activity, 10), Glass.dp(activity, 8), Glass.dp(activity, 10), Glass.dp(activity, 8));
+        hexRow.addView(hexInput, new LinearLayout.LayoutParams(Glass.dp(activity, 132), Glass.dp(activity, 42)));
+        box.addView(hexRow, dialogLp(12));
 
         final SeekBar[] bars = new SeekBar[3];
         final TextView[] vals = new TextView[3];
@@ -574,10 +615,10 @@ final class SettingsPage {
         final String[] labels = {"色相", "饱和度", "明度"};
         final float[] init = {hsv[0], hsv[1] * 100f, hsv[2] * 100f};
         final Runnable[] updater = new Runnable[1];
+        final boolean[] syncing = {false};
         int textPrimary = Glass.textPrimary(activity);
         int textSecondary = Glass.textSecondary(activity);
         for (int i = 0; i < 3; i++) {
-            final int idx = i;
             LinearLayout row = new LinearLayout(activity);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -595,24 +636,20 @@ final class SettingsPage {
             val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             val.setTextColor(textSecondary);
             row.addView(val, new LinearLayout.LayoutParams(Glass.dp(activity, 42), ViewGroup.LayoutParams.WRAP_CONTENT));
-            box.addView(row, dialogLp(i == 0 ? 8 : 4));
+            box.addView(row, dialogLp(i == 0 ? 10 : 4));
             bars[i] = sb;
             vals[i] = val;
             sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                    if (updater[0] != null) updater[0].run();
+                    if (!syncing[0] && updater[0] != null) updater[0].run();
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) { }
                 @Override public void onStopTrackingTouch(SeekBar seekBar) { }
             });
         }
-        updater[0] = () -> {
-            hsv[0] = bars[0].getProgress();
-            hsv[1] = bars[1].getProgress() / 100f;
-            hsv[2] = bars[2].getProgress() / 100f;
+        final Runnable renderPreview = () -> {
             int color = Color.HSVToColor(hsv);
             preview.setBackground(circle(color));
-            hexView.setText(ThemeColors.hex(color));
             vals[0].setText(bars[0].getProgress() + "°");
             vals[1].setText(bars[1].getProgress() + "%");
             vals[2].setText(bars[2].getProgress() + "%");
@@ -621,6 +658,41 @@ final class SettingsPage {
                 b.setThumbTintList(ColorStateList.valueOf(color));
             }
         };
+        updater[0] = () -> {
+            hsv[0] = bars[0].getProgress();
+            hsv[1] = bars[1].getProgress() / 100f;
+            hsv[2] = bars[2].getProgress() / 100f;
+            renderPreview.run();
+            int color = Color.HSVToColor(hsv);
+            syncing[0] = true;
+            hexInput.setText(ThemeColors.hex(color));
+            hexInput.setSelection(hexInput.getText().length());
+            syncing[0] = false;
+        };
+        hexInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) {
+                if (syncing[0]) return;
+                Integer parsed = ThemeColors.parseHex(s.toString());
+                if (parsed == null) {
+                    hexInput.setTextColor(Glass.textSecondary(activity));
+                    return;
+                }
+                hexInput.setTextColor(Glass.textPrimary(activity));
+                float[] h = new float[3];
+                Color.colorToHSV(parsed, h);
+                hsv[0] = h[0];
+                hsv[1] = h[1];
+                hsv[2] = h[2];
+                syncing[0] = true;
+                bars[0].setProgress(Math.round(h[0]));
+                bars[1].setProgress(Math.round(h[1] * 100f));
+                bars[2].setProgress(Math.round(h[2] * 100f));
+                syncing[0] = false;
+                renderPreview.run();
+            }
+        });
         updater[0].run();
 
         AlertDialog picker = new AlertDialog.Builder(activity)
