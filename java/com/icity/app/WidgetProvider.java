@@ -33,6 +33,7 @@ public class WidgetProvider extends AppWidgetProvider {
     public static final String KEY_THEME = "theme";
     public static final String THEME_NATIVE = "native"; // 原生浏览器风（KWGT 模板）
     public static final String THEME_GXT = "gxt";       // 谷歌·推特风（Material You）
+    public static final String THEME_M3 = "m3";         // Material 3（v1.13 新主题）
     public static final String EXTRA_ACTION = "widget_action";
 
     // 抓取时用于标记图片位置的占位符
@@ -105,8 +106,9 @@ public class WidgetProvider extends AppWidgetProvider {
         String weather = sp.getString(KEY_WEATHER, DEFAULTS[3]);
         String theme = sp.getString(KEY_THEME, THEME_NATIVE);
         boolean gxt = THEME_GXT.equals(theme);
+        boolean m3 = THEME_M3.equals(theme);
 
-        // 按主题 + 系统深浅色选择 4 套布局之一
+        // 按主题 + 系统深浅色选择布局：M3 沿用浅色卡片骨架，但改用 M3 颜色角色
         boolean night = isNightMode(context);
         int layoutId;
         if (gxt) {
@@ -140,9 +142,13 @@ public class WidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_content, contentSpan);
 
         // ===== 运行时强制设色（修复深色模式被强制反色成黑字）=====
-        // 按主题选择配色；gxt 主题标题/导航为 Google 蓝，正文近黑/近白
+        // 按主题选择配色；gxt 主题标题/导航为 Google 蓝；M3 主题用 M3 颜色角色（primary / onSurface / onSurfaceVariant）
         int primary, body, second;
-        if (gxt) {
+        if (m3) {
+            primary = night ? 0xFFAAC7FF : 0xFF415F91;   // primary
+            body = night ? 0xFFE2E2E9 : 0xFF191C20;      // onSurface
+            second = night ? 0xFFC4C6D0 : 0xFF44474E;    // onSurfaceVariant
+        } else if (gxt) {
             primary = night ? 0xFF8AB4F8 : 0xFF1A73E8;  // 标题：Google 蓝
             body = night ? 0xFFE8EAED : 0xFF202124;      // 正文
             second = night ? 0xFF8B98A5 : 0xFF5F6368;    // 次要文字
@@ -152,7 +158,7 @@ public class WidgetProvider extends AppWidgetProvider {
             second = night ? NIGHT_SECOND : DAY_SECOND;
         }
         views.setInt(R.id.widget_title, "setTextColor", primary);
-        views.setInt(R.id.widget_nickname, "setTextColor", gxt ? body : primary);
+        views.setInt(R.id.widget_nickname, "setTextColor", (gxt || m3) ? body : primary);
         views.setInt(R.id.widget_content, "setTextColor", body);
         views.setInt(R.id.widget_account, "setTextColor", second);
         views.setInt(R.id.widget_weather, "setTextColor", second);

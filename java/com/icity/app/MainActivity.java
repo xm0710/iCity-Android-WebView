@@ -74,7 +74,9 @@ public class MainActivity extends NavActivity {
     private LinearLayout bottomNav;
     private final TextView[] navLabels = new TextView[TAB_COUNT];
     private TextView pinButton;
-    private boolean appliedGxt = false;
+    private String appliedTheme = "";
+    private View[] navIndicators = new View[TAB_COUNT];
+    private int lastNavSelected = -1;
 
     private static final int TAB_COUNT = TabHostController.TAB_COUNT;
     private TabHostController tabs;
@@ -126,6 +128,11 @@ public class MainActivity extends NavActivity {
                     public void openUpdatePage() {
                         NavTransitions.push(MainActivity.this, new Intent(MainActivity.this, UpdateActivity.class));
                     }
+
+                    @Override
+                    public void openHomeTab() {
+                        if (tabs != null) tabs.selectTab(TAB_HOME, true);
+                    }
                 });
                 return settingsPage.view();
             }
@@ -142,8 +149,8 @@ public class MainActivity extends NavActivity {
         });
 
         // 底部导航栏：首页 | 日记 | 设置
+        appliedTheme = ThemeManager.themeOf(this);
         bottomNav = buildBottomNav();
-        appliedGxt = ThemeManager.isGxt(this);
         mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -211,18 +218,13 @@ public class MainActivity extends NavActivity {
      * 重新套用主题 → 重建底栏/状态栏配色 → 重绘已创建的日记与设置页 → 刷新选中态。
      */
     private void onSettingsThemeChanged() {
-        boolean gxt = ThemeManager.isGxt(this);
-        if (gxt == appliedGxt) return;
+        String theme = ThemeManager.themeOf(this);
+        if (theme.equals(appliedTheme)) return;
         ThemeManager.apply(this);
-        appliedGxt = gxt;
-        getWindow().setStatusBarColor(gxt ? 0xFF15202B : 0xFF1976D2);
-        if (root != null) root.setBackgroundColor(gxt ? 0xFF15202B : 0xFFFFFFFF);
-        if (bottomNav != null && mainColumn != null) {
-            mainColumn.removeView(bottomNav);
-            bottomNav = buildBottomNav();
-            mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
+        appliedTheme = theme;
+        applyThemeColors();
+        rebuildBottomNav();
+        lastNavSelected = -1;
         if (tabs != null) {
             if (tabs.getPageContent(TAB_DIARY) != null && diaryPage != null) diaryPage.rebuildForTheme();
             if (tabs.getPageContent(TAB_SETTINGS) != null && settingsPage != null) settingsPage.rebuildForTheme();
@@ -230,20 +232,35 @@ public class MainActivity extends NavActivity {
         refreshNavSelection();
     }
 
+    /** 重建底栏（主题切换时）：保留主界面布局，只替换底栏视图。 */
+    private void rebuildBottomNav() {
+        if (bottomNav == null || mainColumn == null) return;
+        mainColumn.removeView(bottomNav);
+        bottomNav = buildBottomNav();
+        mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
     // 构建应用内底部导航栏：首页 | 日记 | 设置（常驻在标签页宿主下方，切换标签时本身不移动，只更新选中态）
     private LinearLayout buildBottomNav() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setElevation(6f);
 
-        boolean gxt = ThemeManager.isGxt(this);
-        // 推特风=深色导航条，用浅色图标；原生风=白色导航条，用深色图标
-        bar.setBackgroundColor(gxt ? 0xFF15202B : 0xFFFFFFFF);
+        String theme = ThemeManager.themeOf(this);
+        boolean gxt = WidgetProvider.THEME_GXT.equals(theme);
+        boolean m3 = WidgetProvider.THEME_M3.equals(theme);
+        navIndicators = new View[TAB_COUNT];
+
+        // M3：surfaceContainer 底、无分割线、选中图标后有 primaryContainer 指示胶囊（切换时弹性出现）
+        bar.setBackgroundColor(m3 ? Glass.attr(this, R.attr.icityNavBg, 0xFFEDEDF4)
+                : (gxt ? 0xFF15202B : 0xFFFFFFFF));
+        bar.setElevation(m3 ? 0f : 6f);
         int iconResHome = gxt ? R.drawable.ic_home : R.drawable.ic_home_light;
         int iconResDiary = gxt ? R.drawable.ic_diary : R.drawable.ic_diary_light;
         int iconResSet = gxt ? R.drawable.ic_settings : R.drawable.ic_settings_light;
-        int textColor = gxt ? 0xFFB7C9D6 : 0xFF5F6368;
+        int textColor = m3 ? Glass.attr(this, R.attr.icityNavInactive, 0xFF44474E)
+                : (gxt ? 0xFFB7C9D6 : 0xFF5F6368);
         int dividerColor = gxt ? 0xFF33414E : 0xFFE8E8E8;
 
         int[] icons = {iconResHome, iconResDiary, iconResSet};
@@ -252,13 +269,15 @@ public class MainActivity extends NavActivity {
 
         for (int i = 0; i < TAB_COUNT; i++) {
             final ActionConfig.Action action = actions[i];
-            LinearLayout item = navItem(icons[i], labels[i], textColor);
+            LinearLayout item = navItem(icons[i], labels[i], textColor, m3);
             // 底部导航项点击统一交给 ActionExecutor 处理（稳定 URL / 网页原元素 / 原生页）
             item.setOnClickListener(v -> onNavClick(action));
             item.setContentDescription(labels[i]);
             navLabels[i] = (TextView) item.getChildAt(1);
-            bar.addView(item, new LinearLayout.LayoutParams(0, dip(56), 1f));
-            if (i < TAB_COUNT - 1) bar.addView(navDivider(dividerColor));
+            ViewGroup iconBox = (ViewGroup) item.getChildAt(0);
+            navIndicators[i] = iconBox.getChildAt(0);
+            bar.addView(item, new LinearLayout.LayoutParams(0, dip(m3 ? 62 : 56), 1f));
+            if (!m3 && i < TAB_COUNT - 1) bar.addView(navDivider(dividerColor));
         }
         return bar;
     }
@@ -270,25 +289,37 @@ public class MainActivity extends NavActivity {
         return divider;
     }
 
-    // 生成一个"图标 + 文字"竖向排列的导航项
-    private LinearLayout navItem(int iconRes, String label, int textColor) {
+    // 生成一个"图标 + 文字"竖向排列的导航项；M3 主题下图标后带选中指示胶囊（其余主题隐藏）
+    private LinearLayout navItem(int iconRes, String label, int textColor, boolean m3) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(0, dip(6), 0, dip(6));
+        item.setPadding(0, dip(m3 ? 4 : 6), 0, dip(m3 ? 4 : 6));
         item.setBackground(createNavBg());
+
+        FrameLayout iconBox = new FrameLayout(this);
+        View indicator = new View(this);
+        if (m3) {
+            indicator.setBackground(M3.shape(this,
+                    Glass.attr(this, R.attr.icityPrimaryContainer, 0xFFD6E3FF), 999f));
+            indicator.setLayoutParams(new FrameLayout.LayoutParams(dip(56), dip(30)));
+            indicator.setVisibility(View.INVISIBLE);
+        }
+        iconBox.addView(indicator);
 
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
         int size = dip(22);
-        icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
-        item.addView(icon);
+        icon.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        iconBox.addView(icon);
+        item.addView(iconBox, new LinearLayout.LayoutParams(dip(m3 ? 56 : 22), dip(m3 ? 30 : 22)));
 
         TextView text = new TextView(this);
         text.setText(label);
         text.setTextSize(11);
         text.setTextColor(textColor);
         text.setGravity(Gravity.CENTER);
+        M3.type(this, text, M3.LABEL_MEDIUM);
         item.addView(text);
         return item;
     }
@@ -327,16 +358,45 @@ public class MainActivity extends NavActivity {
     }
 
     private void applyNavSelection(int selected) {
-        boolean gxt = ThemeManager.isGxt(this);
-        int textColor = gxt ? 0xFFB7C9D6 : 0xFF5F6368;
-        int activeColor = gxt ? 0xFF1D9BF0 : 0xFF1976D2;
+        String theme = ThemeManager.themeOf(this);
+        boolean gxt = WidgetProvider.THEME_GXT.equals(theme);
+        boolean m3 = WidgetProvider.THEME_M3.equals(theme);
+        int textColor = m3 ? Glass.attr(this, R.attr.icityNavInactive, 0xFF44474E)
+                : (gxt ? 0xFFB7C9D6 : 0xFF5F6368);
+        int activeColor = m3 ? Glass.attr(this, R.attr.icityAccent, 0xFF415F91)
+                : (gxt ? 0xFF1D9BF0 : 0xFF1976D2);
+        boolean changed = selected != lastNavSelected;
+        boolean reduce = NavTransitions.isReducedMotion(this);
         for (int i = 0; i < navLabels.length; i++) {
             TextView label = navLabels[i];
             if (label == null) continue;
             boolean sel = i == selected;
             label.setTextColor(sel ? activeColor : textColor);
-            label.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            if (m3) {
+                label.setTypeface(Typeface.create(sel ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+            } else {
+                label.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            }
+            View ind = navIndicators != null && i < navIndicators.length ? navIndicators[i] : null;
+            if (ind == null) continue;
+            if (m3 && sel) {
+                ind.setVisibility(View.VISIBLE);
+                if (changed && !reduce) {
+                    // 点击反馈：选中指示胶囊弹性展开（M3 Expressive，仅底栏点击时）
+                    ind.setScaleX(0.4f);
+                    ind.setScaleY(0.4f);
+                    ind.animate().scaleX(1f).scaleY(1f).setDuration(320)
+                            .setInterpolator(M3.spring()).start();
+                } else {
+                    ind.setScaleX(1f);
+                    ind.setScaleY(1f);
+                }
+            } else {
+                ind.animate().cancel();
+                ind.setVisibility(View.INVISIBLE);
+            }
         }
+        lastNavSelected = selected;
     }
 
     // 导航项点击背景（带 ripple 的透明Drawable）
@@ -432,26 +492,51 @@ public class MainActivity extends NavActivity {
 
     // 让首页原生 UI 跟随设置页选择的主题
     private void applyTheme() {
-        boolean gxt = ThemeManager.isGxt(this);
-        // 状态栏与导航栏同色系
-        getWindow().setStatusBarColor(gxt ? 0xFF15202B : 0xFF1976D2);
-        if (root != null) {
-            root.setBackgroundColor(gxt ? 0xFF15202B : 0xFFFFFFFF);
-        }
+        String theme = ThemeManager.themeOf(this);
         // 只有主题真正变化才重建底栏，避免每次 onResume 重建造成返回首页时跳动
-        if (bottomNav != null && appliedGxt != gxt) {
-            mainColumn.removeView(bottomNav);
-            bottomNav = buildBottomNav();
-            mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (!theme.equals(appliedTheme)) {
+            appliedTheme = theme;
+            applyThemeColors();
+            rebuildBottomNav();
+            lastNavSelected = -1;
+            refreshNavSelection();
+        } else {
+            applyThemeColors();
         }
-        appliedGxt = gxt;
+    }
+
+    /** 状态栏、根背景、悬浮按钮按当前主题（native / gxt / m3）着色。 */
+    private void applyThemeColors() {
+        String theme = ThemeManager.themeOf(this);
+        boolean gxt = WidgetProvider.THEME_GXT.equals(theme);
+        boolean m3 = WidgetProvider.THEME_M3.equals(theme);
+        // M3：浅色 surface 状态栏 + 深色图标；gxt 深色；native 蓝
+        getWindow().setStatusBarColor(m3 ? 0xFFF9F9FF : (gxt ? 0xFF15202B : 0xFF1976D2));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            View decor = getWindow().getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            if (m3) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            decor.setSystemUiVisibility(flags);
+        }
+        if (root != null) {
+            root.setBackgroundColor(m3 ? 0xFFF9F9FF : (gxt ? 0xFF15202B : 0xFFFFFFFF));
+        }
         if (pinButton != null) {
-            // 圆角背景：原生风=蓝色，推特风=推特蓝
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(22f);
-            g.setColor(gxt ? 0xFF1D9BF0 : 0xFF1976D2);
-            pinButton.setBackground(g);
+            if (m3) {
+                // M3：primaryContainer 大圆角 FAB，深色图标文字
+                pinButton.setBackground(M3.shape(this, 0xFFD6E3FF, 16f));
+                pinButton.setTextColor(0xFF001B3E);
+                pinButton.setElevation(3f);
+            } else {
+                // 原圆角背景：原生风=蓝色，推特风=推特蓝
+                GradientDrawable g = new GradientDrawable();
+                g.setCornerRadius(22f);
+                g.setColor(gxt ? 0xFF1D9BF0 : 0xFF1976D2);
+                pinButton.setBackground(g);
+                pinButton.setTextColor(0xFFFFFFFF);
+                pinButton.setElevation(8f);
+            }
         }
     }
 
@@ -517,6 +602,11 @@ public class MainActivity extends NavActivity {
                 Log.d(TAG, "Loaded: " + url);
                 ActionExecutor.onPageFinished(MainActivity.this, view, url);
                 refreshNavSelection();
+                // 探测 icity.ly 登录态（登录/退出后及时更新，未登录时禁止编辑个人资料）
+                if (isCityUrl(url) && view != null) {
+                    view.evaluateJavascript(LoginState.PROBE_JS,
+                            value -> LoginState.onProbeResult(getApplicationContext(), value));
+                }
             }
 
             @Override

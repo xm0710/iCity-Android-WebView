@@ -281,21 +281,25 @@ public final class DiaryScraper {
                     + "  if(time.length>32)time=time.slice(0,32);\n"
                     + "  var ts=rt.ts;\n"
                     + "  var isVideo=!!(li.querySelector('video,iframe[src*=\"video\"],iframe[src*=\"youku\"],iframe[src*=\"bilibili\"],iframe[src*=\"qq.com\"],a[href*=\".mp4\"],[class*=\"video-player\"],.video'));\n"
-                    + "  var isImage=false;\n"
+                    + "  var imgs=[];var imgSeen={};\n"
                     + "  if(!isVideo){\n"
-                    + "    var imgs=li.querySelectorAll('.photos img,.line img,img');\n"
-                    + "    for(var j=0;j<imgs.length;j++){\n"
-                    + "      var im=imgs[j];\n"
+                    + "    var nodes=li.querySelectorAll('.photos img,.line img,img');\n"
+                    + "    for(var j=0;j<nodes.length;j++){\n"
+                    + "      var im=nodes[j];\n"
                     + "      if(im.closest&&(im.closest('.avatar')||im.closest('.meta')||im.closest('.meta-top')||im.closest('.meta-bottom')||im.closest('.user'))){continue;}\n"
                     + "      var icls=((im.className||'')+' '+(im.parentNode&&im.parentNode.className||'')+' '+(im.parentNode&&im.parentNode.parentNode&&im.parentNode.parentNode.className||''));\n"
                     + "      var src=im.getAttribute('data-original')||im.getAttribute('data-src')||im.getAttribute('src')||'';\n"
-                    + "      if(!src){continue;}\n"
+                    + "      if(!src||/^data:/i.test(src)){continue;}\n"
                     + "      if(/avatar|emoji|emoticon|icon|badge|sprite|face/i.test(icls)){continue;}\n"
                     + "      if(/avatar|icon|emoji|emoticon|assets|sprt/i.test(src)){continue;}\n"
-                    + "      isImage=true;break;\n"
+                    + "      var abs=icAbs(src);\n"
+                    + "      if(!abs||imgSeen[abs]){continue;}\n"
+                    + "      imgSeen[abs]=1;imgs.push(abs);\n"
+                    + "      if(imgs.length>=9){break;}\n"
                     + "    }\n"
                     + "  }\n"
-                    + "  var item={id:String(id),account:acc,handle:handle,content:content,media:isVideo?'video':(isImage?'image':''),time:time,ts:ts,url:link};\n"
+                    + "  var isImage=imgs.length>0;\n"
+                    + "  var item={id:String(id),account:acc,handle:handle,content:content,media:isVideo?'video':(isImage?'image':''),images:imgs,time:time,ts:ts,url:link};\n"
                     + "  return (item.content||item.media)?item:null;\n"
                     + "}\n"
                     + "function icCollect(doc,st){\n"
@@ -483,6 +487,13 @@ public final class DiaryScraper {
                     d.timeMs = it.optLong("ts", 0L);
                     if (d.timeMs > 0L && d.timeMs < 100000000000L) d.timeMs *= 1000L; // 兼容秒级时间戳
                     d.url = it.optString("url", "").trim();
+                    JSONArray imgs = it.optJSONArray("images");
+                    if (imgs != null) {
+                        for (int j = 0; j < imgs.length() && d.images.size() < 9; j++) {
+                            String u = imgs.optString(j, "").trim();
+                            if (!u.isEmpty() && !d.images.contains(u)) d.images.add(u);
+                        }
+                    }
                     if (d.isUsable()) r.items.add(d);
                 }
             }

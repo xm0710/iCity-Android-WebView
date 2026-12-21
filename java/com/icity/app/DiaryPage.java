@@ -138,6 +138,7 @@ final class DiaryPage {
         syncButton = content.findViewById(R.id.btn_sync);
         syncButton.setBackground(Glass.ghostButton(activity));
         syncButton.setOnClickListener(v -> startSync(false));
+        M3.tap(syncButton);
     }
 
     // ===== 隐藏 WebView：带登录 Cookie 打开时间线，再在页面内全量翻页抓取 =====
@@ -291,6 +292,8 @@ final class DiaryPage {
         statusView.setText(msg);
         if (!all.isEmpty()) DiaryStore.save(activity, all);
         renderList();
+        // M3 Expressive：同步/加载完成时状态文案弹性出现（仅状态反馈，不动列表）
+        M3.pop(statusView);
     }
 
     // ===== 列表渲染 =====
@@ -318,6 +321,7 @@ final class DiaryPage {
         msg.setTextSize(14);
         msg.setTextColor(Glass.textSecondary(activity));
         msg.setLineSpacing(Glass.dp(activity, 2), 1f);
+        M3.type(activity, msg, M3.BODY_MEDIUM);
         card.addView(msg, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -331,6 +335,8 @@ final class DiaryPage {
         btn.setFocusable(true);
         btn.setBackground(Glass.button(activity));
         btn.setPadding(0, Glass.dp(activity, 11), 0, Glass.dp(activity, 11));
+        M3.type(activity, btn, M3.LABEL_LARGE);
+        M3.tap(btn);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.topMargin = Glass.dp(activity, 16);
@@ -379,6 +385,7 @@ final class DiaryPage {
         name.setTextSize(15);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setTextColor(primary);
+        M3.type(activity, name, M3.TITLE_MEDIUM);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         header.addView(name, new LinearLayout.LayoutParams(
@@ -409,6 +416,7 @@ final class DiaryPage {
                 time.setText(timeLabel);
                 time.setTextSize(11);
                 time.setTextColor(hint);
+                M3.type(activity, time, M3.LABEL_SMALL);
                 time.setGravity(Gravity.END);
                 time.setSingleLine(true);
                 time.setEllipsize(TextUtils.TruncateAt.END);
@@ -420,6 +428,7 @@ final class DiaryPage {
                 date.setText(dateLabel);
                 date.setTextSize(10);
                 date.setTextColor(hint);
+                M3.type(activity, date, M3.LABEL_SMALL);
                 date.setGravity(Gravity.END);
                 date.setSingleLine(true);
                 date.setMaxWidth(Glass.dp(activity, 104));
@@ -443,6 +452,7 @@ final class DiaryPage {
             body.setText(bodyText);
             body.setTextSize(15);
             body.setTextColor(primary);
+            M3.type(activity, body, M3.BODY_MEDIUM);
             body.setLineSpacing(Glass.dp(activity, 3), 1f);
             body.setMaxLines(3);
             body.setEllipsize(TextUtils.TruncateAt.END);
@@ -456,16 +466,18 @@ final class DiaryPage {
         LinearLayout footer = new LinearLayout(activity);
         footer.setOrientation(LinearLayout.HORIZONTAL);
         footer.setGravity(Gravity.CENTER_VERTICAL);
-        if (d.hasMedia()) {
+        String mediaSummary = d.mediaSummary();
+        if (!mediaSummary.isEmpty()) {
             TextView chip = new TextView(activity);
-            chip.setText(d.mediaLabel());
+            chip.setText(mediaSummary);
             chip.setTextSize(11);
             chip.setTypeface(Typeface.DEFAULT_BOLD);
             chip.setTextColor(accent);
+            M3.type(activity, chip, M3.LABEL_SMALL);
             chip.setPadding(Glass.dp(activity, 10), Glass.dp(activity, 3),
                     Glass.dp(activity, 10), Glass.dp(activity, 3));
             GradientDrawable cg = new GradientDrawable();
-            cg.setCornerRadius(Glass.dp(activity, 11));
+            cg.setCornerRadius(Glass.dp(activity, Glass.isM3(activity) ? 8 : 11));
             cg.setColor((accent & 0x00FFFFFF) | 0x24000000);
             chip.setBackground(cg);
             footer.addView(chip);
@@ -474,6 +486,7 @@ final class DiaryPage {
         more.setText("查看全文 ›");
         more.setTextSize(12);
         more.setTextColor(hint);
+        M3.type(activity, more, M3.LABEL_MEDIUM);
         more.setGravity(Gravity.END);
         footer.addView(more, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

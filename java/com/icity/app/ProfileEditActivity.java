@@ -70,6 +70,13 @@ public class ProfileEditActivity extends NavActivity {
     protected void onCreate(Bundle savedInstanceState) {
         ThemeManager.apply(this);
         super.onCreate(savedInstanceState);
+        // v1.13：未登录 icity.ly 禁止编辑个人资料（入口已拦截，这里再兜底）
+        if (!LoginState.isLoggedIn(this)) {
+            Toast.makeText(this, "请先在首页登录 icity.ly，登录后才能编辑个人资料",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_profile_edit);
         installPopBack();
 
@@ -93,6 +100,7 @@ public class ProfileEditActivity extends NavActivity {
         TextView pick = findViewById(R.id.btn_pick_avatar);
         pick.setBackground(Glass.ghostButton(this));
         pick.setOnClickListener(v -> pickAvatar());
+        M3.tap(pick);
 
         inputNickname = findViewById(R.id.input_nickname);
         inputAccount = findViewById(R.id.input_account);
@@ -113,6 +121,7 @@ public class ProfileEditActivity extends NavActivity {
         saveButton = findViewById(R.id.btn_save);
         saveButton.setBackground(Glass.button(this));
         saveButton.setOnClickListener(v -> saveProfile());
+        M3.tap(saveButton);
 
         // 网页版编辑入口（保留原有的 icity.ly 资料编辑能力）
         findViewById(R.id.btn_web_edit).setOnClickListener(v -> {
@@ -176,6 +185,12 @@ public class ProfileEditActivity extends NavActivity {
 
     private void saveProfile() {
         if (syncRunning) return;
+        if (!LoginState.isLoggedIn(this)) {
+            Toast.makeText(this, "请先在首页登录 icity.ly，登录后才能保存个人资料",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         String nick = inputNickname.getText().toString().trim();
         String acc = inputAccount.getText().toString().trim();
         String weather = inputWeather.getText().toString().trim();

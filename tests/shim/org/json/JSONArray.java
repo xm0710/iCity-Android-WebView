@@ -25,6 +25,16 @@ public class JSONArray {
         return list.size();
     }
 
+    public String optString(int i, String def) {
+        if (i < 0 || i >= list.size()) return def;
+        Object v = list.get(i);
+        return v instanceof String ? (String) v : def;
+    }
+
+    public String optString(int i) {
+        return optString(i, "");
+    }
+
     public JSONObject optJSONObject(int i) {
         if (i < 0 || i >= list.size()) return null;
         Object v = list.get(i);

@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.12 |
+| 文档版本 | v1.13 |
 | 日期 | 2026-12-21 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 34 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`；v1.10 新增 `ProfileSync` 并改日记时间展示/排序；v1.11 改 `Diary`/`DiaryScraper`/`Updater`/`UpdateActivity`/`SaveImageActivity`/`WidgetProvider` 与 4 套小部件布局；v1.12 改 `TabHostController`/`NavTransitions`/`NavActivity`/`NavBack`/`NavApi33`/`MainActivity`/`ActionExecutor`/`AccountCardController` 并删除 `PageBack`/`NavApi34`，共 32 个） |
-| 资源 | 12 个布局（v1.9 新增 `activity_update`；`activity_diary` / `activity_diary_detail` / `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、`drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.12 重新构建，330,672 字节，SHA-256 `04170119…46caede1`），versionName 1.12 / versionCode 13 |
-| 测试 | `test.sh`：JVM 488 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + V110LogicTest 48 + V111LogicTest 23 + 结构守卫 275）+ APK 核对 3 项 = 491 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.12`（历史 `v1.1` ~ `v1.11`） |
+| 源码 | `java/com/icity/app/` 34 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`；v1.10 新增 `ProfileSync` 并改日记时间展示/排序；v1.11 改 `Diary`/`DiaryScraper`/`Updater`/`UpdateActivity`/`SaveImageActivity`/`WidgetProvider` 与 4 套小部件布局；v1.12 改 `TabHostController`/`NavTransitions`/`NavActivity`/`NavBack`/`NavApi33`/`MainActivity`/`ActionExecutor`/`AccountCardController` 并删除 `PageBack`/`NavApi34`，共 32 个；v1.13 新增 `LoginState` `ImageLoader` `M3`，共 35 个） |
+| 资源 | 12 个布局（v1.9 新增 `activity_update`；`activity_diary` / `activity_diary_detail` / `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、`drawable/ic_diary.xml`+`ic_diary_light.xml`+`m3_dialog_bg.xml`（v1.13，对话框 28dp 圆角底）、`raw/apache_license.txt`、`xml/widget_info.xml` |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.13 重新构建，343,037 字节，SHA-256 `9713da028895066f717cb06f44f3691603b60a54046fed3110b8716c170369cb`），versionName 1.13 / versionCode 14 |
+| 测试 | `test.sh`：JVM 532 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + V110LogicTest 48 + V111LogicTest 23 + V113LogicTest 28 + 结构守卫 291）+ APK 核对 3 项 = 535 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.13`（历史 `v1.1` ~ `v1.12`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -98,7 +98,13 @@ v1.12  ✅ 已完成并发布（2026-12-21）
  ├─ 阶段 44 首页提示与底栏流畅化（去掉「已回到首页」Toast；`ActionExecutor` 同 URL 不重复 `loadUrl`；`MainActivity.onNavClick` 先高亮选中；`TabHostController` 非当前页 `INVISIBLE` 保留布局 + `setZ` 调层级 + `pendingTab` 连点排队 + `cancelAnim`；`AccountCardController` 头像内存缓存）
  └─ 阶段 45 页面转场交还系统原生 + 收尾（API 34+ 直接 `startActivity`/`finish` 不覆写窗口转场；删除 `PageBack`/`NavApi34`/自绘手势进度/活跃栈，`NavBack` 只留 `onBack()`，API 33+ 统一 `OnBackInvokedCallback`；API<34 保留整页并排滑动；新增守卫 6 项并改写旧守卫，JVM 488 + APK 3 = 491 全绿；v1.12 公告/文档/发布同步）
 
-v1.13+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.13  ✅ 已完成并发布（2026-12-21）
+ ├─ 阶段 46 未登录禁止编辑个人资料（LoginState PROBE_JS 首页加载探测 + icity_logged_in 持久化；账号卡片「登录后编辑」提示并回首页；ProfileEditActivity onCreate/saveProfile 双拦截）
+ ├─ 阶段 47 日记图文详情（DiaryScraper 收集 images ≤9；Diary/DiaryStore/merge 图片字段与 mediaSummary；ImageLoader 内存+磁盘缓存+下采样+Cookie；DiaryDetailActivity 朋友圈式网格 1/2/3 列 + 全屏查看器 + 旧缓存提示）
+ ├─ 阶段 48 Material 3 主题（THEME_M3 + AppTheme.M3 + 11 颜色角色 + M3 字阶/圆角/按钮/28dp 对话框 + 底栏指示胶囊；M3.spring/tap/pop 只挂关键状态；设置页三项单选默认原生；小部件/存为图片适配）
+ └─ 阶段 49 收尾（测试与文档、真机实测、发版：新增 V113LogicTest 28 + v113Guards 16；JVM 532 + APK 3 = 535 全绿；模拟器实测未登录拦截/M3/日记详情；v1.13 公告/文档/发布同步）
+
+v1.14+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -253,13 +259,24 @@ v1.13+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.13+ 候选清单（未排期，需用户拍板）
+## 2.12 v1.13 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 46 未登录禁编辑 | 没登录不能编辑个人资料 | `LoginState`（`PROBE_JS` 探测登录落地页/已登录标记、`onProbeResult`、默认 false）；`MainActivity.onPageFinished` 对 icity 页面 `evaluateJavascript`；`AccountCardController` 未登录按钮「登录后编辑」+ Toast + `host.openHomeTab()`；`ProfileEditActivity.onCreate/saveProfile` 双拦截；`SettingsPage.Host.openHomeTab()` | 守卫 v113Guards 前 6 项 + 模拟器实测未登录拦截与恢复登录 |
+| 47 日记图文详情 | 点开日记像朋友圈一样看全文与图片 | `DiaryScraper.icParseLi` 收集 `images`（≤9、去重、排除 data:）；`Diary.images`/`hasMedia`/`mediaSummary`/`enrichFromExisting`；`DiaryStore` 读写 `images`；`ImageLoader`；`activity_diary_detail.xml` 重写；`DiaryDetailActivity` 网格 + 全屏查看 + 旧缓存提示；`DiaryPage` 摘要 | `V113LogicTest` 28 项 + 守卫图片/详情项 + 模拟器注入数据实测（3/4/1 图、旧缓存无图、全屏看图） |
+| 48 Material 3 主题 | 新增 M3 主题并注册，默认不变，Expressive 适度 | `WidgetProvider.THEME_M3`；`ThemeManager` 三分支与 `isM3`；`AppTheme.M3`+`AppTheme.M3.Dialog`+`m3_dialog_bg`；attrs 11 角色；`Glass`/`GlassCard`/`M3`；`SettingsPage` 三项单选与 `themeLabel`；`MainActivity` 底栏指示胶囊/`appliedTheme`/`applyThemeColors`；各页与 `WidgetProvider`/`SaveImageActivity` M3 配色；Expressive 仅底栏/卡片/同步完成/更新完成/图片加载/按钮按压 | 守卫 M3 角色/字阶/动效挂载点项 + 模拟器切 M3 截图与切回原生 |
+| 49 收尾 | 测试、文档、真机验证、发版 | JVM 532（+V113LogicTest 28、v113Guards 16、守卫 291）+ APK 3 = 535 全绿；模拟器 19 项 + v1.13 人工脚本实测（root 暂存 Cookie/注入 diaries.json，验证后恢复并清理）；v1.13 公告；文档与 memory 同步；GitHub main + tag `v1.13` + Release 附件校验 | `bash test.sh` 全绿 + Release v1.13 附件 343,037 字节与 SHA `9713da02…70369cb` 一致 |
+
+---
+
+## 3. v1.14+ 候选清单（未排期，需用户拍板）
 
 > 已随 v1.9 落地：C1 下载进度可视化（更新页进度条 + 字节文案）、C2 更新公告全文可滚动（`UpdateActivity` 第二块卡片 Markdown 渲染）、C7 主题切换去掉 `recreate()` 闪烁（设置页原地 `rebuildForTheme` + 重建底栏）。
 
 | 编号 | 候选 | 动机 | 验收标准 | 状态 |
 |---|---|---|---|---|
-| C3 | 第三套主题 / 跟随系统深浅色 | 用户可能想再选 | 新主题只扩展 `attrs.xml` 与 `ThemeManager`，不动布局结构 | 待定 |
+| C3 | 跟随系统深浅色（第三套主题 Material 3 已随 v1.13 落地） | 用户可能想再选 | 新主题只扩展 `attrs.xml` 与 `ThemeManager`，不动布局结构 | 待定 |
 | C4 | 小部件增加更多样式或尺寸档 | 仿 KWGT 模板迭代 | 新布局过 RemoteViews 白名单守卫、嵌套 ≤ 10 | 待定 |
 | C5 | CI 增加 `test` 步骤（ubuntu runner 上跑 JVM 分支，APK 校验跳过或装 aapt2） | 发版前自动挡错误 | workflow 先跑测试再发 Release；`test.sh` 支持无 aapt2 降级 | 待定 |
 | C6 | 换正式 release keystore（弃用 debug 签名） | 目前 debug 密钥入库为可覆盖安装 | 升级前需用户确认「老包可覆盖」路径 | 待定（有破坏覆盖安装风险） |

@@ -20,6 +20,7 @@ public class Diary {
     public String handle = "";    // @账号标识（可选）
     public String content = "";   // 日记正文（完整内容）
     public String media = "";     // "" / "image" / "video"
+    public final List<String> images = new ArrayList<String>(); // 图片原图 URL（最多 9 张）
     public String time = "";      // 发布时间（站点原文，可空）
     public long timeMs = 0L;     // 发布时间毫秒时间戳（0=未知，由站点 datetime/title 解析）
     public String url = "";       // 原帖链接（可空）
@@ -224,12 +225,23 @@ public class Diary {
     }
 
     public boolean hasMedia() {
-        return "image".equals(media) || "video".equals(media);
+        return "image".equals(media) || "video".equals(media)
+                || (images != null && !images.isEmpty());
     }
 
     /** 媒体标签：直接显示「图片」或「视频」。 */
     public String mediaLabel() {
-        return "video".equals(media) ? "视频" : ("image".equals(media) ? "图片" : "");
+        if ("video".equals(media)) return "视频";
+        if ("image".equals(media) || (images != null && !images.isEmpty())) return "图片";
+        return "";
+    }
+
+    /** 媒体摘要：列表/详情用，「图片 · 3 张」/「视频」/ 空。 */
+    public String mediaSummary() {
+        if ("video".equals(media)) return "视频";
+        int n = images == null ? 0 : images.size();
+        if (n > 0) return n > 1 ? "图片 · " + n + " 张" : "图片";
+        return "image".equals(media) ? "图片" : "";
     }
 
     /** 去重键：优先原帖链接，其次站点 id，最后用正文哈希兜底。 */
@@ -291,6 +303,10 @@ public class Diary {
             if ((d.time == null || d.time.trim().isEmpty()) && e.time != null) d.time = e.time;
             if ((d.account == null || d.account.isEmpty()) && e.account != null) d.account = e.account;
             if ((d.handle == null || d.handle.isEmpty()) && e.handle != null) d.handle = e.handle;
+            // 新抓取没带图片 URL 时沿用旧缓存的图片，避免同步后详情页图片消失
+            if (d.images.isEmpty() && e.images != null && !e.images.isEmpty()) {
+                d.images.addAll(e.images);
+            }
             return;
         }
     }

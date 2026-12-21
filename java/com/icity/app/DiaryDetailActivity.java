@@ -1,22 +1,38 @@
 package com.icity.app;
 
-import android.app.Activity;
+import android.app.Dialog;
 import android.content.Intent;
-import android.graphics.Typeface;
+import android.graphics.Bitmap;
+import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.animation.OvershootInterpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.List;
+
 /**
- * 日记次级页：展示单篇日记的完整内容（列表里被淡化省略的正文在这里全文显示），
- * 同时显示账号名称、时间与「图片」/「视频」标签（不显示头像）；可「查看原帖」回到首页 WebView。
+ * 日记次级页（v1.13 重做图文详情）：把单篇日记像朋友圈单独点开一样完整展示——
+ * 账号名称 / 时间 / 全文 / 图片网格（1 张通栏、2–4 张两列、5–9 张三列，圆角裁切、缓存加载、
+ * 点图全屏查看）/ 视频标签；不显示头像。可「查看原帖」回到首页 WebView。
+ * M3 主题下：字阶（headlineSmall / titleLarge / bodyLarge / labelMedium）、大圆角图片，
+ * 图片加载完成时弹性放大淡入（M3 Expressive，加载完成反馈，减弱动态下关闭）。
  */
 public class DiaryDetailActivity extends NavActivity {
 
     public static final String EXTRA_KEY = "diary_key";
+
+    private boolean m3;
+    private TextView mediaView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,13 +40,17 @@ public class DiaryDetailActivity extends NavActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_diary_detail);
         installPopBack();
+        m3 = Glass.isM3(this);
 
         findViewById(R.id.detail_root).setBackground(Glass.page(this));
         findViewById(R.id.btn_detail_back).setOnClickListener(v -> NavTransitions.pop(this));
-        findViewById(R.id.btn_back_list).setOnClickListener(v -> NavTransitions.pop(this));
-        findViewById(R.id.btn_back_list).setBackground(Glass.ghostButton(this));
+        TextView backList = findViewById(R.id.btn_back_list);
+        backList.setOnClickListener(v -> NavTransitions.pop(this));
+        backList.setBackground(Glass.ghostButton(this));
         TextView openPost = findViewById(R.id.btn_open_post);
         openPost.setBackground(Glass.button(this));
+        M3.tap(backList);
+        M3.tap(openPost);
 
         final Diary diary = DiaryStore.find(this, getIntent().getStringExtra(EXTRA_KEY));
         if (diary == null) {
@@ -39,17 +59,21 @@ public class DiaryDetailActivity extends NavActivity {
             return;
         }
 
+        TextView titleView = findViewById(R.id.detail_title);
         TextView accountView = findViewById(R.id.detail_account);
         TextView handleView = findViewById(R.id.detail_handle);
         TextView timeView = findViewById(R.id.detail_time);
         TextView dateView = findViewById(R.id.detail_date);
         TextView contentView = findViewById(R.id.detail_content);
-        TextView mediaView = findViewById(R.id.detail_media);
+        mediaView = findViewById(R.id.detail_media);
 
         String account = !diary.account.isEmpty() ? diary.account
                 : getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
                 .getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
         accountView.setText(account);
+        M3.type(this, titleView, M3.HEADLINE_SMALL);
+        M3.type(this, accountView, M3.TITLE_LARGE);
+        M3.type(this, contentView, M3.BODY_LARGE);
         if (!diary.handle.isEmpty() && !diary.handle.equalsIgnoreCase("@" + account)) {
             handleView.setText(diary.handle);
             handleView.setVisibility(View.VISIBLE);
@@ -71,18 +95,7 @@ public class DiaryDetailActivity extends NavActivity {
             dateView.setVisibility(View.GONE);
         }
         contentView.setText(diary.displayContent());
-
-        if (diary.hasMedia()) {
-            mediaView.setText(diary.mediaLabel());
-            int accent = Glass.accent(this);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(Glass.dp(this, 12));
-            bg.setColor((accent & 0x00FFFFFF) | 0x24000000);
-            mediaView.setBackground(bg);
-            mediaView.setVisibility(View.VISIBLE);
-        } else {
-            mediaView.setVisibility(View.GONE);
-        }
+        renderImages(diary);
 
         if (TextUtils.isEmpty(diary.url)) {
             openPost.setVisibility(View.GONE);
@@ -94,5 +107,150 @@ public class DiaryDetailActivity extends NavActivity {
                 NavTransitions.backToRoot(this, i);
             });
         }
+    }
+
+    /** 媒体标签 + 图片网格（旧缓存只有 media 标签时给出重新同步提示）。 */
+    private void renderImages(final Diary diary) {
+        final LinearLayout box = findViewById(R.id.detail_images);
+        final List<String> urls = diary.images;
+        if (urls == null || urls.isEmpty()) {
+            box.setVisibility(View.GONE);
+            if (diary.hasMedia()) {
+                showMediaChip(diary.mediaLabel());
+                if ("image".equals(diary.media)) {
+                    mediaView.setText("图片 · 旧缓存未含图，回日记页点「同步」重新抓取后可在详情查看");
+                }
+            } else {
+                mediaView.setVisibility(View.GONE);
+            }
+            return;
+        }
+        box.setVisibility(View.VISIBLE);
+        showMediaChip(diary.mediaSummary());
+        final int cols = urls.size() == 1 ? 1 : (urls.size() <= 4 ? 2 : 3);
+        box.post(() -> {
+            int w = box.getWidth();
+            if (w <= 0) w = getResources().getDisplayMetrics().widthPixels - Glass.dp(this, 72);
+            buildGrid(box, urls, cols, w);
+        });
+    }
+
+    private void showMediaChip(String label) {
+        if (label == null || label.isEmpty()) {
+            mediaView.setVisibility(View.GONE);
+            return;
+        }
+        mediaView.setText(label);
+        int accent = Glass.accent(this);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(Glass.dp(this, m3 ? 8 : 12));
+        bg.setColor((accent & 0x00FFFFFF) | (m3 ? 0x2E000000 : 0x24000000));
+        mediaView.setBackground(bg);
+        mediaView.setVisibility(View.VISIBLE);
+    }
+
+    /** 朋友圈式网格：1 张通栏大图，2–4 张两列，5–9 张三列；圆角裁切占位 + 加载完成后淡入。 */
+    private void buildGrid(LinearLayout box, final List<String> urls, int cols, int availW) {
+        box.removeAllViews();
+        final int gap = Glass.dp(this, 4);
+        final int cellW = cols == 1 ? availW : (availW - gap * (cols - 1)) / cols;
+        final int radius = Glass.dp(this, cols == 1 ? (m3 ? 20 : 16) : (m3 ? 12 : 10));
+        final int cellH = cols == 1
+                ? Math.min(Math.round(cellW * 0.72f), Glass.dp(this, 340))
+                : cellW;
+        final int placeholder = Glass.attr(this, R.attr.icitySurfaceContainerHighest,
+                m3 ? 0xFFE1E2E9 : 0xFFE8EEF5);
+        final boolean reduce = NavTransitions.isReducedMotion(this);
+        int rows = (urls.size() + cols - 1) / cols;
+        for (int r = 0; r < rows; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (r > 0) rlp.topMargin = gap;
+            for (int c = 0; c < cols; c++) {
+                final int idx = r * cols + c;
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(cellW, cellH);
+                if (c > 0) clp.leftMargin = gap;
+                if (idx >= urls.size()) {
+                    View space = new View(this);
+                    space.setLayoutParams(clp);
+                    row.addView(space);
+                    continue;
+                }
+                final String url = urls.get(idx);
+                final ImageView iv = new ImageView(this);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iv.setLayoutParams(clp);
+                iv.setBackground(roundedFill(placeholder, radius));
+                iv.setClipToOutline(true);
+                iv.setOutlineProvider(roundOutline(radius));
+                iv.setContentDescription("日记图片 " + (idx + 1));
+                final int fw = cellW, fh = cellH;
+                ImageLoader.load(this, iv, url, fw, fh, (bm, fromCache) -> {
+                    if (bm == null) return;
+                    if (fromCache) return;
+                    if (m3 && !reduce) {
+                        // 加载完成：弹性放大淡入（M3 Expressive 反馈）
+                        iv.setAlpha(0f);
+                        iv.setScaleX(0.9f);
+                        iv.setScaleY(0.9f);
+                        iv.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                                .setDuration(300).setInterpolator(new OvershootInterpolator(1.4f)).start();
+                    } else if (!reduce) {
+                        iv.setAlpha(0f);
+                        iv.animate().alpha(1f).setDuration(180).start();
+                    }
+                });
+                iv.setOnClickListener(v -> {
+                    Bitmap bm = ImageLoader.cached(url);
+                    if (bm == null) {
+                        Toast.makeText(this, "图片还在加载，请稍候", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    showImageViewer(bm);
+                });
+                row.addView(iv);
+            }
+            box.addView(row, rlp);
+        }
+    }
+
+    /** 点图全屏查看（黑底、fitCenter，点一下关闭）。 */
+    private void showImageViewer(Bitmap bm) {
+        final Dialog d = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(0xFF000000);
+        final ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iv.setImageBitmap(bm);
+        frame.addView(iv, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        frame.setOnClickListener(v -> d.dismiss());
+        d.setContentView(frame);
+        d.show();
+        if (m3 && !NavTransitions.isReducedMotion(this)) {
+            iv.setAlpha(0f);
+            iv.setScaleX(0.92f);
+            iv.setScaleY(0.92f);
+            iv.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setDuration(280).setInterpolator(new OvershootInterpolator(1.3f)).start();
+        }
+    }
+
+    private static GradientDrawable roundedFill(int color, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radius);
+        return g;
+    }
+
+    private static ViewOutlineProvider roundOutline(final int radius) {
+        return new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            }
+        };
     }
 }

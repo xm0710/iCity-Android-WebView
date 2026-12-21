@@ -5,6 +5,7 @@
     android:layout_height="match_parent">
 
     <ScrollView
+        android:id="@+id/detail_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
@@ -39,6 +40,7 @@
                     android:background="?android:attr/selectableItemBackgroundBorderless" />
 
                 <TextView
+                    android:id="@+id/detail_title"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -49,16 +51,16 @@
                     android:textColor="?attr/icityTextPrimary" />
             </LinearLayout>
 
-            <!-- 全文卡片：账号名称 + 时间 + 完整内容 + 媒体标签（不记录头像） -->
+            <!-- 全文卡片：账号名称 + 时间 + 完整内容 + 图片网格 + 媒体标签（不记录头像） -->
             <com.icity.app.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="14dp"
                 android:orientation="vertical"
-                android:paddingLeft="20dp"
-                android:paddingRight="20dp"
-                android:paddingTop="20dp"
-                android:paddingBottom="20dp">
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:paddingTop="18dp"
+                android:paddingBottom="18dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -66,43 +68,56 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
-                    <TextView
-                        android:id="@+id/detail_account"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="账号名称"
-                        android:textSize="17sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/icityTextPrimary" />
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/detail_handle"
+                        <TextView
+                            android:id="@+id/detail_account"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="账号名称"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            android:textColor="?attr/icityTextPrimary" />
+
+                        <TextView
+                            android:id="@+id/detail_handle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@账号"
+                            android:textSize="13sp"
+                            android:textColor="?attr/icityAccent" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginLeft="8dp"
-                        android:text="@账号"
-                        android:textSize="13sp"
-                        android:textColor="?attr/icityAccent" />
+                        android:orientation="vertical"
+                        android:gravity="end">
+
+                        <TextView
+                            android:id="@+id/detail_time"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text=""
+                            android:textSize="13sp"
+                            android:textColor="?attr/icityTextSecondary" />
+
+                        <TextView
+                            android:id="@+id/detail_date"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text=""
+                            android:textSize="11sp"
+                            android:textColor="?attr/icityTextHint"
+                            android:visibility="gone" />
+                    </LinearLayout>
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/detail_time"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text=""
-                    android:textSize="12sp"
-                    android:textColor="?attr/icityTextHint" />
-
-                <TextView
-                    android:id="@+id/detail_date"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text=""
-                    android:textSize="11sp"
-                    android:textColor="?attr/icityTextHint"
-                    android:visibility="gone" />
 
                 <View
                     android:layout_width="match_parent"
@@ -115,17 +130,26 @@
                     android:id="@+id/detail_content"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:lineSpacingExtra="4dp"
+                    android:lineSpacingExtra="6dp"
                     android:text=""
-                    android:textSize="15sp"
+                    android:textSize="16sp"
                     android:textColor="?attr/icityTextPrimary"
                     android:textIsSelectable="true" />
+
+                <!-- 图片网格（按张数 1 / 2 列 / 3 列，由代码动态填充） -->
+                <LinearLayout
+                    android:id="@+id/detail_images"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/detail_media"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="12dp"
                     android:paddingLeft="10dp"
                     android:paddingRight="10dp"
                     android:paddingTop="4dp"

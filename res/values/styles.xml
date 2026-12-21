@@ -19,6 +19,17 @@
         <item name="icityIconBg">#1976D2</item>
         <item name="icityNavBg">#FFFFFF</item>
         <item name="icityNavInactive">#5F6368</item>
+        <item name="icityPrimaryContainer">#D3E3FD</item>
+        <item name="icityOnPrimaryContainer">#041E49</item>
+        <item name="icitySecondaryContainer">#E3ECF8</item>
+        <item name="icityOnSecondaryContainer">#1F1F1F</item>
+        <item name="icityTertiaryContainer">#E8DDF5</item>
+        <item name="icityOnTertiaryContainer">#2A1A3A</item>
+        <item name="icitySurfaceContainer">#F1F5FB</item>
+        <item name="icitySurfaceContainerHigh">#E9EFF8</item>
+        <item name="icitySurfaceContainerHighest">#E1E9F4</item>
+        <item name="icityOutline">#9AA0A6</item>
+        <item name="icityOutlineVariant">#E6E8EB</item>
     </style>
 
     <!-- 谷歌·推特风：深色 Material + 推特蓝强调 -->
@@ -40,6 +51,17 @@
         <item name="icityIconBg">#1D9BF0</item>
         <item name="icityNavBg">#15202B</item>
         <item name="icityNavInactive">#8B98A5</item>
+        <item name="icityPrimaryContainer">#1C3B55</item>
+        <item name="icityOnPrimaryContainer">#CFE8FF</item>
+        <item name="icitySecondaryContainer">#26384A</item>
+        <item name="icityOnSecondaryContainer">#E7E9EA</item>
+        <item name="icityTertiaryContainer">#3A2E4A</item>
+        <item name="icityOnTertiaryContainer">#F0DCF7</item>
+        <item name="icitySurfaceContainer">#1B2735</item>
+        <item name="icitySurfaceContainerHigh">#202D3C</item>
+        <item name="icitySurfaceContainerHighest">#263443</item>
+        <item name="icityOutline">#6E7B88</item>
+        <item name="icityOutlineVariant">#2F3B48</item>
     </style>
     <!-- 桌面小部件配置：保留系统对话框形态，同时提供 App 主题语义色（供布局 attr 解析） -->
     <style name="AppTheme.WidgetDialog" parent="@android:style/Theme.Material.Light.DialogWhenLarge">
@@ -56,5 +78,62 @@
         <item name="icityIconBg">#1976D2</item>
         <item name="icityNavBg">#FFFFFF</item>
         <item name="icityNavInactive">#5F6368</item>
+        <item name="icityPrimaryContainer">#D3E3FD</item>
+        <item name="icityOnPrimaryContainer">#041E49</item>
+        <item name="icitySecondaryContainer">#E3ECF8</item>
+        <item name="icityOnSecondaryContainer">#1F1F1F</item>
+        <item name="icityTertiaryContainer">#E8DDF5</item>
+        <item name="icityOnTertiaryContainer">#2A1A3A</item>
+        <item name="icitySurfaceContainer">#F1F5FB</item>
+        <item name="icitySurfaceContainerHigh">#E9EFF8</item>
+        <item name="icitySurfaceContainerHighest">#E1E9F4</item>
+        <item name="icityOutline">#9AA0A6</item>
+        <item name="icityOutlineVariant">#E6E8EB</item>
+    </style>
+
+    <!-- Material 3（v1.13 新主题）：M3 颜色角色 + 字阶 + 圆角尺度 + Expressive 状态反馈 -->
+    <style name="AppTheme.M3" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F9F9FF</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:colorAccent">#415F91</item>
+        <item name="android:statusBarColor">#F9F9FF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#F3F3FA</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:alertDialogTheme">@style/AppTheme.M3.Dialog</item>
+        <!-- M3 颜色角色 -->
+        <item name="icityPageBg">#F9F9FF</item>
+        <item name="icityCardBg">#F3F3FA</item>
+        <item name="icityCardStroke">#C4C6D0</item>
+        <item name="icityTextPrimary">#191C20</item>
+        <item name="icityTextSecondary">#44474E</item>
+        <item name="icityTextHint">#74777F</item>
+        <item name="icityAccent">#415F91</item>
+        <item name="icityDivider">#E1E2E9</item>
+        <item name="icityIconBg">#415F91</item>
+        <item name="icityNavBg">#EDEDF4</item>
+        <item name="icityNavInactive">#44474E</item>
+        <item name="icityPrimaryContainer">#D6E3FF</item>
+        <item name="icityOnPrimaryContainer">#001B3E</item>
+        <item name="icitySecondaryContainer">#DAE2F9</item>
+        <item name="icityOnSecondaryContainer">#131C2B</item>
+        <item name="icityTertiaryContainer">#FAD8FD</item>
+        <item name="icityOnTertiaryContainer">#28132E</item>
+        <item name="icitySurfaceContainer">#EDEDF4</item>
+        <item name="icitySurfaceContainerHigh">#E7E8EE</item>
+        <item name="icitySurfaceContainerHighest">#E1E2E9</item>
+        <item name="icityOutline">#74777F</item>
+        <item name="icityOutlineVariant">#C4C6D0</item>
+    </style>
+
+    <!-- Material 3 对话框：28dp 大圆角 + surfaceContainer 底 -->
+    <style name="AppTheme.M3.Dialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/m3_dialog_bg</item>
+        <item name="android:colorAccent">#415F91</item>
+        <item name="android:colorControlActivated">#415F91</item>
+        <item name="android:colorControlNormal">#44474E</item>
+        <item name="android:textColorPrimary">#191C20</item>
+        <item name="android:textColorSecondary">#44474E</item>
     </style>
 </resources>

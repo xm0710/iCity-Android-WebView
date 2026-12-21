@@ -26,6 +26,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.text.TextUtils;
 
 import java.io.File;
@@ -41,8 +42,14 @@ import java.io.File;
  */
 public class AccountCardController {
 
+    /** 未登录时点「个人信息编辑」：提示后跳回首页标签去登录。 */
+    public interface Host {
+        void openHomeTab();
+    }
+
     private final Activity activity;
     private final FrameLayout root;   // 全屏根容器：承载遮罩与展开层
+    private final Host host;
     private final int DUR = (int) NavTransitions.DURATION_MS; // 280ms
     private static final float MORPH_END = 180f / 280f;   // 容器/圆角/遮罩完成
     private static final float SUMMARY_END = 70f / 280f;  // 摘要淡出完成
@@ -68,10 +75,11 @@ public class AccountCardController {
     private ImageView avatarView;
     private int radiusCollapsed, radiusExpanded;
 
-    public AccountCardController(Activity activity, FrameLayout root) {
+    public AccountCardController(Activity activity, FrameLayout root, Host host) {
         this.activity = activity;
         this.root = root;
-        radiusCollapsed = dp(18);
+        this.host = host;
+        radiusCollapsed = dp(isM3() ? 20 : 18);
         radiusExpanded = dp(0); // 展开到全屏，圆角归零
     }
 
@@ -86,12 +94,23 @@ public class AccountCardController {
                 sp.getString(WidgetProvider.KEY_THEME, WidgetProvider.THEME_NATIVE));
     }
 
+    private boolean isM3() {
+        return Glass.isM3(activity);
+    }
+
     private GradientDrawable cardGradient() {
-        GradientDrawable g = isGxt()
-                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                        new int[]{0xFF1D9BF0, 0xFF0F6FAE})
-                : new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                        new int[]{0xFF455A9E, 0xFF222C5C});
+        GradientDrawable g;
+        if (isM3()) {
+            // M3：primary 系实色大圆角卡片（Expressive 色块），白色文字保持对比度
+            g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFF4C6A9E, 0xFF3A5789});
+        } else if (isGxt()) {
+            g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFF1D9BF0, 0xFF0F6FAE});
+        } else {
+            g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFF455A9E, 0xFF222C5C});
+        }
         g.setCornerRadius(radiusCollapsed);
         return g;
     }
@@ -233,7 +252,7 @@ public class AccountCardController {
 
     private void buildOverlay() {
         boolean gxt = isGxt();
-        int cardBg = gxt ? 0xFF15202B : 0xFFFFFFFF;
+        int cardBg = isM3() ? 0xFFF9F9FF : (gxt ? 0xFF15202B : 0xFFFFFFFF);
 
         scrim = new View(activity);
         scrim.setBackgroundColor(0xFF000000);
@@ -251,7 +270,7 @@ public class AccountCardController {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // 详情始终按最终全屏排版（不缩放、不逐帧重排文字），只按动画矩形裁剪 + 淡入
-        detailView = buildDetail(gxt);
+        detailView = buildDetail(gxt, isM3());
         detailView.setAlpha(0f);
         detailClip = new ClipFrame(activity);
         detailClip.addView(detailView, new FrameLayout.LayoutParams(
@@ -288,11 +307,11 @@ public class AccountCardController {
         return s;
     }
 
-    private View buildDetail(boolean gxt) {
-        int primary = gxt ? 0xFFE7E9EA : 0xFF1A1A1A;
-        int second = gxt ? 0xFF8B98A5 : 0xFF6B7280;
-        int accent = gxt ? 0xFF1D9BF0 : 0xFF1976D2;
-        int dividerColor = gxt ? 0xFF2F3B48 : 0xFFECECEC;
+    private View buildDetail(boolean gxt, boolean m3) {
+        int primary = m3 ? 0xFF191C20 : (gxt ? 0xFFE7E9EA : 0xFF1A1A1A);
+        int second = m3 ? 0xFF44474E : (gxt ? 0xFF8B98A5 : 0xFF6B7280);
+        int accent = m3 ? 0xFF415F91 : (gxt ? 0xFF1D9BF0 : 0xFF1976D2);
+        int dividerColor = m3 ? 0xFFC4C6D0 : (gxt ? 0xFF2F3B48 : 0xFFECECEC);
 
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
         String nick = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
@@ -367,12 +386,14 @@ public class AccountCardController {
         nickTv.setTextSize(22);
         nickTv.setTypeface(Typeface.DEFAULT_BOLD);
         nickTv.setTextColor(primary);
+        M3.type(activity, nickTv, M3.TITLE_LARGE);
         nickTv.setSingleLine(true);
         nameRow.addView(nickTv, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        final boolean loggedIn = LoginState.isLoggedIn(activity);
         TextView edit = new TextView(activity);
-        edit.setText("个人信息编辑");
+        edit.setText(loggedIn ? "个人信息编辑" : "登录后编辑");
         edit.setTextSize(13);
         edit.setTextColor(Color.WHITE);
         edit.setGravity(Gravity.CENTER);
@@ -380,9 +401,18 @@ public class AccountCardController {
         edit.setPadding(dp(14), dp(8), dp(14), dp(8));
         GradientDrawable eb = new GradientDrawable();
         eb.setColor(accent);
-        eb.setCornerRadius(dp(18));
+        eb.setCornerRadius(dp(m3 ? 20 : 18));
         edit.setBackground(eb);
+        M3.type(activity, edit, M3.LABEL_LARGE);
         edit.setOnClickListener(v -> {
+            // v1.13：未登录 icity.ly 不允许编辑个人资料，提示后回首页登录
+            if (!LoginState.isLoggedIn(activity)) {
+                Toast.makeText(activity, "请先在首页登录 icity.ly，登录后才能编辑个人资料",
+                        Toast.LENGTH_LONG).show();
+                collapse();
+                if (host != null) host.openHomeTab();
+                return;
+            }
             // 直接按普通二级页推进；卡片状态在设置页 onStop 时无动画重置，返回看到普通卡片
             NavTransitions.push(activity, new Intent(activity, ProfileEditActivity.class));
         });
@@ -405,9 +435,12 @@ public class AccountCardController {
 
         TextView bioTv = new TextView(activity);
         boolean hasBio = !bio.isEmpty();
-        bioTv.setText(hasBio ? bio : "还没有个性签名，点「个人信息编辑」写一句吧");
+        bioTv.setText(hasBio ? bio : (loggedIn
+                ? "还没有个性签名，点「个人信息编辑」写一句吧"
+                : "尚未登录 icity.ly，请先到首页登录后再编辑个人资料"));
         bioTv.setTextSize(13);
         bioTv.setTextColor(hasBio ? second : (second & 0x00FFFFFF) | 0x99000000);
+        M3.type(activity, bioTv, M3.BODY_MEDIUM);
         bioTv.setMaxLines(2);
         bioTv.setEllipsize(TextUtils.TruncateAt.END);
         bioTv.setLineSpacing(dp(2), 1f);
@@ -451,7 +484,7 @@ public class AccountCardController {
         LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         prevLp.topMargin = dp(10);
-        box.addView(buildWidgetPreview(gxt), prevLp);
+        box.addView(buildWidgetPreview(gxt, m3), prevLp);
 
         TextView prevHint = new TextView(activity);
         prevHint.setText("预览使用当前小部件内容（昵称 / 日记 / 天气），可在 设置 → 编辑内容 修改");
@@ -503,27 +536,37 @@ public class AccountCardController {
     }
 
     /** C：小部件预览卡——按当前主题与当前小部件内容渲染的迷你卡片。 */
-    private View buildWidgetPreview(boolean gxt) {
+    private View buildWidgetPreview(boolean gxt, boolean m3) {
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
         String nick = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
         String acc = sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]);
         String weather = sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]);
         String content = sp.getString(WidgetProvider.KEY_CONTENT, WidgetProvider.DEFAULTS[2]);
 
-        int wPrimary = gxt ? 0xFFE7E9EA : 0xFF1A1A1A;
-        int wSecond = gxt ? 0xFF8B98A5 : 0xFF6B7280;
-        int wAccent = gxt ? 0xFF1D9BF0 : 0xFF1976D2;
+        int wPrimary = m3 ? 0xFF191C20 : (gxt ? 0xFFE7E9EA : 0xFF1A1A1A);
+        int wSecond = m3 ? 0xFF44474E : (gxt ? 0xFF8B98A5 : 0xFF6B7280);
+        int wAccent = m3 ? 0xFF415F91 : (gxt ? 0xFF1D9BF0 : 0xFF1976D2);
 
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(14), dp(14), dp(12));
-        GradientDrawable bg = gxt
-                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF1E2C3A, 0xFF16222E})
-                : new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFFFFFFFF, 0xFFF2F7FF});
-        bg.setCornerRadius(dp(16));
-        bg.setStroke(Math.max(1, dp(1)), gxt ? 0xFF2F3B48 : 0xFFE1EAF5);
+        GradientDrawable bg;
+        if (m3) {
+            bg = new GradientDrawable();
+            bg.setColor(0xFFF3F3FA);
+            bg.setCornerRadius(dp(16));
+            bg.setStroke(Math.max(1, dp(1)), 0xFFC4C6D0);
+        } else if (gxt) {
+            bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFF1E2C3A, 0xFF16222E});
+            bg.setCornerRadius(dp(16));
+            bg.setStroke(Math.max(1, dp(1)), 0xFF2F3B48);
+        } else {
+            bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFFFFFFFF, 0xFFF2F7FF});
+            bg.setCornerRadius(dp(16));
+            bg.setStroke(Math.max(1, dp(1)), 0xFFE1EAF5);
+        }
         card.setBackground(bg);
 
         // 顶行：圆形小头像 + 昵称/账号（左对齐）+ 天气（选填，留空不显示）
@@ -596,7 +639,7 @@ public class AccountCardController {
         FadeTextView body = new FadeTextView(activity);
         body.setText(content.replace("\u3010IMG\u3011", "［图片信息］").replace("\n", " "));
         body.setTextSize(13);
-        body.setTextColor(gxt ? 0xFFE8EAED : 0xFF202124);
+        body.setTextColor(m3 ? 0xFF191C20 : (gxt ? 0xFFE8EAED : 0xFF202124));
         body.setLineSpacing(dp(2), 1f);
         body.setMaxLines(2);
         body.setEllipsize(TextUtils.TruncateAt.END);
@@ -624,10 +667,11 @@ public class AccountCardController {
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
         tile.setPadding(dp(6), dp(12), dp(6), dp(12));
+        boolean m3 = isM3();
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(14));
-        g.setColor(gxt ? 0xFF1C2A38 : 0xFFF0F6FE);
-        g.setStroke(Math.max(1, dp(1)), gxt ? 0xFF2C3B4B : 0xFFDCE9FA);
+        g.setCornerRadius(dp(m3 ? 12 : 14));
+        g.setColor(m3 ? 0xFFEDEDF4 : (gxt ? 0xFF1C2A38 : 0xFFF0F6FE));
+        g.setStroke(Math.max(1, dp(1)), m3 ? 0xFFC4C6D0 : (gxt ? 0xFF2C3B4B : 0xFFDCE9FA));
         tile.setBackground(g);
 
         TextView v = new TextView(activity);
@@ -731,6 +775,13 @@ public class AccountCardController {
             applyProgress(1f);
             if (summaryView != null) summaryView.setVisibility(View.INVISIBLE);
             expanded = true;
+            // M3 Expressive：展开完成后详情轻微弹性放大归位（仅展开反馈，减弱动态关闭）
+            if (detailView != null && isM3() && !NavTransitions.isReducedMotion(activity)) {
+                detailView.setScaleX(0.965f);
+                detailView.setScaleY(0.965f);
+                detailView.animate().scaleX(1f).scaleY(1f).setDuration(280)
+                        .setInterpolator(M3.spring()).start();
+            }
         } else {
             cleanupCollapsed();
         }
@@ -755,7 +806,10 @@ public class AccountCardController {
         morphView = null;
         detailClip = null;
         summaryView = null;
-        detailView = null;
+        if (detailView != null) {
+            detailView.animate().cancel();
+            detailView = null;
+        }
         if (card != null) card.setVisibility(View.VISIBLE);
     }
 

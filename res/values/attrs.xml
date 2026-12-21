@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 设置页跟随主题的语义色（由 AppTheme.Native / AppTheme.Gxt 赋值） -->
+    <!-- 设置页跟随主题的语义色（由 AppTheme.Native / AppTheme.Gxt / AppTheme.M3 赋值） -->
     <attr name="icityPageBg" format="color" />
     <attr name="icityCardBg" format="color" />
     <attr name="icityCardStroke" format="color" />
@@ -12,4 +12,16 @@
     <attr name="icityIconBg" format="color" />
     <attr name="icityNavBg" format="color" />
     <attr name="icityNavInactive" format="color" />
+    <!-- v1.13 Material 3 颜色角色（其它主题也赋值，保证 attr 始终可解析） -->
+    <attr name="icityPrimaryContainer" format="color" />
+    <attr name="icityOnPrimaryContainer" format="color" />
+    <attr name="icitySecondaryContainer" format="color" />
+    <attr name="icityOnSecondaryContainer" format="color" />
+    <attr name="icityTertiaryContainer" format="color" />
+    <attr name="icityOnTertiaryContainer" format="color" />
+    <attr name="icitySurfaceContainer" format="color" />
+    <attr name="icitySurfaceContainerHigh" format="color" />
+    <attr name="icitySurfaceContainerHighest" format="color" />
+    <attr name="icityOutline" format="color" />
+    <attr name="icityOutlineVariant" format="color" />
 </resources>

@@ -52,6 +52,13 @@ public final class DiaryStore {
                 d.time = o.optString("time", "");
                 d.timeMs = o.optLong("ts", 0L);
                 d.url = o.optString("url", "");
+                JSONArray imgs = o.optJSONArray("images");
+                if (imgs != null) {
+                    for (int j = 0; j < imgs.length() && d.images.size() < 9; j++) {
+                        String u = imgs.optString(j, "").trim();
+                        if (!u.isEmpty() && !d.images.contains(u)) d.images.add(u);
+                    }
+                }
                 if (d.isUsable()) out.add(d);
             }
         } catch (Exception ignored) {
@@ -74,6 +81,13 @@ public final class DiaryStore {
                     o.put("time", d.time);
                     o.put("ts", d.timestampMs());
                     o.put("url", d.url);
+                    JSONArray imgs = new JSONArray();
+                    if (d.images != null) {
+                        for (String u : d.images) {
+                            if (u != null && !u.trim().isEmpty()) imgs.put(u.trim());
+                        }
+                    }
+                    o.put("images", imgs);
                     arr.put(o);
                 }
             }

@@ -171,12 +171,18 @@ public class UpdateActivity extends NavActivity {
                         statusView.setText("发现新版本 " + rel.tag + "（当前 " + result.currentVersion + "）");
                         btnDownload.setText("下载并安装 " + rel.tag);
                         btnDownload.setVisibility(View.VISIBLE);
-                        if (!silent) Toast.makeText(this, "发现新版本 " + rel.tag, Toast.LENGTH_SHORT).show();
+                        if (!silent) {
+                            M3.pop(statusView);
+                            Toast.makeText(this, "发现新版本 " + rel.tag, Toast.LENGTH_SHORT).show();
+                        }
                     } else {
                         pendingRelease = null;
                         statusView.setText("当前已是最新版本（" + result.currentVersion + "）");
                         btnDownload.setVisibility(View.GONE);
-                        if (!silent) Toast.makeText(this, "当前已是最新版本", Toast.LENGTH_SHORT).show();
+                        if (!silent) {
+                            M3.pop(statusView);
+                            Toast.makeText(this, "当前已是最新版本", Toast.LENGTH_SHORT).show();
+                        }
                     }
                 });
     }

@@ -50,10 +50,11 @@ public class SaveImageActivity extends Activity {
         String content = sp.getString(WidgetProvider.KEY_CONTENT, WidgetProvider.DEFAULTS[2]);
         String weather = sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]);
         boolean night = isNight();
-        boolean gxt = WidgetProvider.THEME_GXT.equals(
-                sp.getString(WidgetProvider.KEY_THEME, WidgetProvider.THEME_NATIVE));
+        String theme = sp.getString(WidgetProvider.KEY_THEME, WidgetProvider.THEME_NATIVE);
+        boolean gxt = WidgetProvider.THEME_GXT.equals(theme);
+        boolean m3 = WidgetProvider.THEME_M3.equals(theme);
 
-        Bitmap card = renderWidget(nickname, account, content, weather, night, gxt);
+        Bitmap card = renderWidget(nickname, account, content, weather, night, gxt, m3);
         boolean ok = card != null && saveToGallery(card);
         Toast.makeText(this, ok ? "已保存到相册" : "保存失败，请检查存储权限", Toast.LENGTH_LONG).show();
         finish();
@@ -70,7 +71,7 @@ public class SaveImageActivity extends Activity {
 
     /** 按当前主题与系统深浅色加载对应小部件布局，绑定当前内容后离屏绘制成位图。 */
     private Bitmap renderWidget(String nickname, String account, String content,
-                                String weather, boolean night, boolean gxt) {
+                                String weather, boolean night, boolean gxt, boolean m3) {
         int layoutId;
         if (gxt) {
             layoutId = night ? R.layout.widget_gxt_layout : R.layout.widget_gxt_layout_light;
@@ -81,7 +82,11 @@ public class SaveImageActivity extends Activity {
 
         // 与 WidgetProvider.updateWidget 相同的运行时配色（避免 MIUI/深色模式强制反色）
         int primary, body, second;
-        if (gxt) {
+        if (m3) {
+            primary = night ? 0xFFAAC7FF : 0xFF415F91;
+            body = night ? 0xFFE2E2E9 : 0xFF191C20;
+            second = night ? 0xFFC4C6D0 : 0xFF44474E;
+        } else if (gxt) {
             primary = night ? 0xFF8AB4F8 : 0xFF1A73E8;
             body = night ? 0xFFE8EAED : 0xFF202124;
             second = night ? 0xFF8B98A5 : 0xFF5F6368;
@@ -97,7 +102,7 @@ public class SaveImageActivity extends Activity {
 
         TextView nickView = root.findViewById(R.id.widget_nickname);
         nickView.setText(nickname);
-        nickView.setTextColor(gxt ? body : primary);
+        nickView.setTextColor((gxt || m3) ? body : primary);
 
         TextView accView = root.findViewById(R.id.widget_account);
         accView.setText(account);

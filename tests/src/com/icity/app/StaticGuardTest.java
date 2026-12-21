@@ -37,6 +37,7 @@ final class StaticGuardTest {
         v110Guards();
         v111Guards();
         v112Guards();
+        v113Guards();
         releaseGuards();
     }
 
@@ -475,7 +476,7 @@ final class StaticGuardTest {
                         && !main.contains("DiaryActivity.class") && !main.contains("AppSettingsActivity.class")
                         && !main.contains("NavTransitions.push(this, new Intent(this, DiaryActivity.class))"));
         Assert.ok("首页只在主题变化时重建底栏（返回不跳动）",
-                main.contains("appliedGxt != gxt") && main.contains("appliedGxt = gxt"));
+                main.contains("!theme.equals(appliedTheme)") && main.contains("appliedTheme = theme"));
         Assert.ok("外部入口统一 readIntent 一次性消费（onCreate 与 onNewIntent 共用）",
                 main.contains("if (!readIntent(getIntent())) webView.loadUrl(startUrl);")
                         && main.contains("stripOneShotExtras(getIntent());")
@@ -620,6 +621,118 @@ final class StaticGuardTest {
                 tab.contains("v1.12") && tab.contains("pendingTab = -1;")
                         && tab.contains("p.wrap.setVisibility(i == tab ? View.VISIBLE : View.INVISIBLE)")
                         && tab.contains("runPending();"));
+    }
+
+    // ---------- v1.13 未登录禁止编辑 / 日记图文详情 / Material 3 主题 ----------
+    private static void v113Guards() {
+        // 1) 登录态探测与未登录拦截
+        String login = read(PKG + "LoginState.java");
+        Assert.ok("LoginState 探测登录页表单/落地页文案/退出入口/信息流",
+                login.contains("PROBE_JS") && login.contains("/users/sign_in")
+                        && login.contains("icty_user[login]") && login.contains("开始使用网页版")
+                        && login.contains("sign_out") && login.contains("posts-list"));
+        Assert.ok("登录态默认未登录（首次安装/退出后不可编辑）",
+                login.contains("getBoolean(KEY_LOGGED_IN, false)") && login.contains("onProbeResult"));
+        String main = read(PKG + "MainActivity.java");
+        Assert.ok("首页页面加载完成后探测登录态",
+                main.contains("LoginState.PROBE_JS") && main.contains("LoginState.onProbeResult"));
+        Assert.ok("首页设置页可跳回首页标签登录",
+                main.contains("public void openHomeTab()") && main.contains("tabs.selectTab(TAB_HOME, true);"));
+        String card = read(PKG + "AccountCardController.java");
+        Assert.ok("账号卡片：未登录时按钮显示登录后编辑并拦截跳转",
+                card.contains("LoginState.isLoggedIn(activity)")
+                        && card.contains("\"登录后编辑\"")
+                        && card.contains("登录后才能编辑个人资料")
+                        && card.contains("host.openHomeTab()")
+                        && before(card, "if (!LoginState.isLoggedIn(activity))", "NavTransitions.push(activity, new Intent(activity, ProfileEditActivity.class))"));
+        Assert.ok("账号卡片支持跳回首页登录回调", card.contains("interface Host") && card.contains("void openHomeTab()"));
+        String profile = read(PKG + "ProfileEditActivity.java");
+        Assert.ok("编辑页未登录直接拦截（进入与保存双保险）",
+                count(profile, "if (!LoginState.isLoggedIn(this))") >= 2
+                        && profile.contains("登录后才能编辑个人资料")
+                        && profile.contains("登录后才能保存个人资料"));
+
+        // 2) 日记图片抓取 / 缓存 / 详情图文
+        String scraper = read(PKG + "DiaryScraper.java");
+        Assert.ok("抓取脚本收集图片 URL 数组并输出 images 字段",
+                scraper.contains("var imgs=[];var imgSeen={};") && scraper.contains("icAbs(src)")
+                        && scraper.contains("images:imgs") && scraper.contains("if(imgs.length>=9){break;}"));
+        String model = read(PKG + "Diary.java");
+        Assert.ok("Diary 模型带图片列表并参与媒体判断/摘要/合并保留",
+                model.contains("public final List<String> images")
+                        && model.contains("mediaSummary()")
+                        && model.contains("!images.isEmpty()")
+                        && model.contains("d.images.addAll(e.images)"));
+        String store = read(PKG + "DiaryStore.java");
+        Assert.ok("日记缓存读写 images 数组",
+                store.contains("o.put(\"images\", imgs)") && store.contains("o.optJSONArray(\"images\")"));
+        String loader = read(PKG + "ImageLoader.java");
+        Assert.ok("图片加载器有内存 LruCache + 磁盘缓存 + 下采样",
+                loader.contains("LruCache<String, Bitmap>") && loader.contains("diary_img")
+                        && loader.contains("inSampleSize") && loader.contains("HttpURLConnection"));
+        String detail = read(PKG + "DiaryDetailActivity.java");
+        String detailXml = read("res/layout/activity_diary_detail.xml");
+        Assert.ok("详情页含图片网格容器并异步加载图片",
+                detailXml.contains("detail_images")
+                        && detail.contains("ImageLoader.load(this, iv, url")
+                        && detail.contains("buildGrid("));
+        Assert.ok("详情页按张数选择网格列数（1 张大图 / 2–4 两张 / 5–9 三张）",
+                detail.contains("urls.size() == 1 ? 1 : (urls.size() <= 4 ? 2 : 3)"));
+        Assert.ok("详情页点图片可全屏查看", detail.contains("showImageViewer(") && detail.contains("Theme_Black_NoTitleBar_Fullscreen"));
+        String diaryPage = read(PKG + "DiaryPage.java");
+        Assert.ok("日记列表媒体标签显示图片张数", diaryPage.contains("d.mediaSummary()"));
+
+        // 3) Material 3 主题：注册、默认不变、颜色角色/字阶/圆角/Expressive 反馈
+        String widget = read(PKG + "WidgetProvider.java");
+        String themeManager = read(PKG + "ThemeManager.java");
+        String styles = read("res/values/styles.xml");
+        String attrs = read("res/values/attrs.xml");
+        Assert.ok("注册 THEME_M3 主题 id，默认仍是原生主题",
+                widget.contains("THEME_M3 = \"m3\"")
+                        && widget.contains("getString(KEY_THEME, THEME_NATIVE)"));
+        Assert.ok("ThemeManager 支持 m3 并套用 AppTheme.M3（默认 native）",
+                themeManager.contains("isM3(Context c)")
+                        && themeManager.contains("R.style.AppTheme_M3")
+                        && themeManager.contains("WidgetProvider.THEME_NATIVE"));
+        Assert.ok("AppTheme.M3 定义 M3 颜色角色（primary / primaryContainer / surface 系列 / outline）",
+                styles.contains("name=\"AppTheme.M3\"")
+                        && styles.contains("#415F91") && styles.contains("#D6E3FF")
+                        && styles.contains("#F9F9FF") && styles.contains("#191C20")
+                        && styles.contains("icitySurfaceContainerHighest")
+                        && attrs.contains("name=\"icityPrimaryContainer\"")
+                        && attrs.contains("name=\"icityOutlineVariant\""));
+        Assert.ok("M3 对话框使用 28dp 大圆角样式",
+                styles.contains("name=\"AppTheme.M3.Dialog\"") && styles.contains("m3_dialog_bg")
+                        && read("res/drawable/m3_dialog_bg.xml").contains("28dp"));
+        String glass = read(PKG + "Glass.java");
+        Assert.ok("Glass 在 M3 下切换为实色 tonal 表面 / filled / tonal 按钮",
+                glass.contains("isM3(Context c)")
+                        && glass.contains("surfaceContainerLow")
+                        && glass.contains("attr(c, R.attr.icityAccent, 0xFF415F91)"));
+        String m3 = read(PKG + "M3.java");
+        Assert.ok("M3 工具含字体层级、圆角尺度、弹性插值与点击/出现反馈",
+                m3.contains("HEADLINE_SMALL") && m3.contains("TITLE_LARGE")
+                        && m3.contains("BODY_LARGE") && m3.contains("LABEL_MEDIUM")
+                        && m3.contains("public static void type(")
+                        && m3.contains("OvershootInterpolator")
+                        && m3.contains("public static void tap(")
+                        && m3.contains("public static void pop("));
+        String settings = read(PKG + "SettingsPage.java");
+        Assert.ok("主题列表已注册 Material 3（三项单选，手动切换）",
+                settings.contains("THEME_IDS") && settings.contains("THEME_M3")
+                        && settings.contains("Material 3") && settings.contains("themeLabel("));
+        Assert.ok("底栏 M3 选中指示胶囊（primaryContainer）+ 弹性展开",
+                main.contains("navIndicators") && main.contains("icityPrimaryContainer")
+                        && main.contains("M3.spring()") && main.contains("applyThemeColors()"));
+        Assert.ok("Expressive 动效只接在关键反馈：底栏点击 / 卡片展开 / 同步完成 / 检查完成 / 图片加载完成",
+                main.contains("选中指示胶囊弹性展开")
+                        && card.contains("展开完成后详情轻微弹性放大归位")
+                        && diaryPage.contains("M3.pop(statusView)") && diaryPage.contains("M3.tap(syncButton)")
+                        && read(PKG + "UpdateActivity.java").contains("M3.pop(statusView)")
+                        && detail.contains("OvershootInterpolator(1.4f)"));
+        Assert.ok("首页信息流/日记列表/设置页未加逐项动画（不出现 pop/spring 于列表条目构造）",
+                !diaryPage.contains("M3.pop(card)") && !diaryPage.contains("M3.pop(body)")
+                        && !settings.contains("M3.pop("));
     }
 
     private static void releaseGuards() {

@@ -30,6 +30,8 @@ final class SettingsPage {
         void onThemeChanged();
 
         void openUpdatePage();
+
+        void openHomeTab();
     }
 
     private final Activity activity;
@@ -61,7 +63,9 @@ final class SettingsPage {
 
         scroll = content.findViewById(R.id.settings_scroll);
         ViewGroup slot = content.findViewById(R.id.account_card_slot);
-        accountCard = new AccountCardController(activity, overlayRoot);
+        accountCard = new AccountCardController(activity, overlayRoot, () -> {
+            if (host != null) host.openHomeTab();
+        });
         accountCard.attach(slot);
 
         themeValue = content.findViewById(R.id.theme_value);
@@ -149,12 +153,12 @@ final class SettingsPage {
 
     private void refresh() {
         if (content == null) return;
-        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
-        String theme = sp.getString(WidgetProvider.KEY_THEME, WidgetProvider.THEME_NATIVE);
-        boolean gxt = WidgetProvider.THEME_GXT.equals(theme);
+        String theme = ThemeManager.themeOf(activity);
         if (themeValue != null) {
-            themeValue.setText(gxt ? "谷歌 · 推特风" : "原生浏览器风");
+            themeValue.setText(themeLabel(theme));
         }
+        TextView title = content.findViewById(R.id.settings_title);
+        M3.type(activity, title, M3.HEADLINE_SMALL);
         if (updateValue != null) {
             String v = "当前版本 " + Updater.currentVersionName(activity);
             if (Updater.hasCachedUpdate(activity)) {
@@ -172,32 +176,48 @@ final class SettingsPage {
 
     // ===== 主题选择 =====
 
+    /** 主题 id → 显示名（v1.13 注册 Material 3；默认仍为原生浏览器风，由用户手动切换）。 */
+    static String themeLabel(String theme) {
+        if (WidgetProvider.THEME_GXT.equals(theme)) return "谷歌 · 推特风";
+        if (WidgetProvider.THEME_M3.equals(theme)) return "Material 3";
+        return "原生浏览器风";
+    }
+
+    private static final String[] THEME_IDS = {
+            WidgetProvider.THEME_NATIVE,
+            WidgetProvider.THEME_GXT,
+            WidgetProvider.THEME_M3
+    };
+
     private void showThemeDialog() {
-        String[] items = {"原生浏览器风", "谷歌 · 推特风"};
-        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
-        String current = sp.getString(WidgetProvider.KEY_THEME, WidgetProvider.THEME_NATIVE);
-        int checked = WidgetProvider.THEME_GXT.equals(current) ? 1 : 0;
+        String[] items = new String[THEME_IDS.length];
+        for (int i = 0; i < THEME_IDS.length; i++) items[i] = themeLabel(THEME_IDS[i]);
+        String current = ThemeManager.themeOf(activity);
+        int checked = 0;
+        for (int i = 0; i < THEME_IDS.length; i++) {
+            if (THEME_IDS[i].equals(current)) checked = i;
+        }
         // 只放单选列表，不混用 setMessage（部分 ROM 同时 setMessage + setSingleChoiceItems 弹不出来）
         new AlertDialog.Builder(activity)
                 .setTitle("选择主题")
                 .setSingleChoiceItems(items, checked, (d, which) -> {
                     d.dismiss();
-                    selectTheme(which == 1 ? WidgetProvider.THEME_GXT : WidgetProvider.THEME_NATIVE);
+                    selectTheme(THEME_IDS[which]);
                 })
                 .setNegativeButton("取消", null)
                 .show();
     }
 
     private void selectTheme(String theme) {
-        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
-        String current = sp.getString(WidgetProvider.KEY_THEME, WidgetProvider.THEME_NATIVE);
+        String current = ThemeManager.themeOf(activity);
         if (current.equals(theme)) {
             Toast.makeText(activity, "已是当前主题", Toast.LENGTH_SHORT).show();
             return;
         }
+        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
         sp.edit().putString(WidgetProvider.KEY_THEME, theme).apply();
         refreshWidgets();
-        Toast.makeText(activity, "主题已切换，设置页、首页与小部件已更新", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, "已切换到「" + themeLabel(theme) + "」主题", Toast.LENGTH_SHORT).show();
         if (host != null) host.onThemeChanged();
     }
 
