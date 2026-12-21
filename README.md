@@ -23,6 +23,7 @@
 - `.github/workflows/release-apk.yml` —— 打 `v*` tag 时自动发 Release 并附上 `icity.apk`
 - `v1.12-changes.md` / `v1.11-changes.md` / `v1.10-changes.md` / `v1.9-changes.md` / `v1.8-changes.md` / `v1.7-changes.md` / `v1.6-changes.md` / `v1.5-changes.md` / `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
 - `test.sh` + `tests/` —— 零依赖测试（JVM 逻辑/结构断言 + APK 成品核对）
+- `emu_test.sh` + `tests/emu_smoke.py` —— 模拟器实测（雷电模拟器 14 / Android 14，装包后自动点按、截图、查崩溃）
 - `页面结构与交互设计.md` / `项目手册-环境与工作流程.md` / `测试流程说明.md` / `iCity开发计划.md` —— 项目流程文档
 
 ## APK 信息
@@ -204,3 +205,13 @@ bash test.sh
 - 零依赖自写断言器（`tests/`）：纯 JVM 跑 `UpdateChecker`（28 项）+ `Diary` 解析/去重/全量翻页脚本（65 项）+ v1.9 动作配置/更新源/Markdown 解析（49 项）+ v1.10 日记日期/排序与资料同步脚本解析（48 项）+ v1.11 时间补齐与抓取脚本解析（23 项）+ 源码/资源结构守卫（275 项）= **488 项**；
 - 再用 aapt2 / apksigner 核对 `icity.apk` 的应用名、版本号、签名指纹 3 项，共 **491 项**；
 - 详见 `测试流程说明.md`。
+
+### 模拟器实测（出包后实测）
+
+```bash
+bash emu_test.sh        # 等价于 python tests/emu_smoke.py
+```
+
+- 默认连雷电模拟器 14 实例 0（`127.0.0.1:5555`，Android 14 / 1280×720）；模拟器没开会自动 `ldconsole launch` 拉起；
+- 自动完成：安装 `icity.apk`（`-r` 保留应用数据即保留登录）→ 启动 → 三标签切换与高亮 → 点「首页」无轻提示 → 7 次快速连点落点正确且进程存活 → 设置 → 软件更新二级页 → 返回 → 检查无 FATAL/ANR，共 19 项断言；
+- 截图存 `emu-out/`（已 gitignore），失败时退出码非 0。

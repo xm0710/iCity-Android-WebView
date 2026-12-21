@@ -11,3 +11,6 @@ local.properties
 *.iml
 .DS_Store
 Thumbs.db
+
+# 模拟器实测截图
+emu-out/
