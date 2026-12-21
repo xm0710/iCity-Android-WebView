@@ -19,6 +19,7 @@ public class LicenseActivity extends NavActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_license);
         installPopBack();
+        Glass.tintAccentTree(this, findViewById(android.R.id.content));
         findViewById(R.id.license_root).setBackground(Glass.page(this));
 
         findViewById(R.id.license_back).setOnClickListener(v -> NavTransitions.pop(this));

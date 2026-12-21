@@ -43,6 +43,7 @@ public class DiaryDetailActivity extends NavActivity {
         setContentView(R.layout.activity_diary_detail);
         installPopBack();
         m3 = Glass.isM3(this);
+        Glass.tintAccentTree(this, findViewById(android.R.id.content));
 
         findViewById(R.id.detail_root).setBackground(Glass.page(this));
         findViewById(R.id.btn_detail_back).setOnClickListener(v -> NavTransitions.pop(this));

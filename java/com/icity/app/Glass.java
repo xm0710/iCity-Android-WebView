@@ -8,7 +8,12 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
 import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
 /**
  * 界面材质工具：
@@ -41,11 +46,58 @@ public final class Glass {
                 sp.getString(WidgetProvider.KEY_THEME, WidgetProvider.THEME_NATIVE));
     }
 
-    /** 解析主题语义色（?attr/icity*）。 */
+    /** 解析主题语义色（?attr/icity*）；v1.16 自定义颜色时优先返回动态推导的强调色组。 */
     public static int attr(Context c, int attrRes, int fallback) {
+        int custom = ThemeManager.customAttr(c, attrRes);
+        if (custom != 0) return custom;
+        return themeAttr(c, attrRes, fallback);
+    }
+
+    private static int themeAttr(Context c, int attrRes, int fallback) {
         TypedValue tv = new TypedValue();
         if (c.getTheme().resolveAttribute(attrRes, tv, true)) return tv.data;
         return fallback;
+    }
+
+    /**
+     * v1.16：XML 里直接写 ?attr/icityAccent 的少数文字 / 图标底 / 进度条无法走 Glass.attr，
+     * 自定义颜色时在 inflate 后遍历一次，把旧主题强调色替换为动态推导色（其余颜色不动）。
+     */
+    public static void tintAccentTree(Context c, View root) {
+        if (root == null || !ThemeManager.isCustomColor(c)) return;
+        int baseAccent = themeAttr(c, R.attr.icityAccent, 0);
+        int baseIconBg = themeAttr(c, R.attr.icityIconBg, 0);
+        tintAccentView(c, root, baseAccent, baseIconBg, accent(c));
+    }
+
+    private static void tintAccentView(Context c, View v, int baseAccent, int baseIconBg, int accent) {
+        if (v == null) return;
+        if (v instanceof TextView && baseAccent != 0
+                && ((TextView) v).getCurrentTextColor() == baseAccent) {
+            ((TextView) v).setTextColor(accent);
+        }
+        if (v instanceof ProgressBar) {
+            ((ProgressBar) v).setIndeterminateTintList(ColorStateList.valueOf(accent));
+        }
+        if (baseIconBg != 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            Drawable bg = v.getBackground();
+            if (bg instanceof GradientDrawable) {
+                ColorStateList fill = ((GradientDrawable) bg).getColor();
+                if (fill != null && fill.getDefaultColor() == baseIconBg) {
+                    GradientDrawable g = new GradientDrawable();
+                    g.setShape(GradientDrawable.RECTANGLE);
+                    g.setColor(accent);
+                    g.setCornerRadius(dp(c, 12f));
+                    v.setBackground(g);
+                }
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                tintAccentView(c, g.getChildAt(i), baseAccent, baseIconBg, accent);
+            }
+        }
     }
 
     public static int accent(Context c) {

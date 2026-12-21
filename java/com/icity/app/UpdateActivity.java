@@ -48,6 +48,7 @@ public class UpdateActivity extends NavActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_update);
         installPopBack();
+        Glass.tintAccentTree(this, findViewById(android.R.id.content));
 
         findViewById(R.id.update_root).setBackground(Glass.page(this));
         findViewById(R.id.update_back).setOnClickListener(v -> NavTransitions.pop(this));

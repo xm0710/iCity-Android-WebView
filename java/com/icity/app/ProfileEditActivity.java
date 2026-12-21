@@ -79,6 +79,7 @@ public class ProfileEditActivity extends NavActivity {
         }
         setContentView(R.layout.activity_profile_edit);
         installPopBack();
+        Glass.tintAccentTree(this, findViewById(android.R.id.content));
 
         findViewById(R.id.profile_root).setBackground(Glass.page(this));
 

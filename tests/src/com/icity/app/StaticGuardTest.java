@@ -40,6 +40,7 @@ final class StaticGuardTest {
         v113Guards();
         v114Guards();
         v115Guards();
+        v116Guards();
         releaseGuards();
     }
 
@@ -823,7 +824,7 @@ final class StaticGuardTest {
         Assert.ok("主题切换按 主题:颜色 签名判断并重建底栏/网页皮肤",
                 main.contains("appliedTheme = ThemeManager.signatureOf(this)")
                         && main.contains("String theme = ThemeManager.signatureOf(this)")
-                        && read(PKG + "ThemeManager.java").contains("return themeOf(c) + \":\" + colorOf(c)"));
+                        && read(PKG + "ThemeManager.java").contains("themeOf(c) + \":\" + color"));
         Assert.ok("ThemeManager 支持颜色方案：读取偏好 + overlay 覆盖语义色 + applyStyle",
                 read(PKG + "ThemeManager.java").contains("public static String colorOf(Context c)")
                         && read(PKG + "ThemeManager.java").contains("activity.getTheme().applyStyle(overlay, true)")
@@ -844,7 +845,7 @@ final class StaticGuardTest {
                         && settings.contains("selectColor(") && settings.contains("refreshThemeDialog(")
                         && !settings.contains(".setSingleChoiceItems(") && settings.contains("themeLabel("));
         Assert.ok("主题行显示 主题 · 颜色（如 Material 3 · 松绿）",
-                settings.contains("ThemeColors.labelOf(ThemeManager.colorOf(activity))")
+                settings.contains("colorLabel(ThemeManager.colorOf(activity))")
                         && settings.contains("colorLabel("));
         Assert.ok("网页 M3 皮肤跟随主题颜色（按色板重建 CSS 后注入）",
                 webTheme.contains("ThemeManager.colorOf(c)") && webTheme.contains("ThemeColors.hexPrimary(color)")
@@ -869,6 +870,60 @@ final class StaticGuardTest {
                         && !detail.contains("M3.type(this, accountView, M3.TITLE_LARGE)")
                         && detailXml.contains("android:maxLines=\"1\"") && detailXml.contains("android:ellipsize=\"end\""));
     }
+    // ---------- v1.16 自定义主题颜色 / 圆形选中环 ----------
+
+    private static void v116Guards() {
+        String colors = read(PKG + "ThemeColors.java");
+        String tm = read(PKG + "ThemeManager.java");
+        String settings = read(PKG + "SettingsPage.java");
+        String glass = read(PKG + "Glass.java");
+        String changes = read("v1.16-changes.md");
+        String detail = read(PKG + "DiaryDetailActivity.java");
+        String diary = read(PKG + "DiaryPage.java");
+        String update = read(PKG + "UpdateActivity.java");
+        String profile = read(PKG + "ProfileEditActivity.java");
+        String license = read(PKG + "LicenseActivity.java");
+
+        Assert.ok("v1.16 公告存在且提到自定义颜色与圆形选中环",
+                changes.contains("自定义颜色") && changes.contains("圆形描边环") && changes.contains("白色间隙"));
+        Assert.ok("ThemeColors 支持 custom 自定义色：持久化键 + 动态 setCustom + HSV 调色板推导",
+                colors.contains("public static final String CUSTOM = \"custom\"")
+                        && colors.contains("PREF_CUSTOM_KEY = \"theme_color_custom\"")
+                        && colors.contains("public static void setCustom(int argb)")
+                        && colors.contains("derivePrimary(") && colors.contains("deriveDarkAccent(")
+                        && colors.contains("rgbToHsv(") && colors.contains("hsvToRgb("));
+        Assert.ok("ThemeManager 读取自定义色并动态提供语义色（无静态 overlay 时走 customAttr）",
+                tm.contains("ThemeColors.PREF_CUSTOM_KEY")
+                        && tm.contains("public static boolean isCustomColor(Context c)")
+                        && tm.contains("public static int customAttr(Context c, int attrRes)")
+                        && tm.contains("ThemeColors.darkPrimaryContainer(")
+                        && tm.contains("ThemeColors.isCustom(color)"));
+        Assert.ok("Glass.attr 优先取自定义动态色，并提供 XML 强调色遍历替换",
+                glass.contains("int custom = ThemeManager.customAttr(c, attrRes);")
+                        && glass.contains("public static void tintAccentTree(Context c, View root)")
+                        && glass.contains("getCurrentTextColor() == baseAccent")
+                        && glass.contains("fill.getDefaultColor() == baseIconBg"));
+        Assert.ok("日记/更新/编辑/许可页 inflate 后调用 tintAccentTree 让 XML 强调色跟随自定义色",
+                detail.contains("Glass.tintAccentTree(this, findViewById(android.R.id.content));")
+                        && diary.contains("Glass.tintAccentTree(activity, content);")
+                        && update.contains("Glass.tintAccentTree(this, findViewById(android.R.id.content));")
+                        && profile.contains("Glass.tintAccentTree(this, findViewById(android.R.id.content));")
+                        && license.contains("Glass.tintAccentTree(this, findViewById(android.R.id.content));"));
+        Assert.ok("主题弹窗支持自定义颜色入口：自定义行 + 色相/饱和度/明度滑块 + 使用此颜色",
+                settings.contains("自定义颜色") && settings.contains("showCustomColorDialog(")
+                        && settings.contains("\"色相\", \"饱和度\", \"明度\"")
+                        && settings.contains("Color.HSVToColor(hsv)")
+                        && settings.contains("\"使用此颜色\"")
+                        && settings.contains("selectCustomColor(")
+                        && settings.contains("ThemeColors.PREF_CUSTOM_KEY"));
+        Assert.ok("选中环与圆点同色且为固定 40dp 圆形（中间 22dp 圆点 + 留白，不再被拉成椭圆）",
+                settings.contains("private void styleColorRing(FrameLayout ring, int dotColor, boolean selected)")
+                        && settings.contains("ringBg.setShape(GradientDrawable.OVAL)")
+                        && settings.contains("ringBg.setStroke(Glass.dp(activity, 2), dotColor)")
+                        && settings.contains("Glass.dp(activity, 40), Glass.dp(activity, 40), Gravity.CENTER")
+                        && settings.contains("Glass.dp(activity, 22), Glass.dp(activity, 22), Gravity.CENTER"));
+    }
+
     private static void releaseGuards() {
         String wf = read(".github/workflows/release-apk.yml");
         Assert.ok("workflow 由 v* tag 触发", wf.contains("tags:") && wf.contains("- 'v*'"));

@@ -132,6 +132,7 @@ final class DiaryPage {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         pageRoot.setBackground(Glass.page(activity));
+        Glass.tintAccentTree(activity, content);
         scroll = content.findViewById(R.id.diary_scroll);
         listBox = content.findViewById(R.id.diary_list);
         statusView = content.findViewById(R.id.diary_status);
