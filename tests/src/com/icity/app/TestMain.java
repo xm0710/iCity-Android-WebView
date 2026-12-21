@@ -11,6 +11,7 @@ public final class TestMain {
         V111LogicTest.run();
         V113LogicTest.run();
         V114LogicTest.run();
+        V115LogicTest.run();
         StaticGuardTest.run();
         int total = Assert.total();
         int failed = Assert.failed();

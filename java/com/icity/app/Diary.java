@@ -257,6 +257,12 @@ public class Diary {
         return (content != null && !content.trim().isEmpty()) || hasMedia();
     }
 
+    /** 只有媒体、没有文字正文（纯图片/视频日记）：详情页不显示「［图片］」占位，直接展示图片/视频。 */
+    public boolean isPureMedia() {
+        String c = content == null ? "" : content.trim();
+        return c.isEmpty() && hasMedia();
+    }
+
     /** 展示用正文：纯媒体日记没有文字时，用「［图片］」/「［视频］」占位。 */
     public String displayContent() {
         String c = content == null ? "" : content.trim();

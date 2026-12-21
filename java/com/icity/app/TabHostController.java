@@ -17,11 +17,11 @@ import android.widget.FrameLayout;
  * - 选中状态只在宿主内切换，不写返回栈、不启动新 Activity；
  * - 切换动画（{@link #DURATION_MS} 260ms，标准缓动 PathInterpolator(0.4, 0, 0.2, 1)）：
  *   目标标签索引更大（向右切）：新页从右侧轻微滑入（+28dp → 0），旧页向左小幅视差移动
- *   （0 → -12dp）并叠加黑色遮罩轻微变暗（0 → 0.18）；反方向完全镜像；
- *   两页动画期间同时可见；旧页只做小幅移动与变暗，不整页滑走；新页不做缩放/淡入；
+ *   （0 → -12dp）；反方向完全镜像；两页动画期间同时可见；旧页只做小幅位移，不整页滑走；
+ *   新页不做缩放/淡入；v1.15 去掉旧页上的黑色遮罩（点击底栏时整页发暗像一块大黑边，已删除）；
  * - 性能（v1.12）：页面用 INVISIBLE 而非 GONE（保持已测量/布局，显示时不再触发整页
  *   measure/layout，尤其避免 WebView 重新布局掉帧）；层级用 setZ 调整而不用 bringToFront()
- *   （bringToFront 会 requestLayout 触发整棵树重新布局）；每帧只改 translationX 与遮罩 alpha；
+ *   （bringToFront 会 requestLayout 触发整棵树重新布局）；每帧只改 translationX；
  * - 连续快速点击（v1.12）：不再「瞬间收敛跳一下再重播」，而是把最后一次点击记为 pending，
  *   当前动画自然结束后再平滑切到 pending；连续点多个标签只保留最后一次，不闪烁、不叠加动画；
  * - 底栏由外部监听 {@link Listener#onTabSelected(int)} 只更新选中态，不参与页面滑动。
@@ -32,7 +32,6 @@ public final class TabHostController {
     public static final long DURATION_MS = 260L;
     public static final float SLIDE_DP = 28f;     // 新页进入位移（轻微）
     public static final float PARALLAX_DP = 12f;  // 旧页视差位移
-    public static final float DIM_ALPHA = 0.18f;  // 旧页轻微变暗（黑色遮罩）
 
     public interface Provider {
         View createPage(int tab);
@@ -45,12 +44,10 @@ public final class TabHostController {
     private static final class Page {
         final FrameLayout wrap;
         final View content;
-        final View dim;
 
-        Page(FrameLayout wrap, View content, View dim) {
+        Page(FrameLayout wrap, View content) {
             this.wrap = wrap;
             this.content = content;
-            this.dim = dim;
         }
     }
 
@@ -149,7 +146,6 @@ public final class TabHostController {
         final float dir = forward ? 1f : -1f;
         // 目标索引更大：新页从右侧滑入、旧页向左视差；更小：完全镜像
         newP.wrap.setTranslationX(dir * slide);
-        oldP.dim.setAlpha(0f);
 
         ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
         va.setDuration(DURATION_MS);
@@ -158,7 +154,6 @@ public final class TabHostController {
             float t = (float) a.getAnimatedValue();
             newP.wrap.setTranslationX(dir * slide * (1f - t));
             oldP.wrap.setTranslationX(-dir * parallax * t);
-            oldP.dim.setAlpha(DIM_ALPHA * t);
         });
         va.addListener(new AnimatorListenerAdapter() {
             @Override
@@ -228,7 +223,6 @@ public final class TabHostController {
     private void resetTransform(Page p) {
         p.wrap.setTranslationX(0f);
         p.wrap.setAlpha(1f);
-        p.dim.setAlpha(0f);
     }
 
     private Page ensure(int tab) {
@@ -239,17 +233,9 @@ public final class TabHostController {
         wrap.setVisibility(View.INVISIBLE);
         wrap.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        View dim = new View(activity);
-        dim.setBackgroundColor(0xFF000000);
-        dim.setAlpha(0f);
-        dim.setClickable(false);
-        dim.setFocusable(false);
-        dim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        wrap.addView(dim, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         host.addView(wrap, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        Page p = new Page(wrap, content, dim);
+        Page p = new Page(wrap, content);
         pages[tab] = p;
         return p;
     }

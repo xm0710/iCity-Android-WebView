@@ -166,10 +166,10 @@ public final class Glass {
             g.setCornerRadius(dp(c, 20f));
             return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), g, null);
         }
-        boolean gxt = isGxt(c);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, gxt
-                ? new int[]{0xFF44B2FA, 0xFF1D8FE0, 0xFF1877BD}
-                : new int[]{0xFF3D95EE, 0xFF1F7AE0, 0xFF1664C0});
+        // v1.15：玻璃态主按钮渐变跟随当前强调色（主题颜色方案），不再写死蓝色
+        int base = accent(c);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{mix(base, 0xFFFFFFFF, 0.22f), base, mix(base, 0xFF000000, 0.14f)});
         g.setCornerRadius(dp(c, 26f));
         GradientDrawable sheen = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0x55FFFFFF, 0x00FFFFFF});
@@ -184,10 +184,19 @@ public final class Glass {
             GradientDrawable g = new GradientDrawable();
             g.setColor(attr(c, R.attr.icitySecondaryContainer, 0xFFDAE2F9));
             g.setCornerRadius(dp(c, 20f));
-            return new RippleDrawable(ColorStateList.valueOf(0x33415F91), g, null);
+            return new RippleDrawable(ColorStateList.valueOf((accent(c) & 0x00FFFFFF) | 0x33000000), g, null);
         }
         Drawable base = pill(c);
         return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), base, null);
+    }
+
+    /** 两色线性混合（weight 为 toward 占比 0..1）。 */
+    static int mix(int from, int toward, float weight) {
+        float w = Math.max(0f, Math.min(1f, weight));
+        int r = Math.round(Color.red(from) + (Color.red(toward) - Color.red(from)) * w);
+        int g = Math.round(Color.green(from) + (Color.green(toward) - Color.green(from)) * w);
+        int b = Math.round(Color.blue(from) + (Color.blue(toward) - Color.blue(from)) * w);
+        return Color.argb(255, r, g, b);
     }
 
     /** 头像用环形细边（圆形 Outline 用）。 */

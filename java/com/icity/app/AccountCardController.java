@@ -100,13 +100,15 @@ public class AccountCardController {
 
     private GradientDrawable cardGradient() {
         GradientDrawable g;
+        // v1.15：M3 / 推特风卡片渐变跟随主题颜色方案（默认海蓝 / 推特蓝与原色接近）
+        int cardAccent = Glass.accent(activity);
         if (isM3()) {
             // M3：primary 系实色大圆角卡片（Expressive 色块），白色文字保持对比度
             g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFF4C6A9E, 0xFF3A5789});
+                    new int[]{Glass.mix(cardAccent, 0xFFFFFFFF, 0.12f), Glass.mix(cardAccent, 0xFF000000, 0.10f)});
         } else if (isGxt()) {
             g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFF1D9BF0, 0xFF0F6FAE});
+                    new int[]{Glass.mix(cardAccent, 0xFFFFFFFF, 0.12f), Glass.mix(cardAccent, 0xFF000000, 0.16f)});
         } else {
             g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     new int[]{0xFF455A9E, 0xFF222C5C});
@@ -310,7 +312,7 @@ public class AccountCardController {
     private View buildDetail(boolean gxt, boolean m3) {
         int primary = m3 ? 0xFF191C20 : (gxt ? 0xFFE7E9EA : 0xFF1A1A1A);
         int second = m3 ? 0xFF44474E : (gxt ? 0xFF8B98A5 : 0xFF6B7280);
-        int accent = m3 ? 0xFF415F91 : (gxt ? 0xFF1D9BF0 : 0xFF1976D2);
+        int accent = Glass.accent(activity);
         int dividerColor = m3 ? 0xFFC4C6D0 : (gxt ? 0xFF2F3B48 : 0xFFECECEC);
 
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
@@ -545,7 +547,7 @@ public class AccountCardController {
 
         int wPrimary = m3 ? 0xFF191C20 : (gxt ? 0xFFE7E9EA : 0xFF1A1A1A);
         int wSecond = m3 ? 0xFF44474E : (gxt ? 0xFF8B98A5 : 0xFF6B7280);
-        int wAccent = m3 ? 0xFF415F91 : (gxt ? 0xFF1D9BF0 : 0xFF1976D2);
+        int wAccent = Glass.accent(activity);
 
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);

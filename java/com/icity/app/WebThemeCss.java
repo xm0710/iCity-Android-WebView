@@ -22,6 +22,13 @@ public final class WebThemeCss {
     /** 与 WidgetProvider.THEME_M3 相同的主题 id（这里不引用 Android 类，保持纯 Java 可测）。 */
     public static final String THEME_M3_ID = "m3";
 
+    // v1.15：默认「海蓝」M3 主色组（与 res/values/styles.xml AppTheme.M3 一致）；换色时按方案色替换
+    public static final String DEFAULT_PRIMARY = "#415F91";
+    public static final String DEFAULT_PRIMARY_CONTAINER = "#D6E3FF";
+    public static final String DEFAULT_ON_PRIMARY_CONTAINER = "#001B3E";
+    public static final String DEFAULT_PRIMARY_DARK = "#34496F";
+    public static final String DEFAULT_PRIMARY_DARKER = "#293B5B";
+
     private WebThemeCss() {
     }
 
@@ -30,12 +37,17 @@ public final class WebThemeCss {
         return THEME_M3_ID.equals(themeId);
     }
 
-    /** 注入脚本：已有同 id 样式先移除，再写入最新 CSS（主题色调整后刷新即可生效）。 */
+    /** 注入脚本（默认海蓝色板）：已有同 id 样式先移除，再写入最新 CSS。 */
     public static String buildApplyScript() {
+        return buildApplyScript(buildCss());
+    }
+
+    /** 注入脚本（v1.15：可传入按主题颜色方案生成的 CSS，换色后即时重注入皮肤）。 */
+    public static String buildApplyScript(String css) {
         return "(function(){try{var id='" + STYLE_ID + "';"
                 + "var old=document.getElementById(id);if(old&&old.parentNode){old.parentNode.removeChild(old);}"
                 + "var s=document.createElement('style');s.id=id;s.type='text/css';"
-                + "s.textContent='" + escapeJs(buildCss()) + "';"
+                + "s.textContent='" + escapeJs(css) + "';"
                 + "(document.head||document.documentElement).appendChild(s);"
                 + "return 'applied:'+s.textContent.length;}catch(e){return 'error:'+e;}})()";
     }
@@ -61,7 +73,34 @@ public final class WebThemeCss {
      * onSurface #191C20 / onSurfaceVariant #44474E / outline #74777F
      */
     public static String buildCss() {
-        return CSS;
+        return buildCss(DEFAULT_PRIMARY, DEFAULT_PRIMARY_CONTAINER, DEFAULT_ON_PRIMARY_CONTAINER,
+                DEFAULT_PRIMARY_DARK, DEFAULT_PRIMARY_DARKER);
+    }
+
+    /**
+     * v1.15：按主题颜色方案生成网页皮肤 —— 把默认海蓝主色组替换为所选方案的主色组
+     * （primary / primaryContainer / onPrimaryContainer / 按压深色 / 渐变最深色）。
+     * 表面/文字/描边（surface #F9F9FF、onSurface #191C20 等）保持中性不随颜色变化。
+     */
+    public static String buildCss(String primary, String primaryContainer, String onPrimaryContainer,
+                                  String primaryDark, String primaryDarker) {
+        String out = CSS;
+        if (primary != null && !DEFAULT_PRIMARY.equals(primary)) {
+            out = out.replace(DEFAULT_PRIMARY, primary);
+        }
+        if (primaryContainer != null && !DEFAULT_PRIMARY_CONTAINER.equals(primaryContainer)) {
+            out = out.replace(DEFAULT_PRIMARY_CONTAINER, primaryContainer);
+        }
+        if (onPrimaryContainer != null && !DEFAULT_ON_PRIMARY_CONTAINER.equals(onPrimaryContainer)) {
+            out = out.replace(DEFAULT_ON_PRIMARY_CONTAINER, onPrimaryContainer);
+        }
+        if (primaryDark != null && !DEFAULT_PRIMARY_DARK.equals(primaryDark)) {
+            out = out.replace(DEFAULT_PRIMARY_DARK, primaryDark);
+        }
+        if (primaryDarker != null && !DEFAULT_PRIMARY_DARKER.equals(primaryDarker)) {
+            out = out.replace(DEFAULT_PRIMARY_DARKER, primaryDarker);
+        }
+        return out;
     }
 
     private static final String CSS =
@@ -70,7 +109,7 @@ public final class WebThemeCss {
             + "html,body,body.icty{background:#F9F9FF !important;color:#191C20 !important;}\n"
             + "body,body.icty{font-family:\"MiSans\",\"HarmonyOS Sans SC\",\"Noto Sans CJK SC\",\"Noto Sans SC\",\"Source Han Sans SC\",-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif !important;font-size:15px !important;line-height:1.6 !important;}\n"
             + "body.icty a{color:#415F91;}\n"
-            + "body.icty a:hover,body.icty a:focus{color:#2B4A7C;text-decoration:none;}\n"
+            + "body.icty a:hover,body.icty a:focus{color:#34496F;text-decoration:none;}\n"
 
             // ---------- 顶部导航栏：surface 底、去掉投影改描边 ----------
             + ".navbar-major{background:#F9F9FF !important;box-shadow:none !important;border-bottom:1px solid #E1E2E9 !important;}\n"

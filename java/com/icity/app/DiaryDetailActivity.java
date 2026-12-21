@@ -4,9 +4,11 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Outline;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -72,7 +74,11 @@ public class DiaryDetailActivity extends NavActivity {
                 .getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
         accountView.setText(account);
         M3.type(this, titleView, M3.HEADLINE_SMALL);
-        M3.type(this, accountView, M3.TITLE_LARGE);
+        // v1.15 顶部账号区：账号名统一 18sp 加粗（去掉 M3 下 22sp 偏大覆盖），时间/日期收敛为 12sp / 11sp
+        accountView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        accountView.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        dateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
         M3.type(this, contentView, M3.BODY_LARGE);
         if (!diary.handle.isEmpty() && !diary.handle.equalsIgnoreCase("@" + account)) {
             handleView.setText(diary.handle);
@@ -95,6 +101,16 @@ public class DiaryDetailActivity extends NavActivity {
             dateView.setVisibility(View.GONE);
         }
         contentView.setText(diary.displayContent());
+        // v1.15：纯图片/视频日记不再显示「［图片］/［视频］」占位正文与分隔线，直接把媒体网格放到账号区下面
+        boolean pureMedia = diary.isPureMedia();
+        View divider = findViewById(R.id.detail_divider);
+        if (pureMedia) {
+            contentView.setVisibility(View.GONE);
+            if (divider != null) divider.setVisibility(View.GONE);
+        } else {
+            contentView.setVisibility(View.VISIBLE);
+            if (divider != null) divider.setVisibility(View.VISIBLE);
+        }
         renderImages(diary);
 
         if (TextUtils.isEmpty(diary.url)) {
@@ -126,7 +142,9 @@ public class DiaryDetailActivity extends NavActivity {
             return;
         }
         box.setVisibility(View.VISIBLE);
-        showMediaChip(diary.mediaSummary());
+        // v1.15：图片网格直接展示，不再在图片上方加「图片 / 图片 · N 张」小标签；仅视频保留视频标签
+        if ("video".equals(diary.media)) showMediaChip(diary.mediaSummary());
+        else mediaView.setVisibility(View.GONE);
         final int cols = urls.size() == 1 ? 1 : (urls.size() <= 4 ? 2 : 3);
         box.post(() -> {
             int w = box.getWidth();

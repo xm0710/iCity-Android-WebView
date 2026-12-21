@@ -39,6 +39,7 @@ final class StaticGuardTest {
         v112Guards();
         v113Guards();
         v114Guards();
+        v115Guards();
         releaseGuards();
     }
 
@@ -786,6 +787,88 @@ final class StaticGuardTest {
                 read("v1.14-changes.md").contains("首页网页界面也跟随 Material 3"));
     }
 
+    // ---------- v1.15 悬浮胶囊底栏 / 主题颜色 / 日记详情 ----------
+
+    private static void v115Guards() {
+        String main = read(PKG + "MainActivity.java");
+        String settings = read(PKG + "SettingsPage.java");
+        String styles = read("res/values/styles.xml");
+        String detail = read(PKG + "DiaryDetailActivity.java");
+        String detailXml = read("res/layout/activity_diary_detail.xml");
+        String webTheme = read(PKG + "WebTheme.java");
+        String glass = read(PKG + "Glass.java");
+        String widget = read(PKG + "WidgetProvider.java");
+        String save = read(PKG + "SaveImageActivity.java");
+        String changes = read("v1.15-changes.md");
+
+        Assert.ok("v1.15 公告存在且提到悬浮胶囊 / 主题颜色 / 图片占位",
+                changes.contains("悬浮胶囊") && changes.contains("主题里可以选颜色")
+                        && changes.contains("［图片］"));
+        Assert.ok("底栏改为悬浮胶囊：留白槽 + 999 全圆角 + 卡片底/细描边 + 投影",
+                main.contains("bottomNavSlot") && main.contains("setCornerRadius(dip(999))")
+                        && main.contains("bottomNavSlot.setPadding(dip(18), dip(6), dip(18), dip(12))")
+                        && main.contains("dip(62)") && main.contains("bar.setElevation(")
+                        && main.contains("icityCardBg") && main.contains("icityOutlineVariant")
+                        && !main.contains("navDivider("));
+        Assert.ok("底栏点击不再有矩形黑色按压框：圆角胶囊 ripple 替代 selectableItemBackground",
+                main.contains("private android.graphics.drawable.Drawable createNavBg()")
+                        && main.contains("new RippleDrawable(ColorStateList.valueOf(ripple), null, mask)")
+                        && main.contains("mask.setCornerRadius(dip(999))")
+                        && !main.contains("android.R.attr.selectableItemBackground"));
+        Assert.ok("底栏选中项整项胶囊高亮（图标 + 文字共用底板，不再是只框图标的小蓝框）",
+                main.contains("private FrameLayout navItem(int iconRes, String label, int textColor, int pillColor)")
+                        && main.contains("ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER")
+                        && main.contains("indicator.setBackground(M3.shape(this, pillColor, 999f))")
+                        && main.contains("int pillColor = Glass.attr(this, R.attr.icityPrimaryContainer"));
+        Assert.ok("主题切换按 主题:颜色 签名判断并重建底栏/网页皮肤",
+                main.contains("appliedTheme = ThemeManager.signatureOf(this)")
+                        && main.contains("String theme = ThemeManager.signatureOf(this)")
+                        && read(PKG + "ThemeManager.java").contains("return themeOf(c) + \":\" + colorOf(c)"));
+        Assert.ok("ThemeManager 支持颜色方案：读取偏好 + overlay 覆盖语义色 + applyStyle",
+                read(PKG + "ThemeManager.java").contains("public static String colorOf(Context c)")
+                        && read(PKG + "ThemeManager.java").contains("activity.getTheme().applyStyle(overlay, true)")
+                        && read(PKG + "ThemeManager.java").contains("R.style.AppColorGreenGxt")
+                        && read(PKG + "ThemeManager.java").contains("R.style.AppColorRose"));
+        Assert.ok("styles.xml 定义 5 套非默认颜色的浅色/深色 overlay（共 10 个 AppColor.*）",
+                count(styles, "name=\"AppColorGreen\"") == 1
+                        && count(styles, "name=\"AppColorGreenGxt\"") == 1
+                        && count(styles, "name=\"AppColorTeal\"") == 1 && count(styles, "name=\"AppColorTealGxt\"") == 1
+                        && count(styles, "name=\"AppColorPurple\"") == 1 && count(styles, "name=\"AppColorPurpleGxt\"") == 1
+                        && count(styles, "name=\"AppColorOrange\"") == 1 && count(styles, "name=\"AppColorOrangeGxt\"") == 1
+                        && count(styles, "name=\"AppColorRose\"") == 1 && count(styles, "name=\"AppColorRoseGxt\"") == 1
+                        && styles.contains("#386A20") && styles.contains("#8BD98A")
+                        && count(styles, "name=\"AppColor") == 10);
+        Assert.ok("主题弹窗同时可选主题与 6 个颜色圆点（自定义弹窗，不混用 setSingleChoiceItems）",
+                settings.contains("\"主题与颜色\"") && settings.contains("dialogSection(\"主题\")")
+                        && settings.contains("dialogSection(\"颜色\")") && settings.contains("ThemeColors.IDS")
+                        && settings.contains("selectColor(") && settings.contains("refreshThemeDialog(")
+                        && !settings.contains(".setSingleChoiceItems(") && settings.contains("themeLabel("));
+        Assert.ok("主题行显示 主题 · 颜色（如 Material 3 · 松绿）",
+                settings.contains("ThemeColors.labelOf(ThemeManager.colorOf(activity))")
+                        && settings.contains("colorLabel("));
+        Assert.ok("网页 M3 皮肤跟随主题颜色（按色板重建 CSS 后注入）",
+                webTheme.contains("ThemeManager.colorOf(c)") && webTheme.contains("ThemeColors.hexPrimary(color)")
+                        && webTheme.contains("WebThemeCss.buildApplyScript(css)"));
+        Assert.ok("玻璃态主按钮/次按钮涟漪/账号卡片强调色跟随主题颜色",
+                glass.contains("int base = accent(c);") && glass.contains("(accent(c) & 0x00FFFFFF) | 0x33000000")
+                        && read(PKG + "AccountCardController.java").contains("int accent = Glass.accent(activity);"));
+        Assert.ok("小部件与存图（M3）主色跟随主题颜色",
+                widget.contains("ThemeColors.primary(ThemeManager.colorOf(context))")
+                        && widget.contains("ThemeColors.nightPrimary(ThemeManager.colorOf(context))")
+                        && save.contains("ThemeColors.primary(ThemeManager.colorOf(this))"));
+        Assert.ok("日记详情纯媒体不显示「［图片］」占位与分隔线、图片网格不重复显示标签",
+                detail.contains("boolean pureMedia = diary.isPureMedia();")
+                        && detail.contains("contentView.setVisibility(View.GONE);")
+                        && detail.contains("findViewById(R.id.detail_divider)")
+                        && detail.contains("if (\"video\".equals(diary.media)) showMediaChip(diary.mediaSummary());")
+                        && detailXml.contains("android:id=\"@+id/detail_divider\""));
+        Assert.ok("日记详情顶部账号名 18sp 加粗（去掉 M3 22sp 覆盖）/ 时间 12sp / 日期 11sp",
+                detail.contains("accountView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)")
+                        && detail.contains("timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)")
+                        && detail.contains("dateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)")
+                        && !detail.contains("M3.type(this, accountView, M3.TITLE_LARGE)")
+                        && detailXml.contains("android:maxLines=\"1\"") && detailXml.contains("android:ellipsize=\"end\""));
+    }
     private static void releaseGuards() {
         String wf = read(".github/workflows/release-apk.yml");
         Assert.ok("workflow 由 v* tag 触发", wf.contains("tags:") && wf.contains("- 'v*'"));
@@ -857,10 +940,10 @@ final class StaticGuardTest {
                         && tab.contains("final float dir = forward ? 1f : -1f;")
                         && tab.contains("newP.wrap.setTranslationX(dir * slide)")
                         && tab.contains("oldP.wrap.setTranslationX(-dir * parallax * t)")
-                        && tab.contains("oldP.dim.setAlpha(DIM_ALPHA * t)"));
-        Assert.ok("旧页只小幅视差并轻微变暗，两页同时可见，不缩放",
+                        && !tab.contains("DIM_ALPHA"));
+        Assert.ok("旧页只小幅视差（v1.15 去掉黑色遮罩，不再变暗），两页同时可见，不缩放",
                 tab.contains("SLIDE_DP = 28f") && tab.contains("PARALLAX_DP = 12f")
-                        && tab.contains("DIM_ALPHA = 0.18f")
+                        && !tab.contains("oldP.dim") && !tab.contains("setBackgroundColor(0xFF000000)")
                         && tab.contains("oldP.wrap.setVisibility(View.VISIBLE)")
                         && tab.contains("newP.wrap.setVisibility(View.VISIBLE)")
                         && !tab.contains("setScale")

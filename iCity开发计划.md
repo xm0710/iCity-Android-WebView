@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.14 |
+| 文档版本 | v1.15 |
 | 日期 | 2026-12-21 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 34 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`；v1.10 新增 `ProfileSync` 并改日记时间展示/排序；v1.11 改 `Diary`/`DiaryScraper`/`Updater`/`UpdateActivity`/`SaveImageActivity`/`WidgetProvider` 与 4 套小部件布局；v1.12 改 `TabHostController`/`NavTransitions`/`NavActivity`/`NavBack`/`NavApi33`/`MainActivity`/`ActionExecutor`/`AccountCardController` 并删除 `PageBack`/`NavApi34`，共 32 个；v1.13 新增 `LoginState` `ImageLoader` `M3`，共 35 个；v1.14 新增纯 Java `WebThemeCss` 与 Android 入口 `WebTheme`，共 37 个） |
+| 源码 | `java/com/icity/app/` 38 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`；v1.10 新增 `ProfileSync` 并改日记时间展示/排序；v1.11 改 `Diary`/`DiaryScraper`/`Updater`/`UpdateActivity`/`SaveImageActivity`/`WidgetProvider` 与 4 套小部件布局；v1.12 改 `TabHostController`/`NavTransitions`/`NavActivity`/`NavBack`/`NavApi33`/`MainActivity`/`ActionExecutor`/`AccountCardController` 并删除 `PageBack`/`NavApi34`，共 32 个；v1.13 新增 `LoginState` `ImageLoader` `M3`，共 35 个；v1.14 新增纯 Java `WebThemeCss` 与 Android 入口 `WebTheme`，共 37 个；v1.15 新增纯 Java `ThemeColors`，共 38 个） |
 | 资源 | 12 个布局（v1.9 新增 `activity_update`；`activity_diary` / `activity_diary_detail` / `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、`drawable/ic_diary.xml`+`ic_diary_light.xml`+`m3_dialog_bg.xml`（v1.13，对话框 28dp 圆角底）、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.14 本地重新构建，343,036 字节，SHA-256 `b1a904578eb7c0f5bb18d197066ea74dea60f35ae94a698f9532e4a1abb3424a`），versionName 1.14 / versionCode 15 |
-| 测试 | `test.sh`：JVM 584 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + V110LogicTest 48 + V111LogicTest 23 + V113LogicTest 28 + V114LogicTest 38 + 结构守卫 305）+ APK 核对 3 项 = 587 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.13`（历史 `v1.1` ~ `v1.12`）；v1.14 已发布（2026-12-21，Release `v1.14`） |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.15 本地构建，351,230 字节，SHA-256 `dbefdc8855a137fd1fcd5aa9051379c3c2c5ba6b4ab3210fc36bf38d84f21036`），versionName 1.15 / versionCode 16 |
+| 测试 | `test.sh`：JVM 629 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + V110LogicTest 48 + V111LogicTest 23 + V113LogicTest 19 + V114LogicTest 38 + V115LogicTest 31 + 结构守卫 328）+ APK 核对 3 项 = 632 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 已发 `v1.14`（历史 `v1.1` ~ `v1.13`）；v1.15 已本地构建、测试与模拟器实测通过，尚未提交 / 推送 / 发版 |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -108,7 +108,11 @@ v1.14  ✅ 已完成、构建并发布（2026-12-21，Release `v1.14`）
  ├─ 阶段 50 网页内 Material 3 皮肤（用户反馈 v1.13 只换了应用内原生 UI，首页 icity.ly 网页还是旧样子；新增 `WebThemeCss` + `WebTheme`，仅 m3 主题注入 `<style id="icity-m3-web-skin">`，覆盖顶栏/发布框/三标签/信息流卡片/元信息/日期标签/图片/回复框/登录欢迎页；切回原生或推特风即时移除，网页原色铁律不变）
  └─ 阶段 51 收尾（测试与文档：新增 V114LogicTest 38 + v114Guards 14；JVM 584 + APK 3 = 587 全绿；雷电模拟器实测 M3 皮肤、个人主页、展开回复、切原生即时还原、再切 M3 即时恢复；v1.14 公告 + README/页面设计/手册/测试说明/开发计划/memory 同步；未执行 git push / tag / Release）
 
-v1.15+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.15  ✅ 已完成、构建并模拟器实测（2026-12-21；本地已构建，待提交/发版）
+ ├─ 阶段 52 悬浮胶囊底栏与主题颜色（底栏改悬浮胶囊 + 圆角浅色 ripple + 删切页黑遮罩；新增 `ThemeColors` 6 色 + 10 个 `AppColor*` overlay；「主题与颜色」弹窗；纯图片日记详情隐藏［图片］/分隔线、账号名 18sp；底栏文字防截断）
+ └─ 阶段 53 收尾（测试与文档：新增 V115LogicTest 31 + v115Guards；JVM 629 + APK 3 = 632 全绿；雷电模拟器实测底栏胶囊/日记详情/主题 6 色与网页皮肤换色/原生风暖橙；v1.15 公告 + README/页面设计/手册/测试说明/开发计划同步；未执行 git push / tag / Release）
+
+v1.16+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -283,7 +287,16 @@ v1.15+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.15+ 候选清单（未排期，需用户拍板）
+## 2.14 v1.15 阶段任务卡（已完成，待发版）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 52 悬浮胶囊底栏与主题颜色 | 去掉底栏按压黑框与小蓝框、改悬浮胶囊；主题可选颜色；纯图片日记详情去掉［图片］并修字阶 | `ThemeColors`（6 色板/规范化/深色夜间主色）；`styles.xml` 10 个 `AppColor*` overlay；`ThemeManager.signatureOf/colorOf/apply` overlay；`SettingsPage.showThemeDialog/selectColor/refreshThemeDialog`（主题与颜色弹窗、说明文案同步）；`MainActivity.bottomNavSlot/buildBottomNav/navItem/createNavBg`（悬浮胶囊/整项胶囊选中/圆角浅色 ripple/标签单行最小宽）；`TabHostController` 删除黑色遮罩；`Glass.mix`、`AccountCardController`、`WidgetProvider`、`SaveImageActivity`、`WebThemeCss.buildCss` 参数重载跟随颜色；`Diary.isPureMedia` + `DiaryDetailActivity` + `activity_diary_detail.xml`（隐藏［图片］/分隔线、账号名 18sp、时间 12sp） | `V115LogicTest` 31 项 + `v115Guards` + 模拟器实测（胶囊底栏/日记详情/6 色弹窗/文字完整） |
+| 53 收尾 | 测试、文档、实测记录 | JVM 629（+V115LogicTest 31、守卫 328）+ APK 3 = 632 全绿；`v1.15-changes.md`；README/页面设计/手册/测试说明/开发计划与 memory 同步；本地 git 提交 | `bash test.sh` 全绿 + 模拟器实测通过；待用户确认推送/发版 |
+
+---
+
+## 3. v1.16+ 候选清单（未排期，需用户拍板）
 
 > 已随 v1.9 落地：C1 下载进度可视化（更新页进度条 + 字节文案）、C2 更新公告全文可滚动（`UpdateActivity` 第二块卡片 Markdown 渲染）、C7 主题切换去掉 `recreate()` 闪烁（设置页原地 `rebuildForTheme` + 重建底栏）。
 

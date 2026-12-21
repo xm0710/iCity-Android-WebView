@@ -8,10 +8,12 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -71,7 +73,8 @@ public class MainActivity extends NavActivity {
     private WebChromeClient.CustomViewCallback customViewCallback;
 
     // 主题随设置页切换：保存引用以便 onResume / 主题切换时重新着色
-    private LinearLayout bottomNav;
+    private FrameLayout bottomNavSlot; // 底栏留白槽：透明底 + 四角留白，让导航栏悬浮成胶囊
+    private LinearLayout bottomNav;   // 悬浮胶囊导航栏本体
     private final TextView[] navLabels = new TextView[TAB_COUNT];
     private TextView pinButton;
     private String appliedTheme = "";
@@ -148,13 +151,19 @@ public class MainActivity extends NavActivity {
             }
         });
 
-        // 底部导航栏：首页 | 日记 | 设置
-        appliedTheme = ThemeManager.themeOf(this);
+        // 底部导航栏（v1.15）：悬浮胶囊 —— 透明留白槽里放圆角胶囊，四角露出页面底色
+        appliedTheme = ThemeManager.signatureOf(this);
+        bottomNavSlot = new FrameLayout(this);
+        bottomNavSlot.setClipChildren(false);
+        bottomNavSlot.setClipToPadding(false);
+        bottomNavSlot.setPadding(dip(18), dip(6), dip(18), dip(12));
         bottomNav = buildBottomNav();
-        mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
+        bottomNavSlot.addView(bottomNav, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dip(62)));
+        mainColumn.addView(bottomNavSlot, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // 悬浮"存到小部件"按钮（首页显示，悬浮在页面底部）
+        // 悬浮"存到小部件"按钮（首页显示，悬浮在页面上、避开底部悬浮胶囊）
         pinButton = new TextView(this);
         pinButton.setText("◈ 存到小部件");
         pinButton.setTextSize(13);
@@ -163,7 +172,7 @@ public class MainActivity extends NavActivity {
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.END);
-        pp.setMargins(0, 0, 28, 180);
+        pp.setMargins(0, 0, dip(16), dip(100));
         pinButton.setElevation(8f);
         root.addView(pinButton, pp);
         pinButton.setOnClickListener(v -> captureDiaryToWidget());
@@ -218,7 +227,8 @@ public class MainActivity extends NavActivity {
      * 重新套用主题 → 重建底栏/状态栏配色 → 重绘已创建的日记与设置页 → 刷新选中态。
      */
     private void onSettingsThemeChanged() {
-        String theme = ThemeManager.themeOf(this);
+        // v1.15：主题与颜色任一变化都要重绘（签名 "主题:颜色"，如 m3:green）
+        String theme = ThemeManager.signatureOf(this);
         if (theme.equals(appliedTheme)) return;
         ThemeManager.apply(this);
         appliedTheme = theme;
@@ -229,41 +239,53 @@ public class MainActivity extends NavActivity {
             if (tabs.getPageContent(TAB_DIARY) != null && diaryPage != null) diaryPage.rebuildForTheme();
             if (tabs.getPageContent(TAB_SETTINGS) != null && settingsPage != null) settingsPage.rebuildForTheme();
         }
+        // v1.15：网页皮肤同时跟随主题颜色重注入
         // v1.14：网页内 M3 皮肤跟随主题即时注入 / 移除（不用重载首页）
         WebTheme.apply(this, webView);
         refreshNavSelection();
     }
 
-    /** 重建底栏（主题切换时）：保留主界面布局，只替换底栏视图。 */
+    /** 重建底栏（主题/颜色切换时）：保留主界面布局，只替换悬浮胶囊里的底栏视图。 */
     private void rebuildBottomNav() {
-        if (bottomNav == null || mainColumn == null) return;
-        mainColumn.removeView(bottomNav);
+        if (bottomNav == null || bottomNavSlot == null) return;
+        bottomNavSlot.removeView(bottomNav);
         bottomNav = buildBottomNav();
-        mainColumn.addView(bottomNav, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bottomNavSlot.addView(bottomNav, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dip(62)));
     }
 
-    // 构建应用内底部导航栏：首页 | 日记 | 设置（常驻在标签页宿主下方，切换标签时本身不移动，只更新选中态）
+    // 构建应用内底部导航栏（v1.15 悬浮胶囊）：首页 | 日记 | 设置（不贴底铺满，四角留白 + 大圆角 + 细描边投影）
     private LinearLayout buildBottomNav() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-
         String theme = ThemeManager.themeOf(this);
         boolean gxt = WidgetProvider.THEME_GXT.equals(theme);
         boolean m3 = WidgetProvider.THEME_M3.equals(theme);
         navIndicators = new View[TAB_COUNT];
 
-        // M3：surfaceContainer 底、无分割线、选中图标后有 primaryContainer 指示胶囊（切换时弹性出现）
-        bar.setBackgroundColor(m3 ? Glass.attr(this, R.attr.icityNavBg, 0xFFEDEDF4)
-                : (gxt ? 0xFF15202B : 0xFFFFFFFF));
-        bar.setElevation(m3 ? 0f : 6f);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dip(6), dip(5), dip(6), dip(5));
+        // 胶囊底：卡片底 + 细描边 + 大圆角，颜色跟随主题与主题颜色方案
+        int fill = Glass.attr(this, R.attr.icityCardBg, m3 ? 0xFFF3F3FA : (gxt ? 0xFF1E2A36 : 0xFFFFFFFF));
+        int stroke = Glass.attr(this, R.attr.icityOutlineVariant, m3 ? 0xFFC4C6D0 : (gxt ? 0xFF2F3B48 : 0xFFE3E6EB));
+        GradientDrawable cap = new GradientDrawable();
+        cap.setShape(GradientDrawable.RECTANGLE);
+        cap.setCornerRadius(dip(999));
+        cap.setColor(fill);
+        cap.setStroke(Math.max(1, dip(1)), stroke);
+        bar.setBackground(cap);
+        bar.setElevation(m3 ? 3f : 7f);
+        bar.setClipChildren(false);
+        bar.setClipToOutline(false);
+
         int iconResHome = gxt ? R.drawable.ic_home : R.drawable.ic_home_light;
         int iconResDiary = gxt ? R.drawable.ic_diary : R.drawable.ic_diary_light;
         int iconResSet = gxt ? R.drawable.ic_settings : R.drawable.ic_settings_light;
         int textColor = m3 ? Glass.attr(this, R.attr.icityNavInactive, 0xFF44474E)
                 : (gxt ? 0xFFB7C9D6 : 0xFF5F6368);
-        int dividerColor = gxt ? 0xFF33414E : 0xFFE8E8E8;
+        // 选中项整项胶囊底色：primaryContainer（跟随主题颜色方案；M3 记录用 primaryContainer 指示胶囊）
+        int pillColor = Glass.attr(this, R.attr.icityPrimaryContainer,
+                m3 ? 0xFFD6E3FF : (gxt ? 0xFF1C3B55 : 0xFFD3E3FD));
 
         int[] icons = {iconResHome, iconResDiary, iconResSet};
         String[] labels = {"首页", "日记", "设置"};
@@ -271,50 +293,41 @@ public class MainActivity extends NavActivity {
 
         for (int i = 0; i < TAB_COUNT; i++) {
             final ActionConfig.Action action = actions[i];
-            LinearLayout item = navItem(icons[i], labels[i], textColor, m3);
+            FrameLayout item = navItem(icons[i], labels[i], textColor, pillColor);
             // 底部导航项点击统一交给 ActionExecutor 处理（稳定 URL / 网页原元素 / 原生页）
             item.setOnClickListener(v -> onNavClick(action));
             item.setContentDescription(labels[i]);
-            navLabels[i] = (TextView) item.getChildAt(1);
-            ViewGroup iconBox = (ViewGroup) item.getChildAt(0);
-            navIndicators[i] = iconBox.getChildAt(0);
-            bar.addView(item, new LinearLayout.LayoutParams(0, dip(m3 ? 62 : 56), 1f));
-            if (!m3 && i < TAB_COUNT - 1) bar.addView(navDivider(dividerColor));
+            ViewGroup content = (ViewGroup) item.getChildAt(1);
+            navLabels[i] = (TextView) content.getChildAt(1);
+            navIndicators[i] = item.getChildAt(0);
+            bar.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         }
         return bar;
     }
 
-    private TextView navDivider(int color) {
-        TextView divider = new TextView(this);
-        divider.setLayoutParams(new LinearLayout.LayoutParams(dip(1), dip(22)));
-        divider.setBackgroundColor(color);
-        return divider;
-    }
-
-    // 生成一个"图标 + 文字"竖向排列的导航项；M3 主题下图标后带选中指示胶囊（其余主题隐藏）
-    private LinearLayout navItem(int iconRes, String label, int textColor, boolean m3) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(Gravity.CENTER);
-        item.setPadding(0, dip(m3 ? 4 : 6), 0, dip(m3 ? 4 : 6));
+    // 生成一个"图标 + 文字"竖向排列的导航项；选中底色（胶囊）作为整项底板垫在内容后面（所有主题共用）
+    private FrameLayout navItem(int iconRes, String label, int textColor, int pillColor) {
+        FrameLayout item = new FrameLayout(this);
+        item.setClickable(true);
+        item.setFocusable(true);
         item.setBackground(createNavBg());
 
-        FrameLayout iconBox = new FrameLayout(this);
         View indicator = new View(this);
-        if (m3) {
-            indicator.setBackground(M3.shape(this,
-                    Glass.attr(this, R.attr.icityPrimaryContainer, 0xFFD6E3FF), 999f));
-            indicator.setLayoutParams(new FrameLayout.LayoutParams(dip(56), dip(30)));
-            indicator.setVisibility(View.INVISIBLE);
-        }
-        iconBox.addView(indicator);
+        indicator.setBackground(M3.shape(this, pillColor, 999f));
+        indicator.setVisibility(View.INVISIBLE);
+        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
+        ilp.setMargins(dip(4), dip(3), dip(4), dip(3));
+        item.addView(indicator, ilp);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
 
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
         int size = dip(22);
-        icon.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
-        iconBox.addView(icon);
-        item.addView(iconBox, new LinearLayout.LayoutParams(dip(m3 ? 56 : 22), dip(m3 ? 30 : 22)));
+        content.addView(icon, new LinearLayout.LayoutParams(size, size));
 
         TextView text = new TextView(this);
         text.setText(label);
@@ -322,7 +335,13 @@ public class MainActivity extends NavActivity {
         text.setTextColor(textColor);
         text.setGravity(Gravity.CENTER);
         M3.type(this, text, M3.LABEL_MEDIUM);
-        item.addView(text);
+        // 嵌套在 FrameLayout + LinearLayout 里时给标签留足宽度，避免「首页」被压成一个字
+        text.setSingleLine(true);
+        text.setMinWidth(dip(40));
+        content.addView(text, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        item.addView(content, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         return item;
     }
 
@@ -365,8 +384,8 @@ public class MainActivity extends NavActivity {
         boolean m3 = WidgetProvider.THEME_M3.equals(theme);
         int textColor = m3 ? Glass.attr(this, R.attr.icityNavInactive, 0xFF44474E)
                 : (gxt ? 0xFFB7C9D6 : 0xFF5F6368);
-        int activeColor = m3 ? Glass.attr(this, R.attr.icityAccent, 0xFF415F91)
-                : (gxt ? 0xFF1D9BF0 : 0xFF1976D2);
+        // 选中色跟随主题颜色方案（icityAccent：M3 默认 #415F91，原生 #1976D2，推特 #1D9BF0，换色后取方案主色）
+        int activeColor = Glass.accent(this);
         boolean changed = selected != lastNavSelected;
         boolean reduce = NavTransitions.isReducedMotion(this);
         for (int i = 0; i < navLabels.length; i++) {
@@ -381,15 +400,16 @@ public class MainActivity extends NavActivity {
             }
             View ind = navIndicators != null && i < navIndicators.length ? navIndicators[i] : null;
             if (ind == null) continue;
-            if (m3 && sel) {
+            if (sel) {
                 ind.setVisibility(View.VISIBLE);
-                if (changed && !reduce) {
-                    // 点击反馈：选中指示胶囊弹性展开（M3 Expressive，仅底栏点击时）
+                if (m3 && changed && !reduce) {
+                    // 选中指示胶囊弹性展开（M3 Expressive，仅底栏点击时）
                     ind.setScaleX(0.4f);
                     ind.setScaleY(0.4f);
                     ind.animate().scaleX(1f).scaleY(1f).setDuration(320)
                             .setInterpolator(M3.spring()).start();
                 } else {
+                    ind.animate().cancel();
                     ind.setScaleX(1f);
                     ind.setScaleY(1f);
                 }
@@ -401,13 +421,16 @@ public class MainActivity extends NavActivity {
         lastNavSelected = selected;
     }
 
-    // 导航项点击背景（带 ripple 的透明Drawable）
+    // 导航项点击背景（v1.15）：圆角胶囊形 ripple，只在胶囊内泛一圈浅色强调色波纹，
+    // 不再用矩形 selectableItemBackground（点击时整块变深像黑框）
     private android.graphics.drawable.Drawable createNavBg() {
-        int[] attrs = new int[]{android.R.attr.selectableItemBackground};
-        android.content.res.TypedArray ta = obtainStyledAttributes(attrs);
-        android.graphics.drawable.Drawable d = ta.getDrawable(0);
-        ta.recycle();
-        return d;
+        boolean gxt = WidgetProvider.THEME_GXT.equals(ThemeManager.themeOf(this));
+        int ripple = (Glass.accent(this) & 0x00FFFFFF) | (gxt ? 0x2E000000 : 0x24000000);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(dip(999));
+        mask.setColor(0xFFFFFFFF);
+        return new RippleDrawable(ColorStateList.valueOf(ripple), null, mask);
     }
 
     private int dip(int dp) {
@@ -494,13 +517,14 @@ public class MainActivity extends NavActivity {
 
     // 让首页原生 UI 跟随设置页选择的主题
     private void applyTheme() {
-        String theme = ThemeManager.themeOf(this);
-        // 只有主题真正变化才重建底栏，避免每次 onResume 重建造成返回首页时跳动
+        String theme = ThemeManager.signatureOf(this);
+        // 只有主题/颜色真正变化才重建底栏，避免每次 onResume 重建造成返回首页时跳动
         if (!theme.equals(appliedTheme)) {
             appliedTheme = theme;
             applyThemeColors();
             rebuildBottomNav();
             lastNavSelected = -1;
+            // v1.15：主题颜色变化时同样重注入网页皮肤
             // v1.14：从别处改了主题回来时，同步网页内 M3 皮肤
             WebTheme.apply(this, webView);
             refreshNavSelection();
@@ -509,13 +533,13 @@ public class MainActivity extends NavActivity {
         }
     }
 
-    /** 状态栏、根背景、悬浮按钮按当前主题（native / gxt / m3）着色。 */
+    /** 状态栏、根背景、悬浮按钮按当前主题（native / gxt / m3）与主题颜色方案着色。 */
     private void applyThemeColors() {
         String theme = ThemeManager.themeOf(this);
         boolean gxt = WidgetProvider.THEME_GXT.equals(theme);
         boolean m3 = WidgetProvider.THEME_M3.equals(theme);
-        // M3：浅色 surface 状态栏 + 深色图标；gxt 深色；native 蓝
-        getWindow().setStatusBarColor(m3 ? 0xFFF9F9FF : (gxt ? 0xFF15202B : 0xFF1976D2));
+        // M3：浅色 surface 状态栏 + 深色图标；gxt 深色；native 跟随强调色（默认 #1976D2）
+        getWindow().setStatusBarColor(m3 ? 0xFFF9F9FF : (gxt ? 0xFF15202B : Glass.accent(this)));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             View decor = getWindow().getDecorView();
             int flags = decor.getSystemUiVisibility();
@@ -528,15 +552,16 @@ public class MainActivity extends NavActivity {
         }
         if (pinButton != null) {
             if (m3) {
-                // M3：primaryContainer 大圆角 FAB，深色图标文字
-                pinButton.setBackground(M3.shape(this, 0xFFD6E3FF, 16f));
-                pinButton.setTextColor(0xFF001B3E);
+                // M3：primaryContainer 大圆角 FAB，onPrimaryContainer 图标文字（跟随主题颜色方案）
+                pinButton.setBackground(M3.shape(this,
+                        Glass.attr(this, R.attr.icityPrimaryContainer, 0xFFD6E3FF), 16f));
+                pinButton.setTextColor(Glass.attr(this, R.attr.icityOnPrimaryContainer, 0xFF001B3E));
                 pinButton.setElevation(3f);
             } else {
-                // 原圆角背景：原生风=蓝色，推特风=推特蓝
+                // 玻璃态圆角背景：跟随强调色（原生风默认 #1976D2，推特风默认 #1D9BF0）
                 GradientDrawable g = new GradientDrawable();
                 g.setCornerRadius(22f);
-                g.setColor(gxt ? 0xFF1D9BF0 : 0xFF1976D2);
+                g.setColor(Glass.accent(this));
                 pinButton.setBackground(g);
                 pinButton.setTextColor(0xFFFFFFFF);
                 pinButton.setElevation(8f);

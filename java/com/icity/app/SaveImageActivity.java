@@ -83,7 +83,7 @@ public class SaveImageActivity extends Activity {
         // 与 WidgetProvider.updateWidget 相同的运行时配色（避免 MIUI/深色模式强制反色）
         int primary, body, second;
         if (m3) {
-            primary = night ? 0xFFAAC7FF : 0xFF415F91;
+            primary = night ? ThemeColors.nightPrimary(ThemeManager.colorOf(this)) : ThemeColors.primary(ThemeManager.colorOf(this));
             body = night ? 0xFFE2E2E9 : 0xFF191C20;
             second = night ? 0xFFC4C6D0 : 0xFF44474E;
         } else if (gxt) {

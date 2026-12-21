@@ -145,7 +145,7 @@ public class WidgetProvider extends AppWidgetProvider {
         // 按主题选择配色；gxt 主题标题/导航为 Google 蓝；M3 主题用 M3 颜色角色（primary / onSurface / onSurfaceVariant）
         int primary, body, second;
         if (m3) {
-            primary = night ? 0xFFAAC7FF : 0xFF415F91;   // primary
+            primary = night ? ThemeColors.nightPrimary(ThemeManager.colorOf(context)) : ThemeColors.primary(ThemeManager.colorOf(context)); // primary（v1.15 跟随主题颜色）
             body = night ? 0xFFE2E2E9 : 0xFF191C20;      // onSurface
             second = night ? 0xFFC4C6D0 : 0xFF44474E;    // onSurfaceVariant
         } else if (gxt) {

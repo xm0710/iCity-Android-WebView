@@ -6,12 +6,16 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebStorage;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -155,7 +159,8 @@ final class SettingsPage {
         if (content == null) return;
         String theme = ThemeManager.themeOf(activity);
         if (themeValue != null) {
-            themeValue.setText(themeLabel(theme));
+            // v1.15：主题 + 颜色一起显示（如「Material 3 · 松绿」）
+            themeValue.setText(themeLabel(theme) + " · " + ThemeColors.labelOf(ThemeManager.colorOf(activity)));
         }
         TextView title = content.findViewById(R.id.settings_title);
         M3.type(activity, title, M3.HEADLINE_SMALL);
@@ -189,35 +194,169 @@ final class SettingsPage {
             WidgetProvider.THEME_M3
     };
 
+    /** 主题颜色方案（v1.15）：六色可选，默认海蓝。 */
+static String colorLabel(String colorId) {
+        return ThemeColors.labelOf(colorId);
+    }
+
+    /**
+     * v1.15 主题与颜色对话框：一张自绘弹窗里同时选「主题风」与「颜色」。
+     * - 主题：原生浏览器风 / 谷歌 · 推特风 / Material 3（点选后立即生效，弹窗按新主题重开）；
+     * - 颜色：海蓝 / 松绿 / 青碧 / 靛紫 / 暖橙 / 玫红 圆形色点（点选立即生效，弹窗不关方便继续试色）。
+     * 不用 setSingleChoiceItems + setMessage 混搭（部分 ROM 弹不出来）。
+     */
     private void showThemeDialog() {
-        String[] items = new String[THEME_IDS.length];
-        for (int i = 0; i < THEME_IDS.length; i++) items[i] = themeLabel(THEME_IDS[i]);
-        String current = ThemeManager.themeOf(activity);
-        int checked = 0;
+        final AlertDialog[] holder = new AlertDialog[1];
+        final LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Glass.dp(activity, 22);
+        box.setPadding(pad, Glass.dp(activity, 8), pad, Glass.dp(activity, 4));
+        box.setMinimumWidth(Glass.dp(activity, 280));
+
+        box.addView(dialogSection("主题"), dialogLp(0));
+        final TextView[] themeChips = new TextView[THEME_IDS.length];
+        LinearLayout themeRow = new LinearLayout(activity);
+        themeRow.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < THEME_IDS.length; i++) {
-            if (THEME_IDS[i].equals(current)) checked = i;
+            final String id = THEME_IDS[i];
+            TextView chip = new TextView(activity);
+            chip.setText(themeLabel(id));
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            chip.setGravity(Gravity.CENTER);
+            chip.setSingleLine(true);
+            chip.setPadding(Glass.dp(activity, 4), Glass.dp(activity, 9), Glass.dp(activity, 4), Glass.dp(activity, 9));
+            chip.setOnClickListener(v -> {
+                String before = ThemeManager.themeOf(activity);
+                selectTheme(id);
+                // 主题真的切换后：整页按新主题重绘，弹窗也重开，保证配色一致
+                if (!before.equals(ThemeManager.themeOf(activity))) {
+                    if (holder[0] != null) holder[0].dismiss();
+                    showThemeDialog();
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.setMargins(Glass.dp(activity, 6), 0, 0, 0);
+            themeRow.addView(chip, lp);
+            themeChips[i] = chip;
         }
-        // 只放单选列表，不混用 setMessage（部分 ROM 同时 setMessage + setSingleChoiceItems 弹不出来）
-        new AlertDialog.Builder(activity)
-                .setTitle("选择主题")
-                .setSingleChoiceItems(items, checked, (d, which) -> {
-                    d.dismiss();
-                    selectTheme(THEME_IDS[which]);
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        box.addView(themeRow, dialogLp(8));
+
+        box.addView(dialogSection("颜色"), dialogLp(16));
+        final TextView caption = new TextView(activity);
+        caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        final FrameLayout[] colorRings = new FrameLayout[ThemeColors.IDS.length];
+        LinearLayout colorRow = new LinearLayout(activity);
+        colorRow.setOrientation(LinearLayout.HORIZONTAL);
+        colorRow.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < ThemeColors.IDS.length; i++) {
+            final String cid = ThemeColors.IDS[i];
+            FrameLayout ring = new FrameLayout(activity);
+            ring.setContentDescription("颜色 " + ThemeColors.LABELS[i]);
+
+            View dot = new View(activity);
+            GradientDrawable fill = new GradientDrawable();
+            fill.setShape(GradientDrawable.OVAL);
+            fill.setColor(ThemeColors.swatchOf(cid));
+            dot.setBackground(fill);
+            ring.addView(dot, new FrameLayout.LayoutParams(Glass.dp(activity, 26), Glass.dp(activity, 26), Gravity.CENTER));
+            ring.setOnClickListener(v -> {
+                selectColor(cid);
+                refreshThemeDialog(themeChips, colorRings, caption);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Glass.dp(activity, 40), 1f);
+            colorRow.addView(ring, lp);
+            colorRings[i] = ring;
+        }
+        box.addView(colorRow, dialogLp(8));
+
+        box.addView(caption, dialogLp(6));
+
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle("主题与颜色")
+                .setView(box)
+                .setNegativeButton("关闭", null)
+                .create();
+        holder[0] = dialog;
+        refreshThemeDialog(themeChips, colorRings, caption);
+        dialog.show();
+    }
+
+    /** 刷新主题/颜色弹窗的选中态（跟随当前主题语义色；颜色切换后弹窗不关，直接在这里局部更新）。 */
+    private void refreshThemeDialog(TextView[] themeChips, FrameLayout[] colorRings, TextView caption) {
+        String curTheme = ThemeManager.themeOf(activity);
+        int accent = Glass.accent(activity);
+        int container = Glass.attr(activity, R.attr.icityPrimaryContainer, 0xFFD6E3FF);
+        int onContainer = Glass.attr(activity, R.attr.icityOnPrimaryContainer, 0xFF001B3E);
+        int inactive = Glass.textSecondary(activity);
+        int chipOff = Glass.attr(activity, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9);
+        if (themeChips != null) {
+            for (int i = 0; i < themeChips.length; i++) {
+                TextView chip = themeChips[i];
+                if (chip == null) continue;
+                boolean sel = THEME_IDS[i].equals(curTheme);
+                chip.setTextColor(sel ? onContainer : inactive);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(Glass.dp(activity, 14));
+                bg.setColor(sel ? container : chipOff);
+                chip.setBackground(bg);
+            }
+        }
+        String curColor = ThemeManager.colorOf(activity);
+        if (colorRings != null) {
+            for (int i = 0; i < colorRings.length; i++) {
+                FrameLayout ring = colorRings[i];
+                if (ring == null) continue;
+                boolean sel = ThemeColors.IDS[i].equals(curColor);
+                GradientDrawable ringBg = new GradientDrawable();
+                ringBg.setShape(GradientDrawable.OVAL);
+                ringBg.setColor(0x00000000);
+                if (sel) ringBg.setStroke(Glass.dp(activity, 2), accent);
+                ring.setBackground(ringBg);
+            }
+        }
+        if (caption != null) {
+            caption.setTextColor(inactive);
+            caption.setText("当前颜色：" + ThemeColors.labelOf(curColor)
+                    + (ThemeManager.isM3(activity) ? "（同步网页皮肤、小部件与存图）" : "（应用到按钮、底栏与图标强调色）"));
+        }
+    }
+
+    private TextView dialogSection(String text) {
+        TextView tv = new TextView(activity);
+        tv.setText(text);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        tv.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        tv.setTextColor(Glass.textPrimary(activity));
+        return tv;
+    }
+
+    private LinearLayout.LayoutParams dialogLp(int topDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Glass.dp(activity, topDp);
+        return lp;
     }
 
     private void selectTheme(String theme) {
         String current = ThemeManager.themeOf(activity);
-        if (current.equals(theme)) {
-            Toast.makeText(activity, "已是当前主题", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        if (current.equals(theme)) return;
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
         sp.edit().putString(WidgetProvider.KEY_THEME, theme).apply();
         refreshWidgets();
         Toast.makeText(activity, "已切换到「" + themeLabel(theme) + "」主题", Toast.LENGTH_SHORT).show();
+        if (host != null) host.onThemeChanged();
+    }
+
+    /** v1.15：选择主题颜色（强调色方案）；默认海蓝保持各主题原色。 */
+    private void selectColor(String colorId) {
+        String cid = ThemeColors.normalize(colorId);
+        String current = ThemeManager.colorOf(activity);
+        if (current.equals(cid)) return;
+        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
+        sp.edit().putString(ThemeColors.PREF_KEY, cid).apply();
+        refreshWidgets();
+        Toast.makeText(activity, "已切换颜色：" + colorLabel(cid), Toast.LENGTH_SHORT).show();
         if (host != null) host.onThemeChanged();
     }
 

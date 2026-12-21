@@ -136,4 +136,106 @@
         <item name="android:textColorPrimary">#191C20</item>
         <item name="android:textColorSecondary">#44474E</item>
     </style>
-</resources>
+
+    <!-- 主题颜色方案 overlay（v1.15）：设置 → 主题 里选择颜色后由 ThemeManager.apply 叠加；
+         默认「海蓝」不叠加（保留各主题原有配色）。浅色组用于 native / m3，.Gxt 深色组用于 gxt。 -->
+    <style name="AppColorGreen">
+        <item name="icityAccent">#386A20</item>
+        <item name="icityIconBg">#386A20</item>
+        <item name="icityPrimaryContainer">#B7F0B1</item>
+        <item name="icityOnPrimaryContainer">#052100</item>
+        <item name="icitySecondaryContainer">#D7E8CD</item>
+        <item name="icityOnSecondaryContainer">#121F0F</item>
+        <item name="icityTertiaryContainer">#DCE8C0</item>
+        <item name="icityOnTertiaryContainer">#152014</item>
+    </style>
+    <style name="AppColorGreenGxt">
+        <item name="icityAccent">#8BD98A</item>
+        <item name="icityIconBg">#8BD98A</item>
+        <item name="icityPrimaryContainer">#1E3A20</item>
+        <item name="icityOnPrimaryContainer">#B7F0B1</item>
+        <item name="icitySecondaryContainer">#253528</item>
+        <item name="icityOnSecondaryContainer">#D7E8CD</item>
+        <item name="icityTertiaryContainer">#26382A</item>
+        <item name="icityOnTertiaryContainer">#DCE8C0</item>
+    </style>
+    <style name="AppColorTeal">
+        <item name="icityAccent">#006A6A</item>
+        <item name="icityIconBg">#006A6A</item>
+        <item name="icityPrimaryContainer">#9CF0ED</item>
+        <item name="icityOnPrimaryContainer">#002020</item>
+        <item name="icitySecondaryContainer">#CCE8E7</item>
+        <item name="icityOnSecondaryContainer">#0B1F1F</item>
+        <item name="icityTertiaryContainer">#CDE9F5</item>
+        <item name="icityOnTertiaryContainer">#001E2B</item>
+    </style>
+    <style name="AppColorTealGxt">
+        <item name="icityAccent">#5FD5D3</item>
+        <item name="icityIconBg">#5FD5D3</item>
+        <item name="icityPrimaryContainer">#163C3C</item>
+        <item name="icityOnPrimaryContainer">#9CF0ED</item>
+        <item name="icitySecondaryContainer">#1E3434</item>
+        <item name="icityOnSecondaryContainer">#CCE8E7</item>
+        <item name="icityTertiaryContainer">#22343C</item>
+        <item name="icityOnTertiaryContainer">#CDE9F5</item>
+    </style>
+    <style name="AppColorPurple">
+        <item name="icityAccent">#6750A4</item>
+        <item name="icityIconBg">#6750A4</item>
+        <item name="icityPrimaryContainer">#EADDFF</item>
+        <item name="icityOnPrimaryContainer">#21005D</item>
+        <item name="icitySecondaryContainer">#E8DEF8</item>
+        <item name="icityOnSecondaryContainer">#1D192B</item>
+        <item name="icityTertiaryContainer">#FFD8E4</item>
+        <item name="icityOnTertiaryContainer">#31111D</item>
+    </style>
+    <style name="AppColorPurpleGxt">
+        <item name="icityAccent">#CFBDFE</item>
+        <item name="icityIconBg">#CFBDFE</item>
+        <item name="icityPrimaryContainer">#352A52</item>
+        <item name="icityOnPrimaryContainer">#EADDFF</item>
+        <item name="icitySecondaryContainer">#2E2640</item>
+        <item name="icityOnSecondaryContainer">#E8DEF8</item>
+        <item name="icityTertiaryContainer">#42283A</item>
+        <item name="icityOnTertiaryContainer">#FFD8E4</item>
+    </style>
+    <style name="AppColorOrange">
+        <item name="icityAccent">#8B5000</item>
+        <item name="icityIconBg">#8B5000</item>
+        <item name="icityPrimaryContainer">#FFDCBE</item>
+        <item name="icityOnPrimaryContainer">#2D1600</item>
+        <item name="icitySecondaryContainer">#FFDCC2</item>
+        <item name="icityOnSecondaryContainer">#2B1700</item>
+        <item name="icityTertiaryContainer">#F5E0C3</item>
+        <item name="icityOnTertiaryContainer">#28180A</item>
+    </style>
+    <style name="AppColorOrangeGxt">
+        <item name="icityAccent">#FFB86B</item>
+        <item name="icityIconBg">#FFB86B</item>
+        <item name="icityPrimaryContainer">#4A2B00</item>
+        <item name="icityOnPrimaryContainer">#FFDCBE</item>
+        <item name="icitySecondaryContainer">#3D2814</item>
+        <item name="icityOnSecondaryContainer">#FFDCC2</item>
+        <item name="icityTertiaryContainer">#3B2C1A</item>
+        <item name="icityOnTertiaryContainer">#F5E0C3</item>
+    </style>
+    <style name="AppColorRose">
+        <item name="icityAccent">#9C414F</item>
+        <item name="icityIconBg">#9C414F</item>
+        <item name="icityPrimaryContainer">#FFD9DE</item>
+        <item name="icityOnPrimaryContainer">#3F0017</item>
+        <item name="icitySecondaryContainer">#F8D8DF</item>
+        <item name="icityOnSecondaryContainer">#2F1219</item>
+        <item name="icityTertiaryContainer">#E9DDFF</item>
+        <item name="icityOnTertiaryContainer">#26143F</item>
+    </style>
+    <style name="AppColorRoseGxt">
+        <item name="icityAccent">#FFB1BE</item>
+        <item name="icityIconBg">#FFB1BE</item>
+        <item name="icityPrimaryContainer">#55202B</item>
+        <item name="icityOnPrimaryContainer">#FFD9DE</item>
+        <item name="icitySecondaryContainer">#3E2228</item>
+        <item name="icityOnSecondaryContainer">#F8D8DF</item>
+        <item name="icityTertiaryContainer">#35284A</item>
+        <item name="icityOnTertiaryContainer">#E9DDFF</item>
+    </style></resources>
