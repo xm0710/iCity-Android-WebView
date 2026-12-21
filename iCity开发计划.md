@@ -2,8 +2,8 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.11 |
-| 日期 | 2026-12-19 |
+| 文档版本 | v1.12 |
+| 日期 | 2026-12-21 |
 | 依据 | `README.md`、`页面结构与交互设计.md`、`项目手册-环境与工作流程.md`、`测试流程说明.md` |
 | 工程路径 | `E:/Projects/icity-app` |
 | 技术栈 | 纯 Android 框架 Java 8（无 Gradle / 无 AndroidX / 无第三方库）；`build.sh` = aapt2 + javac + d8 + zipalign + apksigner |
@@ -16,11 +16,11 @@
 
 | 类别 | 现状 |
 |---|---|
-| 源码 | `java/com/icity/app/` 34 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`；v1.10 新增 `ProfileSync` 并改日记时间展示/排序；v1.11 改 `Diary`/`DiaryScraper`/`Updater`/`UpdateActivity`/`SaveImageActivity`/`WidgetProvider` 与 4 套小部件布局） |
+| 源码 | `java/com/icity/app/` 34 个文件（v1.3 新增 `Diary` `DiaryScraper` `DiaryStore` `DiaryDetailActivity` `FadeTextView`；v1.4 重写抓取/同步与 4×2 小部件排版；v1.5 新增 `NavTransitions` `NavActivity` `NavBack` `PageBack` `NavApi33` `NavApi34` `AccountCardController`；v1.7 改 `NavTransitions` 深度方向与 `MainActivity.readIntent`；v1.9 新增 `ActionConfig` `ActionExecutor` `TabHostController` `DiaryPage` `SettingsPage` `UpdateActivity` `MarkdownNotes`，删除 `DiaryActivity`/`AppSettingsActivity`；v1.10 新增 `ProfileSync` 并改日记时间展示/排序；v1.11 改 `Diary`/`DiaryScraper`/`Updater`/`UpdateActivity`/`SaveImageActivity`/`WidgetProvider` 与 4 套小部件布局；v1.12 改 `TabHostController`/`NavTransitions`/`NavActivity`/`NavBack`/`NavApi33`/`MainActivity`/`ActionExecutor`/`AccountCardController` 并删除 `PageBack`/`NavApi34`，共 32 个） |
 | 资源 | 12 个布局（v1.9 新增 `activity_update`；`activity_diary` / `activity_diary_detail` / `activity_app_info` / `activity_app_settings` / `activity_license` / `activity_profile_edit` / `activity_widget_config` / 4 个 `widget_*` 布局）、`values/attrs.xml`+`styles.xml`+`strings.xml`、`drawable/ic_diary.xml`+`ic_diary_light.xml`、`raw/apache_license.txt`、`xml/widget_info.xml` |
-| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.11 重新构建，330,673 字节，SHA-256 `618360ee…0150c6c9`），versionName 1.11 / versionCode 12 |
-| 测试 | `test.sh`：JVM 485 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + V110LogicTest 48 + V111LogicTest 23 + 结构守卫 272）+ APK 核对 3 项 = 488 项全绿 |
-| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.11`（历史 `v1.1` ~ `v1.10`） |
+| 构建 | `build.sh`，产物根目录 `icity.apk`（v1.12 重新构建，330,672 字节，SHA-256 `04170119…46caede1`），versionName 1.12 / versionCode 13 |
+| 测试 | `test.sh`：JVM 488 项（UpdateChecker 28 + Diary 65 + V19LogicTest 49 + V110LogicTest 48 + V111LogicTest 23 + 结构守卫 275）+ APK 核对 3 项 = 491 项全绿 |
+| CI / 发布 | `.github/workflows/release-apk.yml`（tag `v*` → Release 附 `icity.apk`）；`xm0710/iCity-Android-WebView` 仓库已发 `v1.12`（历史 `v1.1` ~ `v1.11`） |
 | 文档 | README + 页面设计 + 项目手册 + 测试说明 + 本计划 |
 
 ---
@@ -94,7 +94,11 @@ v1.11  ✅ 已完成并发布（2026-12-19）
  ├─ 阶段 42 小部件存为图片重写（SaveImageActivity inflate 四套真实 widget 布局、WidgetProvider.circleCrop 圆头像、离屏 360dp×176dp 渲染、TextClock 手动写时间；4 套布局加弹性占位使天气靠左、时间右下）
  └─ 阶段 43 收尾（测试与文档、发版：新增 V111LogicTest 23 + 守卫 16；JVM 485 + APK 3 = 488 全绿；v1.11 公告/文档/发布同步）
 
-v1.12+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
+v1.12  ✅ 已完成并发布（2026-12-21）
+ ├─ 阶段 44 首页提示与底栏流畅化（去掉「已回到首页」Toast；`ActionExecutor` 同 URL 不重复 `loadUrl`；`MainActivity.onNavClick` 先高亮选中；`TabHostController` 非当前页 `INVISIBLE` 保留布局 + `setZ` 调层级 + `pendingTab` 连点排队 + `cancelAnim`；`AccountCardController` 头像内存缓存）
+ └─ 阶段 45 页面转场交还系统原生 + 收尾（API 34+ 直接 `startActivity`/`finish` 不覆写窗口转场；删除 `PageBack`/`NavApi34`/自绘手势进度/活跃栈，`NavBack` 只留 `onBack()`，API 33+ 统一 `OnBackInvokedCallback`；API<34 保留整页并排滑动；新增守卫 6 项并改写旧守卫，JVM 488 + APK 3 = 491 全绿；v1.12 公告/文档/发布同步）
+
+v1.13+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 ```
 
 ---
@@ -240,7 +244,16 @@ v1.12+  ⏳ 候选，未排期（第 3 节，需用户拍板才开工）
 
 ---
 
-## 3. v1.12+ 候选清单（未排期，需用户拍板）
+## 2.11 v1.12 阶段任务卡（已全部关闭）
+
+| 阶段 | 目标 | 主要产出 | 验收 |
+|---|---|---|---|
+| 44 首页提示与底栏流畅化 | 回首页不弹轻提示；连点底栏不抽动、切换更顺 | `MainActivity.onNavClick` 先 `applyNavSelection` 立即高亮、URL 回首页去掉 Toast；`ActionExecutor.execute` 同 URL 直接返回；`TabHostController` 非当前页 `View.INVISIBLE` + `wrap.setZ(0f/1f)`（去 `bringToFront`）、`pendingTab` 排队 + `runPending()`（去 `completeAnim`）、`cancelAnim`；`AccountCardController.avatarCache/avatarStamp` 头像缓存 | 守卫 6 项（v112Guards）+ 改写 v19Guards 标签/动画断言 + 装机连点底栏/切设置看流畅度与无提示 |
+| 45 系统原生转场 + 收尾 | Android 14+ 页面转场与返回手势不闪跳/不抽动 | `NavTransitions` API 34+ 直接 `startActivity`/`finish()` 不调 `overrideActivityTransition`，API<34 保留整页并排滑动；删 `PageBack`/`NavApi34`/`previousOf`/`onActivityResumed`/`onActivityDestroyed`/`finishWithoutTransition`；`NavBack` 仅 `onBack()`；`NavApi33` 统一 API 33+；`NavActivity`/`WidgetConfigActivity`/`MainActivity` 返回回调简化；JVM 488（+v112Guards 6，改写后守卫 275）+ APK 3 = 491；v1.12 公告/文档同步；GitHub main + tag `v1.12` + Release 附件校验 | `bash test.sh` 全绿 + Release v1.12 附件 330,672 字节与 SHA 一致 |
+
+---
+
+## 3. v1.13+ 候选清单（未排期，需用户拍板）
 
 > 已随 v1.9 落地：C1 下载进度可视化（更新页进度条 + 字节文案）、C2 更新公告全文可滚动（`UpdateActivity` 第二块卡片 Markdown 渲染）、C7 主题切换去掉 `recreate()` 闪烁（设置页原地 `rebuildForTheme` + 重建底栏）。
 

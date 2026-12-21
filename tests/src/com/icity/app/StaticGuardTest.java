@@ -36,6 +36,7 @@ final class StaticGuardTest {
         v19Guards();
         v110Guards();
         v111Guards();
+        v112Guards();
         releaseGuards();
     }
 
@@ -413,11 +414,11 @@ final class StaticGuardTest {
         Assert.ok("减弱动态读取系统动画比例",
                 nav.contains("ANIMATOR_DURATION_SCALE") && nav.contains("TRANSITION_ANIMATION_SCALE")
                         && nav.contains("R.anim.nav_fade_in") && nav.contains("R.anim.nav_fade_out"));
-        Assert.ok("API 34+ 用 overrideActivityTransition，旧系统回退 overridePendingTransition",
-                read(PKG + "NavApi34.java").contains("OVERRIDE_TRANSITION_OPEN")
-                        && read(PKG + "NavApi34.java").contains("OVERRIDE_TRANSITION_CLOSE")
+        Assert.ok("API 34+ 页面转场交还系统原生（不调用 overrideActivityTransition），旧系统保留 overridePendingTransition 并排滑动",
+                nav.contains("if (Build.VERSION.SDK_INT >= 34)")
                         && nav.contains("overridePendingTransition(enter, exit)")
-                        && nav.contains("overridePendingTransition(0, 0)"));
+                        && !nav.contains("overrideActivityTransition")
+                        && !nav.contains("NavApi34"));
 
         // 3) 返回：NavActivity + API 34 手势进度可中断
         String navAct = read(PKG + "NavActivity.java");
@@ -425,33 +426,18 @@ final class StaticGuardTest {
                 navAct.contains("public abstract class NavActivity extends Activity")
                         && navAct.contains("protected final void installPopBack()")
                         && navAct.contains("if (navBack != null) navBack.onBack()"));
-        String api34 = read(PKG + "NavApi34.java");
-        Assert.ok("API 34 手势回调用 OnBackAnimationCallback 回传进度",
-                api34.contains("new OnBackAnimationCallback()") && api34.contains("onBackProgressed")
-                        && api34.contains("backEvent.getProgress()") && api34.contains("onBackCancelled()"));
-        String pageBack = read(PKG + "PageBack.java");
-        Assert.ok("页面手势 1:1 跟手（整页宽度并排，两页同步反向），取消/提交从当前位置补完",
-                pageBack.contains("decor.setTranslationX(widthPx * p)")
-                        && pageBack.contains("prevDecor.setTranslationX(-widthPx * (1f - p))")
-                        && pageBack.contains("NavTransitions.previousOf(activity)")
-                        && pageBack.contains("NavTransitions.DURATION_MS * delta")
-                        && !pageBack.contains("setAlpha") && !pageBack.contains("setScale")
-                        && !pageBack.contains("setLayoutParams"));
-        Assert.ok("手势取消/提交都复位上一页与当前页位移（不重播）",
-                pageBack.contains("prevDecor.setTranslationX(0f)")
-                        && pageBack.contains("decor.setTranslationX(0f)")
-                        && pageBack.contains("finishAtEnd()"));
-        Assert.ok("活跃页面栈用弱引用维护，找到当前页下面的上一页",
-                nav.contains("ArrayList<WeakReference<Activity>> LIVE")
-                        && nav.contains("static void onActivityResumed(Activity activity)")
-                        && nav.contains("static void onActivityDestroyed(Activity activity)")
-                        && nav.contains("static Activity previousOf(Activity activity)"));
-        Assert.ok("NavActivity 生命周期登记/出栈（关闭页立即移出，避免误当上一页）",
-                navAct.contains("NavTransitions.onActivityResumed(this)")
-                        && navAct.contains("if (isFinishing()) NavTransitions.onActivityDestroyed(this)")
-                        && navAct.contains("NavTransitions.onActivityDestroyed(this)"));
-        Assert.ok("手势提交后无动画关闭（不重播关闭动画）",
-                api34.contains("finishNoAnimation") && nav.contains("finishWithoutTransition"));
+        String api33 = read(PKG + "NavApi33.java");
+        Assert.ok("API 33+ 统一用 OnBackInvokedCallback 只接收返回触发（不自绘手势进度，交还系统转场）",
+                api33.contains("OnBackInvokedCallback") && api33.contains("handler.onBack()")
+                        && !api33.contains("OnBackAnimationCallback")
+                        && nav.contains("if (Build.VERSION.SDK_INT >= 33)")
+                        && !nav.contains("OnBackAnimationCallback"));
+        Assert.ok("不再自绘跨 Activity 手势位移（移除 PageBack / NavApi34，不与系统转场叠加）",
+                !new File(ROOT, PKG + "PageBack.java").exists()
+                        && !new File(ROOT, PKG + "NavApi34.java").exists()
+                        && !nav.contains("previousOf")
+                        && !read(PKG + "NavBack.java").contains("onGestureProgress")
+                        && !navAct.contains("PageBack"));
 
         // 4) Manifest / 主题：预测性返回、二级页主题统一、无启动白闪
         String manifest = read("AndroidManifest.xml");
@@ -610,6 +596,32 @@ final class StaticGuardTest {
     }
 
     // ---------- 发版流程 / 公告 ----------
+    // ---------- v1.12 首页轻提示移除 / 标签切换流畅化 / 系统转场 ----------
+    private static void v112Guards() {
+        String main = read(PKG + "MainActivity.java");
+        Assert.ok("点击首页不再弹「已回到首页」轻提示",
+                !main.contains("\"已回到首页\"") && !main.contains("已回到首页\", Toast"));
+        Assert.ok("底栏点击立刻高亮选中项、首页动作仍切回首页标签",
+                main.contains("applyNavSelection(action.navIndex);")
+                        && main.contains("if (handled && action.mode == ActionConfig.Mode.URL)")
+                        && main.contains("tabs.selectTab(TAB_HOME, true);"));
+        String act = read(PKG + "ActionExecutor.java");
+        Assert.ok("同一地址不重复 loadUrl（连点首页不反复刷新闪跳）",
+                act.contains("if (url.equals(webView.getUrl())) return true;"));
+        Assert.ok("首页返回处理不再持有 PageBack / 手势回调",
+                main.contains("installBack(new NavBack()")
+                        && !main.contains("PageBack") && !main.contains("onGestureProgress"));
+        String card = read(PKG + "AccountCardController.java");
+        Assert.ok("账号卡片头像解码内存缓存（切设置标签不每次读盘解码）",
+                card.contains("avatarCache") && card.contains("avatarStamp")
+                        && card.contains("f.length() * 31L + f.lastModified()"));
+        String tab = read(PKG + "TabHostController.java");
+        Assert.ok("TabHostController 注释与实现一致：INVISIBLE + setZ + pendingTab 队列",
+                tab.contains("v1.12") && tab.contains("pendingTab = -1;")
+                        && tab.contains("p.wrap.setVisibility(i == tab ? View.VISIBLE : View.INVISIBLE)")
+                        && tab.contains("runPending();"));
+    }
+
     private static void releaseGuards() {
         String wf = read(".github/workflows/release-apk.yml");
         Assert.ok("workflow 由 v* tag 触发", wf.contains("tags:") && wf.contains("- 'v*'"));
@@ -671,7 +683,7 @@ final class StaticGuardTest {
         Assert.ok("TabHostController：三个并列标签懒创建并常驻保留状态（不写返回栈）",
                 tab.contains("public final class TabHostController") && tab.contains("TAB_COUNT = 3")
                         && tab.contains("interface Provider") && tab.contains("View createPage(int tab)")
-                        && tab.contains("getPageContent") && tab.contains("View.GONE")
+                        && tab.contains("getPageContent") && tab.contains("View.INVISIBLE")
                         && !tab.contains("backStack") && !tab.contains("startActivity"));
         Assert.ok("标签切换 260ms（220–280ms）标准缓动、无弹跳",
                 tab.contains("DURATION_MS = 260L")
@@ -689,9 +701,14 @@ final class StaticGuardTest {
                         && tab.contains("newP.wrap.setVisibility(View.VISIBLE)")
                         && !tab.contains("setScale")
                         && !tab.contains("newP.wrap.setAlpha") && !tab.contains("oldP.wrap.setAlpha"));
-        Assert.ok("快速连点先收敛上一动画再从当前标签继续",
-                tab.contains("completeAnim()") && tab.contains("a.removeAllUpdateListeners()")
-                        && tab.contains("resetTransform(animNew)"));
+        Assert.ok("快速连点排队平滑切换（不瞬间跳变）：动画中只记 pendingTab，结束后再切",
+                tab.contains("pendingTab = tab;") && tab.contains("runPending()")
+                        && tab.contains("cancelAnim()") && tab.contains("a.removeAllUpdateListeners()")
+                        && !tab.contains("completeAnim()"));
+        Assert.ok("切标签不触发整页重新布局：页面用 INVISIBLE 保布局、setZ 调层级（不用 bringToFront）",
+                tab.contains("View.INVISIBLE") && tab.contains("wrap.setZ(")
+                        && tab.contains("oldP.wrap.setZ(0f)") && tab.contains("newP.wrap.setZ(1f)")
+                        && !tab.contains("wrap.bringToFront()") && !tab.contains("View.GONE"));
         Assert.ok("减弱动态直接切换（不走位移动画）",
                 tab.contains("NavTransitions.isReducedMotion(activity)"));
         Assert.ok("底栏只更新选中态、不参与页面滑动",

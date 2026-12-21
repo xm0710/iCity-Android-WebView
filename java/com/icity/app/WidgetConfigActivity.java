@@ -45,27 +45,6 @@ public class WidgetConfigActivity extends NavActivity {
                 public void onBack() {
                     finish();
                 }
-
-                @Override
-                public boolean canDriveGesture() {
-                    return false;
-                }
-
-                @Override
-                public void onGestureStart() {
-                }
-
-                @Override
-                public void onGestureProgress(float progress) {
-                }
-
-                @Override
-                public void onGestureCancel() {
-                }
-
-                @Override
-                public void onGestureInvoke() {
-                }
             });
         }
 

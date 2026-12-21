@@ -92,6 +92,8 @@ public final class ActionExecutor {
                 fail(action, webView, "empty_url");
                 return false;
             }
+            // 已在该地址时不再重复 loadUrl：避免连点「首页」反复刷新导致页面闪跳、切换动画掉帧
+            if (url.equals(webView.getUrl())) return true;
             webView.loadUrl(url);
             return true;
         }

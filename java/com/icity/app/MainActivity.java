@@ -300,6 +300,8 @@ public class MainActivity extends NavActivity {
      */
     private void onNavClick(ActionConfig.Action action) {
         if (action == null) return;
+        // 点击立刻高亮选中项（快速连点时不等动画排队，交互反馈不滞后）
+        applyNavSelection(action.navIndex);
         boolean handled = ActionExecutor.execute(action, webView, new ActionExecutor.NativeAction() {
             @Override
             public void open(ActionConfig.Action a) {
@@ -309,8 +311,8 @@ public class MainActivity extends NavActivity {
             }
         });
         if (handled && action.mode == ActionConfig.Mode.URL) {
+            // 首页：切回首页标签即可，不再弹「已回到首页」轻提示；地址已在首页时执行器不会重复加载
             tabs.selectTab(TAB_HOME, true);
-            Toast.makeText(this, "已回到首页", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -806,7 +808,6 @@ public class MainActivity extends NavActivity {
      * 首页网页历史后退 → 已在首页且无历史再按退出应用（标签切换不产生返回栈记录）。
      */
     private void installMainBack() {
-        final PageBack pageBack = new PageBack(this);
         installBack(new NavBack() {
             @Override
             public void onBack() {
@@ -822,32 +823,6 @@ public class MainActivity extends NavActivity {
                 } else {
                     NavTransitions.pop(MainActivity.this);
                 }
-            }
-
-            @Override
-            public boolean canDriveGesture() {
-                return customView == null && tabs != null && tabs.getCurrentTab() == TAB_HOME
-                        && !webView.canGoBack();
-            }
-
-            @Override
-            public void onGestureStart() {
-                pageBack.onGestureStart();
-            }
-
-            @Override
-            public void onGestureProgress(float progress) {
-                pageBack.onGestureProgress(progress);
-            }
-
-            @Override
-            public void onGestureCancel() {
-                pageBack.onGestureCancel();
-            }
-
-            @Override
-            public void onGestureInvoke() {
-                pageBack.onGestureInvoke();
             }
         });
     }

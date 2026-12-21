@@ -189,13 +189,31 @@ public class AccountCardController {
         else iv.setImageResource(R.mipmap.ic_launcher);
     }
 
+    private Bitmap avatarCache;
+    private long avatarStamp = -1L;
+
+    /**
+     * 头像解码带内存缓存（v1.12）：切到设置标签 / 保存资料后会频繁 refresh，
+     * 每次从磁盘解码 512px PNG 会拖慢标签切换动画；文件长度或修改时间变化时才重新解码。
+     */
     private Bitmap loadAvatar() {
         try {
             File f = new File(activity.getFilesDir(), "widget_avatar_local.png");
-            if (f.exists()) return BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (!f.exists()) {
+                avatarCache = null;
+                avatarStamp = -1L;
+                return null;
+            }
+            long stamp = f.length() * 31L + f.lastModified();
+            if (avatarCache != null && !avatarCache.isRecycled() && stamp == avatarStamp) {
+                return avatarCache;
+            }
+            avatarCache = BitmapFactory.decodeFile(f.getAbsolutePath());
+            avatarStamp = avatarCache != null ? stamp : -1L;
+            return avatarCache;
         } catch (Exception ignored) {
+            return null;
         }
-        return null;
     }
 
     public boolean isExpanded() {

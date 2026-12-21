@@ -7,16 +7,15 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.provider.Settings;
 
-import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-
 /**
  * 统一导航转场（只处理页面切换，不含业务逻辑）。
  *
- * 规则（v1.6 整页并排滑动）：
- * - 推进（push）：新页从右侧整页宽度滑入，旧页同步向左整页移出，两页动画期间横向并排；
- * - 返回（pop）：完全反向（当前页向右移出、上一页从左侧滑回），同样两页并排；
- * - 全程位移为整页宽度，透明度保持 1，不做淡入淡出、缩放或叠加遮罩；280ms FastOutSlowIn；
+ * 规则：
+ * - Android 14+（API 34+，v1.12 起）：页面打开/关闭与返回手势交还系统原生转场
+ *   （系统/厂商 ROM 自带过渡动画 + 预测性返回预览），不再叠加自定义窗口动画和自绘手势位移，
+ *   避免部分系统上「系统动画 + 应用动画」叠加导致返回闪跳/抽动，也让页面转场更跟手；
+ * - Android 13 及以下：整页并排滑动（push 新页从右滑入、旧页同步向左移出；pop 完全镜像）；
+ *   全程位移为整页宽度，透明度保持 1，不做淡入淡出、缩放或叠加遮罩；280ms FastOutSlowIn；
  * - 方向按页面深度统一判断（v1.7）：首页宿主 0 < 二级页（日记详情 / 个人信息编辑 / 小部件编辑 /
  *   应用介绍 / 开源许可 / 软件更新）1；目标深度 >= 来源深度 = 前进（同深度按前进），
  *   更浅 = 返回反向；不再靠调用点各自决定；
@@ -36,49 +35,7 @@ public final class NavTransitions {
 
     private static long lastPushAt = 0L;
 
-    /** 活跃页面栈（弱引用）：只用于返回手势时找到当前页下面那一页并同步驱动它并排滑入。 */
-    private static final ArrayList<WeakReference<Activity>> LIVE = new ArrayList<>();
-
     private NavTransitions() {
-    }
-
-    static void onActivityResumed(Activity activity) {
-        synchronized (LIVE) {
-            removeLocked(activity);
-            LIVE.add(new WeakReference<>(activity));
-        }
-    }
-
-    static void onActivityDestroyed(Activity activity) {
-        synchronized (LIVE) {
-            removeLocked(activity);
-        }
-    }
-
-    private static void removeLocked(Activity activity) {
-        for (int i = LIVE.size() - 1; i >= 0; i--) {
-            Activity a = LIVE.get(i).get();
-            if (a == null || a == activity) LIVE.remove(i);
-        }
-    }
-
-    /** 返回手势要并排滑入的上一页（当前页在栈中下面那一页）；没有则返回 null。 */
-    static Activity previousOf(Activity activity) {
-        synchronized (LIVE) {
-            int idx = -1;
-            for (int i = LIVE.size() - 1; i >= 0; i--) {
-                if (LIVE.get(i).get() == activity) {
-                    idx = i;
-                    break;
-                }
-            }
-            if (idx < 0) return null;
-            for (int i = idx - 1; i >= 0; i--) {
-                Activity a = LIVE.get(i).get();
-                if (a != null && !a.isFinishing() && !a.isDestroyed()) return a;
-            }
-            return null;
-        }
     }
 
     /** 系统「移除动画」或动画比例被设为 0 时返回 true（优先读应用动画比例）。 */
@@ -152,13 +109,13 @@ public final class NavTransitions {
         long now = SystemClock.uptimeMillis();
         if (now - lastPushAt < PUSH_LOCK_MS) return false;
         lastPushAt = now;
-        boolean reduced = isReducedMotion(from);
-        int enter = enterAnim(from, intent, reduced);
-        int exit = exitAnim(from, intent, reduced);
         if (Build.VERSION.SDK_INT >= 34) {
-            NavApi34.overrideOpen(from, enter, exit);
+            // API 34+：交给系统原生页面转场（含预测性返回），不再叠加自定义窗口动画
             from.startActivity(intent);
         } else {
+            boolean reduced = isReducedMotion(from);
+            int enter = enterAnim(from, intent, reduced);
+            int exit = exitAnim(from, intent, reduced);
             from.startActivity(intent);
             //noinspection deprecation
             from.overridePendingTransition(enter, exit);
@@ -167,19 +124,18 @@ public final class NavTransitions {
         return true;
     }
 
-    /** 返回 / 向左切 tab / 二级返回：完全镜像执行 pop 动画并关闭当前页。 */
+    /** 返回 / 向左切 tab / 二级返回：API 34+ 交给系统原生返回转场；旧系统镜像 pop 动画。 */
     public static void pop(Activity activity) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            activity.finish();
+            return;
+        }
         boolean reduced = isReducedMotion(activity);
         int enter = reduced ? R.anim.nav_fade_in : R.anim.nav_pop_in;
         int exit = reduced ? R.anim.nav_fade_out : R.anim.nav_pop_out;
-        if (Build.VERSION.SDK_INT >= 34) {
-            NavApi34.overrideClose(activity, enter, exit);
-            activity.finish();
-        } else {
-            activity.finish();
-            //noinspection deprecation
-            activity.overridePendingTransition(enter, exit);
-        }
+        activity.finish();
+        //noinspection deprecation
+        activity.overridePendingTransition(enter, exit);
     }
 
     /**
@@ -191,13 +147,12 @@ public final class NavTransitions {
         if (now - lastPushAt < PUSH_LOCK_MS) return false;
         lastPushAt = now;
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        boolean reduced = isReducedMotion(from);
-        int enter = enterAnim(from, intent, reduced);
-        int exit = exitAnim(from, intent, reduced);
         if (Build.VERSION.SDK_INT >= 34) {
-            NavApi34.overrideOpen(from, enter, exit);
             from.startActivity(intent);
         } else {
+            boolean reduced = isReducedMotion(from);
+            int enter = enterAnim(from, intent, reduced);
+            int exit = exitAnim(from, intent, reduced);
             from.startActivity(intent);
             //noinspection deprecation
             from.overridePendingTransition(enter, exit);
@@ -206,21 +161,9 @@ public final class NavTransitions {
         return true;
     }
 
-    /** 返回手势已把页面带到终点：直接关闭，不再重播关闭动画。 */
-    public static void finishWithoutTransition(Activity activity) {
-        if (Build.VERSION.SDK_INT >= 34) NavApi34.finishNoAnimation(activity);
-        else {
-            activity.finish();
-            //noinspection deprecation
-            activity.overridePendingTransition(0, 0);
-        }
-    }
-
-    /** 安装返回处理器（API 34+ 带手势进度，API 33 仅回调，旧系统走 onBackPressed）。 */
+    /** 安装返回处理器（API 33+ 走系统 OnBackInvokedCallback，旧系统走 onBackPressed）。 */
     public static void installBack(Activity activity, NavBack handler) {
-        if (Build.VERSION.SDK_INT >= 34) {
-            NavApi34.registerBack(activity, handler);
-        } else if (Build.VERSION.SDK_INT >= 33) {
+        if (Build.VERSION.SDK_INT >= 33) {
             NavApi33.registerBack(activity, handler);
         }
     }
