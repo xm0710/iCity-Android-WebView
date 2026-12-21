@@ -265,16 +265,9 @@ public class MainActivity extends NavActivity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dip(6), dip(5), dip(6), dip(5));
-        // 胶囊底：卡片底 + 细描边 + 大圆角，颜色跟随主题与主题颜色方案
-        int fill = Glass.attr(this, R.attr.icityCardBg, m3 ? 0xFFF3F3FA : (gxt ? 0xFF1E2A36 : 0xFFFFFFFF));
-        int stroke = Glass.attr(this, R.attr.icityOutlineVariant, m3 ? 0xFFC4C6D0 : (gxt ? 0xFF2F3B48 : 0xFFE3E6EB));
-        GradientDrawable cap = new GradientDrawable();
-        cap.setShape(GradientDrawable.RECTANGLE);
-        cap.setCornerRadius(dip(999));
-        cap.setColor(fill);
-        cap.setStroke(Math.max(1, dip(1)), stroke);
-        bar.setBackground(cap);
-        bar.setElevation(m3 ? 3f : 7f);
+        // v1.17：底栏不保留任何整条背景/描边/投影，只让图标、文字与选中项胶囊悬浮在页面上
+        bar.setBackground(null);
+        bar.setElevation(0f);
         bar.setClipChildren(false);
         bar.setClipToOutline(false);
 

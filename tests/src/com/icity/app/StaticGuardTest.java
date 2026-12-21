@@ -41,6 +41,7 @@ final class StaticGuardTest {
         v114Guards();
         v115Guards();
         v116Guards();
+        v117Guards();
         releaseGuards();
     }
 
@@ -805,11 +806,10 @@ final class StaticGuardTest {
         Assert.ok("v1.15 公告存在且提到悬浮胶囊 / 主题颜色 / 图片占位",
                 changes.contains("悬浮胶囊") && changes.contains("主题里可以选颜色")
                         && changes.contains("［图片］"));
-        Assert.ok("底栏改为悬浮胶囊：留白槽 + 999 全圆角 + 卡片底/细描边 + 投影",
-                main.contains("bottomNavSlot") && main.contains("setCornerRadius(dip(999))")
-                        && main.contains("bottomNavSlot.setPadding(dip(18), dip(6), dip(18), dip(12))")
-                        && main.contains("dip(62)") && main.contains("bar.setElevation(")
-                        && main.contains("icityCardBg") && main.contains("icityOutlineVariant")
+        Assert.ok("底栏透明悬浮（v1.17）：留白槽 + 图标文字直接悬浮，无整条背景/描边/投影",
+                main.contains("bottomNavSlot") && main.contains("bottomNavSlot.setPadding(dip(18), dip(6), dip(18), dip(12))")
+                        && main.contains("dip(62)") && main.contains("bar.setBackground(null)")
+                        && main.contains("bar.setElevation(0f)") && !main.contains("GradientDrawable cap")
                         && !main.contains("navDivider("));
         Assert.ok("底栏点击不再有矩形黑色按压框：圆角胶囊 ripple 替代 selectableItemBackground",
                 main.contains("private android.graphics.drawable.Drawable createNavBg()")
@@ -922,6 +922,22 @@ final class StaticGuardTest {
                         && settings.contains("ringBg.setStroke(Glass.dp(activity, 2), dotColor)")
                         && settings.contains("Glass.dp(activity, 40), Glass.dp(activity, 40), Gravity.CENTER")
                         && settings.contains("Glass.dp(activity, 22), Glass.dp(activity, 22), Gravity.CENTER"));
+    }
+
+    // ---------- v1.17 底栏去背景（透明悬浮） ----------
+
+    private static void v117Guards() {
+        String main = read(PKG + "MainActivity.java");
+        String changes = read("v1.17-changes.md");
+        Assert.ok("v1.17 公告存在且说明底栏背景移除与 v1.16 撤回",
+                changes.contains("底部导航栏去背景") && changes.contains("v1.16 安装包已撤回")
+                        && changes.contains("圆形同色选中环"));
+        Assert.ok("v1.17 底栏不再绘制整条胶囊底板（无 cap/cardBg/outlineVariant/elevation 阴影）",
+                !main.contains("GradientDrawable cap = new GradientDrawable()")
+                        && !main.contains("bar.setBackground(cap)")
+                        && !main.contains("bar.setElevation(m3 ? 3f : 7f)")
+                        && main.contains("bar.setBackground(null);")
+                        && main.contains("bar.setElevation(0f);"));
     }
 
     private static void releaseGuards() {

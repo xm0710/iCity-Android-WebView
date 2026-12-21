@@ -3,7 +3,7 @@
 把 https://icity.ly 网页封装成的 Android 应用（WebView 壳）。应用显示名为 **iCity**；仓库/项目名为 `iCity-Android-WebView`。
 
 - 发布仓库：https://github.com/xm0710/iCity-Android-WebView
-- 当前版本：**1.16**（versionCode 17）
+- 当前版本：**1.17**（versionCode 18）
 
 ## 文档
 
@@ -11,9 +11,9 @@
 |---|---|
 | `页面结构与交互设计.md` | 页面清单、逐页布局与交互、主题配色规范、小部件结构 |
 | `项目手册-环境与工作流程.md` | 环境/构建/测试命令、签名、版本规则、出包流程、公告规范、铁律、Git 规范 |
-| `测试流程说明.md` | 测试架构（JVM 逻辑与结构 655 + APK 核对 3）、怎么跑、守卫为什么存在、写测试规范 |
+| `测试流程说明.md` | 测试架构（JVM 逻辑与结构 657 + APK 核对 3）、怎么跑、守卫为什么存在、写测试规范 |
 | `导航转场统一方案.md` | 页面转场规范（v1.6 整页并排滑动、v1.7 按页面深度定方向、v1.9 底部标签改为并列顶层页、v1.12 Android 14+ 交还系统原生转场）：导航入口清单、参数表、中断/减弱动态、Compose 对应目标 |
-| `iCity开发计划.md` | v1.1 ~ v1.16 已完成阶段回顾 + 后续候选清单 |
+| `iCity开发计划.md` | v1.1 ~ v1.17 已完成阶段回顾 + 后续候选清单 |
 
 ## 文件
 
@@ -21,7 +21,7 @@
 - `build.sh` —— 一键重新构建脚本（支持 `ANDROID_SDK` / `JAVA_HOME` / `VERSION_NAME` / `VERSION_CODE` 环境变量）
 - `java/` `res/` `AndroidManifest.xml` —— 源码与资源
 - `.github/workflows/release-apk.yml` —— 打 `v*` tag 时自动发 Release 并附上 `icity.apk`
-- `v1.16-changes.md` / `v1.15-changes.md` / `v1.14-changes.md` / `v1.13-changes.md` / `v1.12-changes.md` / `v1.11-changes.md` / `v1.10-changes.md` / `v1.9-changes.md` / `v1.8-changes.md` / `v1.7-changes.md` / `v1.6-changes.md` / `v1.5-changes.md` / `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
+- `v1.17-changes.md` / `v1.16-changes.md` / `v1.15-changes.md` / `v1.14-changes.md` / `v1.13-changes.md` / `v1.12-changes.md` / `v1.11-changes.md` / `v1.10-changes.md` / `v1.9-changes.md` / `v1.8-changes.md` / `v1.7-changes.md` / `v1.6-changes.md` / `v1.5-changes.md` / `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
 - `test.sh` + `tests/` —— 零依赖测试（JVM 逻辑/结构断言 + APK 成品核对）
 - `emu_test.sh` + `tests/emu_smoke.py` —— 模拟器实测（雷电模拟器 14 / Android 14，装包后自动点按、截图、查崩溃）
 - `页面结构与交互设计.md` / `项目手册-环境与工作流程.md` / `测试流程说明.md` / `iCity开发计划.md` —— 项目流程文档
@@ -31,7 +31,7 @@
 | 项目 | 值 |
 |------|-----|
 | 包名 | com.icity.app |
-| 版本 | 1.16 (versionCode 17) |
+| 版本 | 1.17 (versionCode 18) |
 | 应用名 | iCity |
 | 最低系统 | Android 5.0 (API 21) |
 | 目标系统 | Android 14 (API 34) |
@@ -42,7 +42,7 @@
 - 启动直接加载 https://icity.ly，WebView 展示（始终按网页原色显示，深色模式下不会被反转/暗化）
 - **应用底部导航栏**（在 App 界面里，不在小部件里）：**首页 | 日记 | 设置**
   - 三个页面是 **MainActivity 内并列的顶层页面**（不是 Activity 栈里的下级页）：常驻保留各自视图与滚动状态，切换不产生返回栈记录；选中状态随网页地址/历史变化同步
-  - 底部导航栏为**悬浮胶囊**（v1.15）：四角留白、大圆角、细描边带柔和投影，底色用卡片表面色并跟随主题与主题颜色方案；选中项整项胶囊底色高亮（图标 + 文字一起），点击波纹为胶囊内圆角浅色波纹，不再出现整项变深的矩形黑框
+  - 底部导航栏为**透明悬浮**（v1.17）：整条胶囊背景/描边/投影已去掉，首页/日记/设置图标文字直接悬浮在页面上；只保留选中项整项胶囊底色高亮（图标 + 文字一起）与胶囊内圆角浅色波纹（v1.15 起无矩形黑框）
   - 切换时按目标与当前标签索引决定方向：新页从方向侧轻微滑入（28dp）、旧页反向小幅视差（12dp），260ms 标准缓动无弹跳；底栏本身不参与滑动；旧页不再叠加黑色遮罩（v1.15 删除），页面用 INVISIBLE 保留布局、用 Z 调层级，不触发整页重排；连续快速点击会排队等当前动画自然结束后再切（不瞬间跳变、不闪烁）
   - 底栏点击统一交由动作执行器 `ActionExecutor`（配置集中在 `ActionConfig`：首页/日记/设置三个动作，URL / 网页按钮点击 / 原生页三种方式，可隐藏网页内原底部入口、失败重试限次并记日志）
   - 「**首页**」→ icity.ly 主页（当前页用强调色）；点击回到首页不再弹轻提示，已在首页地址时不重复加载
@@ -79,6 +79,11 @@
 - **Material 3 主题（v1.13）**：新增 `WidgetProvider.THEME_M3`（`m3`）与 `AppTheme.M3`；以 M3 颜色角色（`icityPrimaryContainer` / `SecondaryContainer` / `TertiaryContainer` / `SurfaceContainer*` / `Outline*` 等 11 个 attr）、字阶（`M3.type`：headlineSmall / titleLarge / titleMedium / bodyLarge / bodyMedium / labelMedium / labelSmall）、圆角尺度（4/8/12/16/28/全圆角）和 filled / tonal 按钮为基础；Expressive 弹性反馈（`M3.spring()` / `tap()` / `pop()` / `OvershootInterpolator`）只用于底栏选中指示胶囊展开、账号卡片展开归位、日记同步与更新检查完成状态、图片加载完成和主按钮按压，列表/信息流/设置页不加逐项动画；减弱动态下全部关闭
 
 - **网页内 Material 3 皮肤（v1.14）**：`WebThemeCss`（纯 Java：M3 网页覆盖 CSS + 注入/移除 JS 脚本）+ `WebTheme.apply(context, webView)`（Android 入口，用 `ThemeManager.themeOf` 判断）。仅在主题为 `m3` 时由 `MainActivity` 在 `onPageFinished`（仅 `isCityUrl`）和 `onSettingsThemeChanged` / `applyTheme` 时 `evaluateJavascript` 注入 `<style id="icity-m3-web-skin">`；其他主题注入移除脚本。只覆盖样式（颜色角色 / 大圆角 / 胶囊标签与按钮 / 字体），不改网页 DOM 结构、不绑事件、不刷新页面、不使用强制暗化或 CSS 滤镜；选择器只用站点稳定语义 class（`.navbar-major` `.post-composer.dropdown` `ul.nav-wm` `ul.posts-list` `.mw-box` `.meta` `.btn-*` `.form-control` `.login-box` `.icty-welcome` 等）
+
+## v1.17 更新
+
+- **底栏去掉整条背景、透明悬浮**：移除导航栏胶囊底板、描边与投影，图标和文字直接悬浮在页面上，只保留选中项胶囊高亮和点击波纹
+- 本版包含 v1.16 的全部改动（主题自定义颜色、圆形同色选中环与留白、修复切回海蓝残留旧色）；v1.16 安装包已撤回
 
 ## v1.16 更新
 
@@ -227,8 +232,8 @@ BUILD_TOOLS="E:/DevTools/android-sdk/build-tools/34.0.0" \
 bash test.sh
 ```
 
-- 零依赖自写断言器（`tests/`）：纯 JVM 逻辑 327 项（含 v1.15 主题色板/网页换色/纯媒体 31 项 + v1.16 自定义色推导/网页换色/选中环 26 项）+ 源码/资源结构守卫 328 项 = **655 项**；
-- 再用 aapt2 / apksigner 核对 `icity.apk` 的应用名、版本号、签名指纹 3 项，共 **658 项**；
+- 零依赖自写断言器（`tests/`）：纯 JVM 逻辑 327 项 + 源码/资源结构守卫 330 项 = **657 项**；
+- 再用 aapt2 / apksigner 核对 `icity.apk` 的应用名、版本号、签名指纹 3 项，共 **660 项**；
 - 详见 `测试流程说明.md`。
 
 ### 模拟器实测（出包后实测）
@@ -241,5 +246,5 @@ bash emu_test.sh        # 等价于 python tests/emu_smoke.py
 - 自动完成：安装 `icity.apk`（`-r` 保留应用数据即保留登录）→ 启动 → 三标签切换与高亮 → 点「首页」无轻提示 → 7 次快速连点落点正确且进程存活 → 设置 → 软件更新二级页 → 返回 → 检查无 FATAL/ANR，共 19 项断言；
 - v1.13 另在模拟器上人工实测（雷电开启 root 后脚本驱动）：未登录拦截（暂存 Cookie → 首页探测写入 `false` → 卡片「登录后编辑」+ Toast + 回首页 → 直接拉起编辑页被 `finish` → 恢复 Cookie 后自动回到已登录）；Material 3 主题切换（设置/对话框/底栏指示胶囊/日记/首页/更新页/账号卡片/切回原生）；注入 `diaries.json` 验证日记详情（3 图/4 图网格、单图通栏、旧缓存无图提示、全屏看图、返回列表、磁盘缓存落盘），全程无 FATAL/ANR；
 - v1.14 模拟器人工实测（雷电实例 0，root 改主题偏好）：Material 3 主题下首页信息流/发布框/三标签胶囊/个人主页日期标签与圆角图片/展开回复胶囊输入框均显示 M3 皮肤；设置里切回「原生浏览器风」首页即时恢复原网页（蓝状态栏、灰底方角按钮），再切回 Material 3 即时恢复皮肤且无需刷新；全程无 FATAL/ANR；
-- v1.15 模拟器人工实测（雷电实例 0）：M3 下悬浮胶囊底栏、选中整项胶囊、无切页黑遮罩；日记纯图片详情无「［图片］」与分隔线、账号名 18sp 加粗；「主题与颜色」弹窗 6 色点即选即生效（松绿/暖橙/青碧），M3 网页皮肤与底栏、状态栏、账号卡片同步换色；切到原生风+暖橙仍为悬浮胶囊；复测全程无 FATAL/ANR；v1.16 模拟器实测：主题弹窗圆形同色选中环（留白）、自定义颜色三条滑块选色并即时推导整套色板（按钮/底栏/状态栏/账号卡片/网页皮肤同步）、松绿↔海蓝热切不残留旧色；
+- v1.15 模拟器人工实测（雷电实例 0）：M3 下悬浮胶囊底栏、选中整项胶囊、无切页黑遮罩；日记纯图片详情无「［图片］」与分隔线、账号名 18sp 加粗；「主题与颜色」弹窗 6 色点即选即生效（松绿/暖橙/青碧），M3 网页皮肤与底栏、状态栏、账号卡片同步换色；切到原生风+暖橙仍为悬浮胶囊；复测全程无 FATAL/ANR；v1.16 模拟器实测：主题弹窗圆形同色选中环（留白）、自定义颜色三条滑块选色并即时推导整套色板（按钮/底栏/状态栏/账号卡片/网页皮肤同步）、松绿↔海蓝热切不残留旧色；v1.17 模拟器实测首页/设置页底栏背景已消失、图标与选中胶囊直接悬浮；
 - 截图存 `emu-out/`（已 gitignore），失败时退出码非 0。
