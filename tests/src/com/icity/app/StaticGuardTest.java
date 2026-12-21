@@ -38,6 +38,7 @@ final class StaticGuardTest {
         v111Guards();
         v112Guards();
         v113Guards();
+        v114Guards();
         releaseGuards();
     }
 
@@ -733,6 +734,56 @@ final class StaticGuardTest {
         Assert.ok("首页信息流/日记列表/设置页未加逐项动画（不出现 pop/spring 于列表条目构造）",
                 !diaryPage.contains("M3.pop(card)") && !diaryPage.contains("M3.pop(body)")
                         && !settings.contains("M3.pop("));
+    }
+
+    // ---------- v1.14 网页内 Material 3 皮肤 ----------
+    private static void v114Guards() {
+        String css = read(PKG + "WebThemeCss.java");
+        String web = read(PKG + "WebTheme.java");
+        String main = read(PKG + "MainActivity.java");
+        String widget = read(PKG + "WidgetProvider.java");
+        Assert.ok("WebThemeCss 为纯 Java（不 import Android），主题 id 与 WidgetProvider.THEME_M3 一致",
+                !css.contains("import android") && css.contains("THEME_M3_ID = \"m3\"")
+                        && widget.contains("THEME_M3 = \"m3\""));
+        Assert.ok("WebTheme 通过 ThemeManager.themeOf 判断主题并 evaluateJavascript 注入",
+                web.contains("ThemeManager.themeOf(c)") && web.contains("WebThemeCss.shouldApply(theme)")
+                        && web.contains("webView.evaluateJavascript(js, null)"));
+        Assert.ok("网页皮肤只在 Material 3 注入：shouldApply 仅认 m3",
+                css.contains("return THEME_M3_ID.equals(themeId);"));
+        Assert.ok("仅注入/移除固定 id 的 style 节点，不重载页面",
+                css.contains("STYLE_ID = \"icity-m3-web-skin\"")
+                        && css.contains("document.createElement('style')")
+                        && css.contains("old.parentNode.removeChild(old)")
+                        && !css.contains("location.reload"));
+        Assert.ok("只覆盖样式，不绑定事件/不注入业务脚本（无 addEventListener / onclick / fetch / XMLHttpRequest）",
+                !css.contains("addEventListener") && !css.contains("onclick") && !css.contains("fetch(")
+                        && !css.contains("XMLHttpRequest") && !web.contains("addJavascriptInterface"));
+        String themeManager = read(PKG + "ThemeManager.java");
+        Assert.ok("ThemeManager.isM3 与 WebThemeCss.THEME_M3_ID 对齐", themeManager.contains("THEME_M3.equals(themeOf(c))"));
+        Assert.ok("MainActivity.onPageFinished 在城市页面加载完成后应用/移除皮肤，且仍在登录态探测之前",
+                main.contains("WebTheme.apply(MainActivity.this, view);")
+                        && before(main, "WebTheme.apply(MainActivity.this, view);", "value -> LoginState.onProbeResult"));
+        Assert.ok("设置页切换主题后即时同步网页皮肤（不重建 Activity）",
+                main.contains("// v1.14：网页内 M3 皮肤跟随主题即时注入 / 移除（不用重载首页）")
+                        && main.contains("WebTheme.apply(this, webView);\n        refreshNavSelection();"));
+        Assert.ok("onResume 主题变化时同步网页皮肤",
+                main.contains("// v1.14：从别处改了主题回来时，同步网页内 M3 皮肤"));
+        Assert.ok("网页原色铁律保留：WebView 仍禁算法暗化，M3 皮肤不用滤镜/反色/灰度",
+                main.contains("FORCE_DARK_OFF") && main.contains("setAlgorithmicDarkeningAllowed(false)")
+                        && !css.contains("hue-rotate") && !css.contains("invert(")
+                        && !css.contains("grayscale(") && !css.contains("sepia("));
+        Assert.ok("样式覆盖 M3 颜色角色（primary/surface/primaryContainer/outlineVariant）",
+                css.contains("#415F91") && css.contains("#F9F9FF") && css.contains("#191C20")
+                        && css.contains("#D6E3FF") && css.contains("#001B3E") && css.contains("#E1E2E9"));
+        Assert.ok("样式覆盖首页站点原生 UI：顶栏/发布框/三标签/信息流卡片/日期标签/图片/回复/登录欢迎页",
+                css.contains(".navbar-major") && css.contains(".post-composer.dropdown")
+                        && css.contains("ul.nav-wm>li.active>a") && css.contains("ul.posts-list>li.day-cut")
+                        && css.contains(".photos .photo-one") && css.contains(".post-composer.reply .content-cntr")
+                        && css.contains(".login-box") && css.contains(".icty-welcome .head"));
+        Assert.ok("保留站点原有交互元素：未隐藏发布框/信息流/导航、未禁用点击",
+                !css.contains("pointer-events:none") && css.contains(".post-composer.dropdown .actions a.btn"));
+        Assert.ok("公告与源码版本号一致：v1.14 公告存在且提到网页内 M3 皮肤",
+                read("v1.14-changes.md").contains("首页网页界面也跟随 Material 3"));
     }
 
     private static void releaseGuards() {

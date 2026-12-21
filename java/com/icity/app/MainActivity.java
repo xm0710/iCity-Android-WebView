@@ -229,6 +229,8 @@ public class MainActivity extends NavActivity {
             if (tabs.getPageContent(TAB_DIARY) != null && diaryPage != null) diaryPage.rebuildForTheme();
             if (tabs.getPageContent(TAB_SETTINGS) != null && settingsPage != null) settingsPage.rebuildForTheme();
         }
+        // v1.14：网页内 M3 皮肤跟随主题即时注入 / 移除（不用重载首页）
+        WebTheme.apply(this, webView);
         refreshNavSelection();
     }
 
@@ -499,6 +501,8 @@ public class MainActivity extends NavActivity {
             applyThemeColors();
             rebuildBottomNav();
             lastNavSelected = -1;
+            // v1.14：从别处改了主题回来时，同步网页内 M3 皮肤
+            WebTheme.apply(this, webView);
             refreshNavSelection();
         } else {
             applyThemeColors();
@@ -604,6 +608,8 @@ public class MainActivity extends NavActivity {
                 refreshNavSelection();
                 // 探测 icity.ly 登录态（登录/退出后及时更新，未登录时禁止编辑个人资料）
                 if (isCityUrl(url) && view != null) {
+                    // v1.14：M3 主题下给网页原生 UI 注入皮肤（其余主题移除，保持网页原色）
+                    WebTheme.apply(MainActivity.this, view);
                     view.evaluateJavascript(LoginState.PROBE_JS,
                             value -> LoginState.onProbeResult(getApplicationContext(), value));
                 }

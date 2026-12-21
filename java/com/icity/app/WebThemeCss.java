@@ -1,0 +1,196 @@
+package com.icity.app;
+
+/**
+ * 网页内 Material 3 皮肤（v1.14）。
+ *
+ * 首页 WebView 加载的 icity.ly 是第三方页面，这里不改网站源码、不改 DOM 结构与事件，
+ * 只在主题为 Material 3 时向页面注入一个 <style id="icity-m3-web-skin"> 覆盖层：
+ * 导航栏 / 发布框 / 日记·朋友·通知标签 / 信息流卡片 / 按钮 / 输入框 / 登录页
+ * 统一换成 M3 颜色角色（primary #415F91、surface #F9F9FF、primaryContainer #D6E3FF…）、
+ * 大圆角与系统字体层级。
+ *
+ * - native / gxt 主题不注入（或切回时移除皮肤），网页保持原色：
+ *   仍然禁止 WebView 算法暗化，也不加 CSS 滤镜。
+ * - 只用站点稳定的语义 class 选择器，不用坐标、比例或哈希 class。
+ * 纯 Java 逻辑（不依赖 Android），供 WebTheme 注入，也便于 JVM 单元测试直接验证。
+ */
+public final class WebThemeCss {
+
+    /** 注入样式节点的固定 id（移除/替换都按它找）。 */
+    public static final String STYLE_ID = "icity-m3-web-skin";
+
+    /** 与 WidgetProvider.THEME_M3 相同的主题 id（这里不引用 Android 类，保持纯 Java 可测）。 */
+    public static final String THEME_M3_ID = "m3";
+
+    private WebThemeCss() {
+    }
+
+    /** 只有 Material 3 主题才给网页套皮肤；其余主题保持网页原样。 */
+    public static boolean shouldApply(String themeId) {
+        return THEME_M3_ID.equals(themeId);
+    }
+
+    /** 注入脚本：已有同 id 样式先移除，再写入最新 CSS（主题色调整后刷新即可生效）。 */
+    public static String buildApplyScript() {
+        return "(function(){try{var id='" + STYLE_ID + "';"
+                + "var old=document.getElementById(id);if(old&&old.parentNode){old.parentNode.removeChild(old);}"
+                + "var s=document.createElement('style');s.id=id;s.type='text/css';"
+                + "s.textContent='" + escapeJs(buildCss()) + "';"
+                + "(document.head||document.documentElement).appendChild(s);"
+                + "return 'applied:'+s.textContent.length;}catch(e){return 'error:'+e;}})()";
+    }
+
+    /** 移除脚本：切回 native / gxt 主题时把皮肤节点拿掉，网页恢复原来的样子。 */
+    public static String buildRemoveScript() {
+        return "(function(){try{var old=document.getElementById('" + STYLE_ID + "');"
+                + "if(old&&old.parentNode){old.parentNode.removeChild(old);return 'removed';}"
+                + "return 'none';}catch(e){return 'error:'+e;}})()";
+    }
+
+    private static String escapeJs(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("'", "\\'").replace("\r", "")
+                .replace("\n", "\\n");
+    }
+
+    /**
+     * M3 网页皮肤样式（浅色）。颜色与 AppTheme.M3 保持一致：
+     * primary #415F91 / onPrimary #FFFFFF / primaryContainer #D6E3FF / onPrimaryContainer #001B3E
+     * secondaryContainer #DAE2F9 / tertiaryContainer #FAD8FD / surface #F9F9FF
+     * surfaceContainer #EDEDF4 / surfaceContainerHighest #E1E2E9 / outlineVariant #C4C6D0
+     * onSurface #191C20 / onSurfaceVariant #44474E / outline #74777F
+     */
+    public static String buildCss() {
+        return CSS;
+    }
+
+    private static final String CSS =
+            // ---------- 基础：M3 surface / onSurface / 字体 ----------
+            "html{color-scheme:light;}\n"
+            + "html,body,body.icty{background:#F9F9FF !important;color:#191C20 !important;}\n"
+            + "body,body.icty{font-family:\"MiSans\",\"HarmonyOS Sans SC\",\"Noto Sans CJK SC\",\"Noto Sans SC\",\"Source Han Sans SC\",-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif !important;font-size:15px !important;line-height:1.6 !important;}\n"
+            + "body.icty a{color:#415F91;}\n"
+            + "body.icty a:hover,body.icty a:focus{color:#2B4A7C;text-decoration:none;}\n"
+
+            // ---------- 顶部导航栏：surface 底、去掉投影改描边 ----------
+            + ".navbar-major{background:#F9F9FF !important;box-shadow:none !important;border-bottom:1px solid #E1E2E9 !important;}\n"
+            + ".navbar-major .navbar-nav>li>a{color:#44474E !important;}\n"
+            + ".navbar-major .navbar-nav>li>a>i.fic{color:#44474E !important;}\n"
+            + ".navbar-major .navbar-nav>li>a:hover,.navbar-major .navbar-nav>li.active>a,\n"
+            + ".navbar-major .navbar-nav>li>a:hover>i.fic,.navbar-major .navbar-nav>li.active>a>i.fic{color:#415F91 !important;}\n"
+            + ".navbar-major .navbar-nav .dropdown-menu{background:#F3F3FA !important;border:1px solid #E1E2E9 !important;border-radius:16px !important;box-shadow:0 8px 24px rgba(25,28,32,0.12) !important;padding:6px !important;margin-top:2px !important;}\n"
+            + ".navbar-major .navbar-nav .dropdown-menu:before{display:none !important;}\n"
+            + ".navbar-major .navbar-nav .dropdown-menu>li>a,.dropdown-menu>li>a{color:#191C20 !important;border-radius:10px !important;padding:8px 14px !important;}\n"
+            + ".navbar-major .navbar-nav .dropdown-menu>li>a:hover,.dropdown-menu>li>a:hover,.dropdown-menu>li>a:focus{background:#D6E3FF !important;color:#001B3E !important;text-decoration:none !important;}\n"
+            + ".dropdown-menu{background:#F3F3FA !important;border:1px solid #E1E2E9 !important;border-radius:16px !important;box-shadow:0 8px 24px rgba(25,28,32,0.12) !important;padding:6px !important;}\n"
+            + ".dropdown-menu>.divider,.navbar-major .navbar-nav .dropdown-menu .divider{background:#E1E2E9 !important;}\n"
+
+            // ---------- 面包屑 ----------
+            + ".breadcrumb{background:transparent !important;border-radius:0 !important;padding:8px 0 !important;}\n"
+            + ".breadcrumb>li,.breadcrumb>li a{color:#74777F !important;}\n"
+            + ".breadcrumb>.active{color:#191C20 !important;}\n"
+
+            // ---------- 卡片容器 ----------
+            + ".mw-box{background:#FFFFFF !important;border:1px solid #E7E8EE !important;border-radius:24px !important;box-shadow:none !important;}\n"
+            + ".mw-box.tp{background:transparent !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;}\n"
+            + ".mw-box>.box-head,.mw-box>ul.nav-wm{background-image:none !important;background-color:transparent !important;filter:none !important;border-bottom:1px solid #E1E2E9 !important;}\n"
+            + ".mw-box>.box-head{border-radius:24px 24px 0 0 !important;}\n"
+            + ".mw-box>.box-head h2,.mw-box>.box-head h2 a{color:#191C20 !important;}\n"
+            + ".mw-box .wide-link{background:#EDEDF4 !important;color:#415F91 !important;font-weight:600 !important;}\n"
+            + ".mw-box .wide-link.wl-bottom{border-radius:0 0 24px 24px !important;}\n"
+
+            // ---------- 日记 / 朋友 / 通知 标签：M3 圆角胶囊 ----------
+            + ".mw-box.tp>ul.nav-wm{background:#FFFFFF !important;border:1px solid #E7E8EE !important;border-radius:20px !important;box-shadow:none !important;margin:0 0 12px 0 !important;}\n"
+            + "ul.nav-wm>li+li:before{display:none !important;}\n"
+            + "ul.nav-wm>li>a{color:#44474E !important;font-weight:500 !important;margin:6px !important;padding:8px 8px !important;border-radius:999px !important;}\n"
+            + "ul.nav-wm>li>a:hover,ul.nav-wm>li>a:focus{background:#F3F3FA !important;color:#001B3E !important;}\n"
+            + "ul.nav-wm>li.active>a{background:#D6E3FF !important;color:#001B3E !important;font-weight:600 !important;}\n"
+
+            // ---------- 信息流：每条日记一张大圆角卡片 ----------
+            + ".mw-box.tp>.cntr>ul.posts-list>li,.mw-box.tp>.cntr>ul.activities-list>li,.mw-box.tp>.cntr>ul.notifications-list>li,.mw-box.tp>.cntr>ul.replies-list>li{background:#FFFFFF !important;border:1px solid #E7E8EE !important;border-radius:20px !important;box-shadow:none !important;margin-bottom:10px !important;}\n"
+            + ".mw-box.tp>.cntr>ul.posts-list>li:after,.mw-box.tp>.cntr>ul.activities-list>li:after,.mw-box.tp>.cntr>ul.notifications-list>li:after,.mw-box.tp>.cntr>ul.replies-list>li:after{display:none !important;}\n"
+            + "ul.posts-list>li+li:before,ul.activities-list>li+li:before,ul.notifications-list>li+li:before,ul.replies-list>li+li:before{display:none !important;}\n"
+            + "ul.posts-list>li a.user{color:#191C20 !important;font-weight:600 !important;}\n"
+            + "ul.posts-list>li a.user span{color:#74777F !important;font-weight:400 !important;font-size:13px !important;}\n"
+            + "ul.posts-list>li .line .comment{color:#191C20 !important;font-size:15px !important;line-height:1.7 !important;padding:6px 4px 6px 0 !important;}\n"
+            + "ul.posts-list>li .line .comment .grey{color:#74777F !important;}\n"
+            + "ul.posts-list>li .meta{color:#74777F !important;line-height:30px !important;}\n"
+            + "ul.posts-list>li .meta a,ul.posts-list>li .meta>a,ul.posts-list>li .meta>span,ul.posts-list>li .meta>div{color:#74777F !important;}\n"
+            + "ul.posts-list>li .meta>a.liked i.fic,ul.posts-list>li .meta>a.like:hover i.fic{color:#BA1A1A !important;}\n"
+            + "ul.posts-list>li .meta>a.commented i.fic{color:#415F91 !important;}\n"
+            + "ul.posts-list>li .meta>.dropdown-more>a{color:#74777F !important;border-radius:8px !important;}\n"
+            + "ul.posts-list>li .meta>.dropdown-more.open>a{background:#EDEDF4 !important;}\n"
+            + "ul.posts-list>li .photos{gap:6px !important;padding:8px 0 4px 0 !important;}\n"
+            + "ul.posts-list>li .photos .photo-one{border-radius:16px !important;overflow:hidden !important;}\n"
+            + "ul.posts-list>li .photos .photo-one img{display:block !important;border-radius:16px !important;}\n"
+
+            // 日期分隔：小号 primary 标签（选择器要压过上面的卡片规则，保持透明不占卡片底）
+            + ".mw-box.tp>.cntr>ul.posts-list>li.day-cut,.mw-box.tp>.cntr>ul.activities-list>li.day-cut,.mw-box.tp>.cntr>ul.notifications-list>li.day-cut,.mw-box.tp>.cntr>ul.replies-list>li.day-cut{background:transparent !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;margin:2px 0 4px 0 !important;padding:8px 14px 2px 14px !important;text-align:left !important;font-size:12px !important;font-weight:700 !important;color:#415F91 !important;letter-spacing:0.04em !important;}\n"
+            + "ul.posts-list>li.day-cut i.fic-ic-dot{display:none !important;}\n"
+
+            // 展开的评论 / 回复区
+            + "ul.posts-list>li .expand{background:#F3F3FA !important;border-radius:0 0 20px 20px !important;}\n"
+            + "ul.replies-list>li{color:#191C20 !important;}\n"
+            + "ul.replies-list>li a.user{color:#191C20 !important;}\n"
+
+            // ---------- 发布框：大圆角输入容器 + 胶囊按钮 ----------
+            + ".post-composer.dropdown{background:#FFFFFF !important;border:1px solid #E1E2E9 !important;border-radius:24px !important;box-shadow:none !important;margin-bottom:12px !important;}\n"
+            + ".post-composer.dropdown .title-cntr:after{border-bottom:1px solid #E7E8EE !important;}\n"
+            + ".post-composer input.title,.post-composer input.content,.post-composer textarea.content{color:#191C20 !important;font-size:15px !important;}\n"
+            + ".post-composer input.title::-webkit-input-placeholder,.post-composer input.content::-webkit-input-placeholder,.post-composer textarea.content::-webkit-input-placeholder{color:#74777F;}\n"
+            + ".post-composer.dropdown .photos-queue .photo-one{background:#EDEDF4 !important;border-radius:12px !important;overflow:hidden !important;}\n"
+            + ".post-composer.dropdown .actions{padding:0 12px 12px 12px !important;}\n"
+            + ".post-composer.dropdown .actions a.action,.post-composer.dropdown .actions a.btn{border-radius:999px !important;padding:0 18px !important;line-height:40px !important;margin:0 6px !important;font-size:14px !important;font-weight:600 !important;box-shadow:none !important;text-shadow:none !important;background-image:none !important;}\n"
+            + ".post-composer.reply{padding:6px 14px 14px 44px !important;}\n"
+            + ".post-composer.reply .avatar img{border-radius:50% !important;}\n"
+            + ".post-composer.reply .content-cntr{border:1px solid #C4C6D0 !important;border-radius:999px !important;background:#FFFFFF !important;box-shadow:none !important;}\n"
+            + ".post-composer.reply input.content,.post-composer.reply textarea.content{border:0 !important;background:transparent !important;border-radius:999px !important;box-shadow:none !important;padding:4px 62px 2px 16px !important;height:36px !important;line-height:30px !important;}\n"
+            + ".post-composer.reply.focused .content-cntr{border-color:#415F91 !important;box-shadow:0 0 0 1px #415F91 !important;}\n"
+            + ".post-composer.reply .content-cntr a.btn.submit{border-radius:999px !important;}\n"
+
+            // ---------- 按钮：M3 filled / tonal / 文字胶囊 ----------
+            + ".btn{background-image:none !important;border:0 !important;border-radius:999px !important;box-shadow:none !important;text-shadow:none !important;font-weight:600 !important;padding:9px 18px !important;font-size:14px !important;}\n"
+            + ".btn:focus,.btn:active:focus,.btn.active:focus,.btn.focus{outline:none !important;box-shadow:none !important;}\n"
+            + ".btn-primary,.btn-success{background-color:#415F91 !important;color:#FFFFFF !important;}\n"
+            + ".btn-primary:hover,.btn-primary:focus,.btn-primary:active,.btn-primary.active,.btn-success:hover,.btn-success:focus,.btn-success:active,.btn-success.active{background-color:#34496F !important;color:#FFFFFF !important;border:0 !important;}\n"
+            + ".btn-primary:active,.btn-success:active{background-color:#293B5B !important;}\n"
+            + ".btn-default:not(.btn-primary){background-color:#E1E2E9 !important;color:#191C20 !important;}\n"
+            + ".btn-default:not(.btn-primary):hover,.btn-default:not(.btn-primary):focus,.btn-default:not(.btn-primary):active,.btn-default:not(.btn-primary).active{background-color:#D7D9E2 !important;color:#191C20 !important;border:0 !important;}\n"
+            + ".btn-link{background:transparent !important;color:#415F91 !important;padding:6px 10px !important;}\n"
+            + ".label,.badge{border-radius:999px !important;text-shadow:none !important;}\n"
+
+            // ---------- 输入框 ----------
+            + ".form-control{background:#F3F3FA !important;border:1px solid #C4C6D0 !important;border-radius:14px !important;box-shadow:none !important;color:#191C20 !important;height:auto !important;min-height:44px !important;padding:10px 14px !important;font-size:15px !important;}\n"
+            + ".form-control:focus{background:#FFFFFF !important;border-color:#415F91 !important;box-shadow:0 0 0 1px #415F91 !important;outline:none !important;}\n"
+            + ".form-control::-webkit-input-placeholder{color:#74777F !important;}\n"
+            + ".help-block{color:#74777F !important;}\n"
+
+            // ---------- 登录页 / 欢迎页 ----------
+            + ".login-box{background:#FFFFFF !important;border:1px solid #E1E2E9 !important;border-radius:28px !important;padding:24px !important;box-shadow:none !important;max-width:340px !important;}\n"
+            + ".login-box .btn{font-size:15px !important;line-height:1.4 !important;width:100% !important;padding:12px 18px !important;}\n"
+            + ".login-box .alt-links a,.login-box .alt-links .btn-default{color:#415F91 !important;}\n"
+            + ".icty.login,.icty-welcome{background:#F9F9FF !important;}\n"
+            // 欢迎页主视觉：深 primary 渐变底 + onPrimary 白字（保留白色 logo 精灵的对比度）
+            + ".icty-welcome .head{background-image:linear-gradient(160deg,#415F91 0%,#34496F 60%,#293B5B 100%) !important;background-color:#415F91 !important;color:#FFFFFF !important;}\n"
+            + ".icty-welcome .head h2{color:#E8EEF9 !important;}\n"
+            + ".icty-welcome .head .cell h4{color:#FFFFFF !important;}\n"
+            + ".icty-welcome .head .cell p{color:#D6E3FF !important;}\n"
+            + ".icty-welcome .head .checkbox label{color:#E8EEF9 !important;}\n"
+            + ".icty-welcome .content{background:transparent !important;}\n"
+            + ".icty-welcome .content .features li{background:#FFFFFF !important;border:1px solid #E7E8EE !important;border-radius:24px !important;box-shadow:none !important;}\n"
+            + ".icty-welcome .content .features h3,.icty-welcome .content .features h4{color:#191C20 !important;}\n"
+            + ".icty-welcome .content .features p{color:#44474E !important;}\n"
+            + ".icty-welcome .caption p{color:#44474E !important;}\n"
+            + ".icty-welcome .apps .app{background:#FFFFFF !important;border:1px solid #E7E8EE !important;border-radius:20px !important;box-shadow:none !important;}\n"
+            + ".icty-welcome .apps .app .title{color:#191C20 !important;}\n"
+            + ".icty-welcome .apps .app .sub{color:#74777F !important;}\n"
+            + ".icty-welcome .apps .app .btn-download{background:#D6E3FF !important;color:#001B3E !important;border-radius:999px !important;}\n"
+
+            // ---------- 个人主页头部 / 页脚 ----------
+            + "#user-header .nickname{color:#191C20 !important;font-weight:600 !important;}\n"
+            + "#user-header .username{color:#74777F !important;}\n"
+            + "#user-header .bio{color:#191C20 !important;}\n"
+            + "#user-header .badge{border-radius:999px !important;}\n"
+            + "#user-header>ul.tps,#user-header>ul.tps a{color:#74777F !important;}\n"
+            + ".foot,.foot a{color:#74777F !important;}\n";
+}
