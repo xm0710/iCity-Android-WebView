@@ -274,11 +274,18 @@ def selected_tab(nodes, img):
     except Exception:
         return None
     scores = {}
+    marked = []
     for label in ("首页", "日记", "设置"):
         ns = find_by_text(nodes, label, bottom_only=True, h=h)
         if not ns:
             return None
+        if any(n.el.get("selected") == "true" for n in ns):
+            marked.append(label)
         scores[label] = blue_count(img, ns[-1].bounds)
+    # 优先读底栏选中态（TextView setSelected -> accessibility selected=true），
+    # 不受液态玻璃背景模糊后的颜色干扰；旧包没有该状态时回退到像素比较
+    if len(marked) == 1:
+        return marked[0]
     best = max(scores, key=lambda k: scores[k])
     others = [scores[k] for k in scores if k != best]
     if scores[best] and scores[best] > 60 and all(v is not None and v < 25 for v in others):

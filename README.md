@@ -3,7 +3,7 @@
 把 https://icity.ly 网页封装成的 Android 应用（WebView 壳）。应用显示名为 **iCity**；仓库/项目名为 `iCity-Android-WebView`。
 
 - 发布仓库：https://github.com/xm0710/iCity-Android-WebView
-- 当前版本：**1.17**（versionCode 18）
+- 当前版本：**1.27**（versionCode 28）
 
 ## 文档
 
@@ -21,7 +21,7 @@
 - `build.sh` —— 一键重新构建脚本（支持 `ANDROID_SDK` / `JAVA_HOME` / `VERSION_NAME` / `VERSION_CODE` 环境变量）
 - `java/` `res/` `AndroidManifest.xml` —— 源码与资源
 - `.github/workflows/release-apk.yml` —— 打 `v*` tag 时自动发 Release 并附上 `icity.apk`
-- `v1.17-changes.md` / `v1.16-changes.md` / `v1.15-changes.md` / `v1.14-changes.md` / `v1.13-changes.md` / `v1.12-changes.md` / `v1.11-changes.md` / `v1.10-changes.md` / `v1.9-changes.md` / `v1.8-changes.md` / `v1.7-changes.md` / `v1.6-changes.md` / `v1.5-changes.md` / `v1.4-changes.md` / `v1.3-changes.md` / `v1.2-changes.md` / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文）
+- `v1.25-changes.md` / `v1.24-changes.md` / …… / `v1.1-changes.md` —— 各版更新公告（会作为 Release 正文），统一采用「更新公告 / 版本 / 更新内容（新增·优化·修复）/ 感谢使用。」模板
 - `test.sh` + `tests/` —— 零依赖测试（JVM 逻辑/结构断言 + APK 成品核对）
 - `emu_test.sh` + `tests/emu_smoke.py` —— 模拟器实测（雷电模拟器 14 / Android 14，装包后自动点按、截图、查崩溃）
 - `页面结构与交互设计.md` / `项目手册-环境与工作流程.md` / `测试流程说明.md` / `iCity开发计划.md` —— 项目流程文档

@@ -282,7 +282,14 @@ public class UpdateActivity extends NavActivity {
             notesBox.addView(plain("暂无更新公告，检查更新后显示最新版本说明", 13, secondary));
             return;
         }
-        for (MarkdownNotes.Block b : blocks) {
+        // 公告正文以「更新公告」开头，卡片标题已有同名文案，这里跳过首段避免重复显示
+        int start = 0;
+        if (blocks.get(0).type == MarkdownNotes.Type.PARAGRAPH
+                && "更新公告".equals(blocks.get(0).text.trim())) {
+            start = 1;
+        }
+        for (int i = start; i < blocks.size(); i++) {
+            MarkdownNotes.Block b = blocks.get(i);
             switch (b.type) {
                 case H1:
                     notesBox.addView(heading(b.text, 19, primary, accent, 14));

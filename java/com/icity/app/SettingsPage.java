@@ -41,6 +41,9 @@ final class SettingsPage {
     interface Host {
         void onThemeChanged();
 
+        /** 外观 → 导航栏风格切换（液态玻璃 / 经典胶囊）后立即刷新底栏。 */
+        void onNavStyleChanged();
+
         void openUpdatePage();
 
         void openHomeTab();
@@ -101,7 +104,7 @@ final class SettingsPage {
         updateValue = content.findViewById(R.id.update_value);
         hideWebValue = content.findViewById(R.id.hide_web_nav_value);
 
-        // v1.20 外观行：弹出「外观」对话框（内含主题与颜色）
+        // v1.20 外观行：弹出「外观」对话框（主题与颜色 + 导航栏风格）
         content.findViewById(R.id.row_theme).setOnClickListener(v -> showAppearanceDialog());
 
         content.findViewById(R.id.row_edit_widget).setOnClickListener(v -> {
@@ -204,9 +207,9 @@ final class SettingsPage {
         hideWebValue.setText(ActionExecutor.isHideWebNavEnabled(activity) ? "已开启" : "已关闭");
     }
 
-    // ===== 外观（v1.24 起只保留主题与颜色；导航栏相关设置已清空） =====
+    // ===== 外观（主题与颜色 + 导航栏风格：液态玻璃 / 经典胶囊） =====
 
-    /** 设置页「外观」入口：主题与颜色收纳在此。 */
+    /** 设置页「外观」入口：主题与颜色、导航栏风格都收纳在此。 */
     private void showAppearanceDialog() {
         final AlertDialog[] holder = new AlertDialog[1];
         final LinearLayout box = new LinearLayout(activity);
@@ -224,13 +227,65 @@ final class SettingsPage {
         });
         box.addView(themeRow, dialogLp(8));
 
+        // 导航栏：液态玻璃（采样后方内容 + 折射高光）/ 经典胶囊（稳定半透明底）
+        box.addView(dialogSection("导航栏"), dialogLp(16));
+        final String[] styleIds = {BottomNavBar.STYLE_GLASS, BottomNavBar.STYLE_CLASSIC};
+        final String[] styleLabels = {"液态玻璃", "经典胶囊"};
+        final TextView[] chips = new TextView[styleIds.length];
+        LinearLayout styleRow = new LinearLayout(activity);
+        styleRow.setOrientation(LinearLayout.HORIZONTAL);
         int accent = Glass.accent(activity);
+        int container = Glass.attr(activity, R.attr.icityPrimaryContainer, 0xFFD6E3FF);
+        int onContainer = Glass.attr(activity, R.attr.icityOnPrimaryContainer, 0xFF001B3E);
+        int inactive = Glass.textSecondary(activity);
+        int chipOff = Glass.attr(activity, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9);
+        final Runnable refreshChips = () -> {
+            String cur = BottomNavBar.styleOf(activity);
+            for (int i = 0; i < chips.length; i++) {
+                TextView chip = chips[i];
+                if (chip == null) continue;
+                boolean sel = styleIds[i].equals(cur);
+                chip.setTextColor(sel ? onContainer : inactive);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(Glass.dp(activity, 14));
+                bg.setColor(sel ? container : chipOff);
+                chip.setBackground(bg);
+            }
+        };
+        for (int i = 0; i < styleIds.length; i++) {
+            final String id = styleIds[i];
+            TextView chip = new TextView(activity);
+            chip.setText(styleLabels[i]);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            chip.setGravity(Gravity.CENTER);
+            chip.setSingleLine(true);
+            chip.setPadding(Glass.dp(activity, 4), Glass.dp(activity, 9), Glass.dp(activity, 4), Glass.dp(activity, 9));
+            chip.setOnClickListener(v -> {
+                if (id.equals(BottomNavBar.styleOf(activity))) return;
+                BottomNavBar.setStyle(activity, id);
+                if (host != null) host.onNavStyleChanged();
+                refreshChips.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.setMargins(Glass.dp(activity, 6), 0, 0, 0);
+            styleRow.addView(chip, lp);
+            chips[i] = chip;
+        }
+        box.addView(styleRow, dialogLp(8));
+        TextView styleCaption = new TextView(activity);
+        styleCaption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        styleCaption.setTextColor(inactive);
+        styleCaption.setText("液态玻璃：采样导航栏后方的页面内容并折射模糊，带镜面高光边；经典胶囊：稳定的半透明底，不采样背景。");
+        box.addView(styleCaption, dialogLp(8));
+
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("外观")
                 .setView(box)
                 .setNegativeButton("关闭", null)
                 .create();
         holder[0] = dialog;
+        refreshChips.run();
         dialog.show();
         if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(accent);

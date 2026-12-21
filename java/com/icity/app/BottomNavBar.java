@@ -1,12 +1,20 @@
 package com.icity.app;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ArgbEvaluator;
+import android.animation.TimeInterpolator;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -21,12 +29,19 @@ import android.widget.TextView;
  *   ActionConfig / ActionExecutor 与 TabHostController 处理，本类不重写导航逻辑；
  * - 容器：左右 12dp、底部 12dp + 系统导航栏安全区（由 MainActivity 设置边距），
  *   胶囊高度 68dp（文档 64~72dp）、圆角 28dp；
- * - 材质：方案 C 稳定降级半透明材质（浅色 #F7F8FA / 深色 #11151C，约 88%~94%），
- *   顶部 1dp 高光 + 1dp 白色半透明描边 + 柔和阴影（见 {@link NavSurfaceDrawable}），
- *   不截取 WebView 做模糊源；
- * - 入口：预设四分类「首页 / 日记 / 灵感 / 设置」+ 中间 52dp 纯黑圆形「+」发布入口；
- * - 选中的分类项使用品牌色胶囊背景 + 主色图标文字；未选中项约 68% 不透明度；
- * - 选中切换带轻量弹性反馈，系统「移除动画」时自动关闭。
+ * - 材质（外观 → 导航栏 可切换）：
+ *   「液态玻璃」默认，参照 Kyant0/AndroidLiquidGlass：采样导航栏后方页面内容做模糊 + 圆角折射，
+ *   配镜面高光与主题色折射边（见 {@link LiquidGlassSurfaceDrawable}）；
+ *   「经典胶囊」：稳定降级半透明材质（浅色 #F7F8FA / 深色 #11151C，约 88%~94%），
+ *   顶部 1dp 高光 + 1dp 白色半透明描边（见 {@link NavSurfaceDrawable}），不做背景采样；
+ * - 两种材质都不使用整条胶囊的投影（避免左下 / 右下出现发灰的阴影）；
+ * - 选中态：胶囊内只有一枚可滑动的指示镜片（{@link GlassLensDrawable} 液态玻璃高光镜片 /
+ *   经典胶囊的品牌色胶囊），不再给每个分类铺半透明底块；选中的图标与文字用实色主色，
+ *   未选中项保持清晰的未选中色（约 82%~91% 不透明度），不再像"半模糊的按钮"；
+ * - 动效（系统「移除动画」时全部关闭）：
+ *   选中切换时镜片弹性滑行并随位移横向拉伸、纵向微收，抵达后回弹；新选中图标弹性放大；
+ *   分类按下时内容回弹缩放；加号按下回弹缩放，打开面板时旋转 45° 收成「×」；
+ * - 入口：预设四分类「首页 / 日记 / 灵感 / 设置」+ 中间 52dp 纯黑圆形「+」发布入口。
  */
 public final class BottomNavBar extends FrameLayout {
 
@@ -41,6 +56,27 @@ public final class BottomNavBar extends FrameLayout {
     private static final int SLOT_COUNT = 4;
     private static final String[] CATEGORY_LABELS = {"首页", "日记", "灵感", "设置"};
 
+    // 外观 → 导航栏：液态玻璃（默认，采样后方内容 + 折射）/ 经典胶囊（稳定半透明底）
+    public static final String PREF_NAV_STYLE = "icity_nav_style";
+    public static final String STYLE_GLASS = "liquid_glass";
+    public static final String STYLE_CLASSIC = "classic";
+
+    public static String styleOf(Context c) {
+        String v = c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE)
+                .getString(PREF_NAV_STYLE, STYLE_GLASS);
+        return STYLE_CLASSIC.equals(v) ? STYLE_CLASSIC : STYLE_GLASS;
+    }
+
+    public static void setStyle(Context c, String style) {
+        c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(PREF_NAV_STYLE, STYLE_CLASSIC.equals(style) ? STYLE_CLASSIC : STYLE_GLASS)
+                .apply();
+    }
+
+    public static String styleLabel(Context c) {
+        return STYLE_CLASSIC.equals(styleOf(c)) ? "经典胶囊" : "液态玻璃";
+    }
+
     // 文档 §2.1：左右边距 12dp、底部边距 12dp + 安全区、高度 64~72dp、圆角 28dp
     public static final int MARGIN_DP = 12;
     private static final int CAPSULE_HEIGHT_DP = 68;
@@ -49,16 +85,34 @@ public final class BottomNavBar extends FrameLayout {
     private static final int PLUS_SIZE_DP = 52;
     private static final int CONTENT_EXTRA_DP = 16;
 
+    // 未选中项保持清晰（避免叠在模糊玻璃上像"半模糊"）：图标约 91%、文字约 83% 不透明度
+    private static final int ICON_ALPHA_OFF = 232;
+    private static final int LABEL_ALPHA_OFF = 212;
+
+    // 液态镜片滑行：欠阻尼弹簧（轻微过冲回弹，约 480ms 稳定）
+    private static final long LENS_MOVE_MS = 480L;
+    private static final long TINT_MS = 300L;
+
     private final Listener listener;
-    private final LinearLayout capsule;
+    private final FrameLayout capsule;
+    private final LinearLayout row;
+    private final View indicator;
     private final FrameLayout[] items = new FrameLayout[SLOT_COUNT];
-    private final View[] pillViews = new View[SLOT_COUNT];
+    private final FrameLayout[] contents = new FrameLayout[SLOT_COUNT];
     private final ImageView[] icons = new ImageView[SLOT_COUNT];
     private final TextView[] labels = new TextView[SLOT_COUNT];
     public final TextView plusButton;
+    private final FrameLayout plusWrap;
 
     private int selected = SLOT_HOME;
     private int lastSelected = -1;
+    private boolean indicatorReady = false;
+    private boolean plusOpen = false;
+    private ValueAnimator indicatorAnim;
+    private ValueAnimator tintAnim;
+    private Bitmap backdrop;
+    private int backdropPadPx;
+    private LiquidGlassSurfaceDrawable glassDrawable;
 
     public BottomNavBar(Context context, Listener listener) {
         super(context);
@@ -66,21 +120,35 @@ public final class BottomNavBar extends FrameLayout {
         setClipChildren(false);
         setClipToPadding(false);
 
-        // 悬浮胶囊：底部对齐，顶部留 4dp 给加号轻微上浮与阴影
-        capsule = new LinearLayout(context);
-        capsule.setOrientation(LinearLayout.HORIZONTAL);
-        capsule.setGravity(Gravity.CENTER_VERTICAL);
-        capsule.setPadding(dip(6), dip(4), dip(6), dip(4));
+        // 悬浮胶囊：底部对齐，顶部留 4dp 给加号轻微上浮
+        capsule = new FrameLayout(context);
+        capsule.setClipChildren(false);
         capsule.setClipToOutline(true);
+        capsule.setPadding(dip(6), dip(4), dip(6), dip(4));
         LayoutParams capLp = new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dip(CAPSULE_HEIGHT_DP), Gravity.BOTTOM);
         addView(capsule, capLp);
+
+        // 选中镜片：先加入胶囊（位于分类行下方），液态玻璃风格为高光玻璃泡，经典胶囊为品牌色胶囊
+        indicator = new View(context);
+        indicator.setVisibility(View.INVISIBLE);
+        FrameLayout.LayoutParams indLp = new FrameLayout.LayoutParams(
+                dip(40), dip(CAPSULE_HEIGHT_DP - 8));
+        indLp.topMargin = capsule.getPaddingTop();
+        capsule.addView(indicator, indLp);
+
+        row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        capsule.addView(row, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        row.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> syncIndicatorBounds());
 
         for (int i = 0; i < SLOT_COUNT; i++) {
             if (i == SLOT_INSPIRATION) {
                 // 中间留白槽：给独立悬浮的「+」按钮让位
                 View gap = new View(context);
-                capsule.addView(gap, new LinearLayout.LayoutParams(0, 1, 1.16f));
+                row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1.16f));
             }
             final int slot = i;
             FrameLayout item = new FrameLayout(context);
@@ -91,39 +159,56 @@ public final class BottomNavBar extends FrameLayout {
                 if (this.listener != null) this.listener.onTabClick(slot);
             });
 
-            View pill = new View(context);
-            pill.setVisibility(View.INVISIBLE);
-            FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            pillLp.setMargins(dip(3), dip(4), dip(3), dip(4));
-            item.addView(pill, pillLp);
-
-            LinearLayout content = new LinearLayout(context);
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.setGravity(Gravity.CENTER);
+            FrameLayout content = new FrameLayout(context);
+            LinearLayout stack = new LinearLayout(context);
+            stack.setOrientation(LinearLayout.VERTICAL);
+            stack.setGravity(Gravity.CENTER);
             ImageView icon = new ImageView(context);
             int iconSize = dip(23); // 文档 §2.2：图标 22~24dp
-            content.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
+            stack.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
             TextView label = new TextView(context);
             label.setText(CATEGORY_LABELS[i]);
             label.setTextSize(11); // 文档 §2.2：文字 10~11sp
             label.setGravity(Gravity.CENTER);
             label.setSingleLine(true);
-            content.addView(label, new LinearLayout.LayoutParams(
+            stack.addView(label, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            item.addView(content, new FrameLayout.LayoutParams(
+            content.addView(stack, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.CENTER));
+            item.addView(content, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-            capsule.addView(item, new LinearLayout.LayoutParams(
+            // 按压反馈：内容回弹缩放（不拦截点击，返回 false 交给 view 自身处理）
+            item.setOnTouchListener((v, ev) -> {
+                int action = ev.getActionMasked();
+                if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_UP
+                        && action != MotionEvent.ACTION_CANCEL) {
+                    return false;
+                }
+                if (NavTransitions.isReducedMotion(getContext())) return false;
+                if (action == MotionEvent.ACTION_DOWN) {
+                    content.animate().cancel();
+                    content.animate().scaleX(0.9f).scaleY(0.9f)
+                            .setDuration(90).setInterpolator(M3.emphasized()).start();
+                } else {
+                    content.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(320).setInterpolator(M3.spring()).start();
+                }
+                return false;
+            });
+
+            row.addView(item, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             items[i] = item;
-            pillViews[i] = pill;
+            contents[i] = content;
             icons[i] = icon;
             labels[i] = label;
         }
 
         // 中间发布按钮：52dp 纯黑圆形，悬浮于胶囊之上，中心与胶囊内其他图标区对齐
+        plusWrap = new FrameLayout(context);
+        plusWrap.setClipChildren(false);
         plusButton = new TextView(context);
         plusButton.setText("+");
         plusButton.setTextSize(28);
@@ -135,32 +220,47 @@ public final class BottomNavBar extends FrameLayout {
         plusButton.setContentDescription("发布或保存灵感");
         plusButton.setClickable(true);
         plusButton.setFocusable(true);
+        plusWrap.addView(plusButton, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         int capTop = dip(TOTAL_HEIGHT_DP - CAPSULE_HEIGHT_DP);
         int plusTop = capTop + (dip(CAPSULE_HEIGHT_DP) - dip(PLUS_SIZE_DP)) / 2 - dip(2);
         LayoutParams plusLp = new LayoutParams(
                 dip(PLUS_SIZE_DP), dip(PLUS_SIZE_DP), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         plusLp.topMargin = plusTop;
-        addView(plusButton, plusLp);
+        addView(plusWrap, plusLp);
+
+        // 加号按压反馈：按下缩小，抬起弹性回弹
+        plusButton.setOnTouchListener((v, ev) -> {
+            int action = ev.getActionMasked();
+            if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_UP
+                    && action != MotionEvent.ACTION_CANCEL) {
+                return false;
+            }
+            if (NavTransitions.isReducedMotion(getContext())) return false;
+            if (action == MotionEvent.ACTION_DOWN) {
+                plusButton.animate().cancel();
+                plusButton.animate().scaleX(0.84f).scaleY(0.84f)
+                        .setDuration(90).setInterpolator(M3.emphasized()).start();
+            } else {
+                plusButton.animate().scaleX(1f).scaleY(1f)
+                        .setDuration(360).setInterpolator(M3.spring()).start();
+            }
+            return false;
+        });
 
         refreshTheme();
     }
 
-    /** 重新读取当前主题/颜色并刷新材质与选中态（主题或颜色变化时由 MainActivity 调用）。 */
+    /** 重新读取当前主题/颜色/材质风格并刷新底栏（主题、颜色或外观→导航栏切换时调用）。 */
     public void refreshTheme() {
         Context c = getContext();
         boolean dark = Glass.isGxt(c);
         boolean m3 = Glass.isM3(c);
 
-        Drawable surface = new NavSurfaceDrawable(
-                c.getResources().getDisplayMetrics().density, dark, RADIUS_DP);
-        capsule.setBackground(surface);
-        capsule.setElevation(dip(10));
-
         int active = Glass.accent(c);
+        applySurface(c, dark, active, m3);
         int inactive = Glass.attr(c, R.attr.icityNavInactive,
                 dark ? 0xFF8B98A5 : 0xFF5F6368);
-        int pillColor = m3 ? Glass.attr(c, R.attr.icityPrimaryContainer, 0xFFD6E3FF)
-                : withAlpha(active, dark ? 0x33 : 0x22);
         int[] iconRes = {
                 dark ? R.drawable.ic_home : R.drawable.ic_home_light,
                 dark ? R.drawable.ic_diary : R.drawable.ic_diary_light,
@@ -170,28 +270,74 @@ public final class BottomNavBar extends FrameLayout {
         for (int i = 0; i < SLOT_COUNT; i++) {
             if (items[i] == null) continue;
             items[i].setBackground(itemRipple(dark, active));
-            pillViews[i].setBackground(pillDrawable(pillColor, dark));
             icons[i].setImageResource(iconRes[i]);
             labels[i].setText(CATEGORY_LABELS[i]);
         }
         stylePlus(dark);
 
-        int[] colors = {active, inactive, pillColor};
-        applySelection(selected, false, false, colors);
+        applySelection(selected, false, active, inactive);
     }
 
-    /** 选中某个分类入口（点击或标签切换时调用，只更新选中态，不改变布局）。 */
+    /** 按「外观 → 导航栏」的风格套用胶囊与选中镜片；两种材质都不加投影。 */
+    private void applySurface(Context c, boolean dark, int active, boolean m3) {
+        float density = c.getResources().getDisplayMetrics().density;
+        if (STYLE_GLASS.equals(styleOf(c))) {
+            glassDrawable = new LiquidGlassSurfaceDrawable(
+                    density, dark, active, RADIUS_DP, backdrop, backdropPadPx);
+            capsule.setBackground(glassDrawable);
+            indicator.setBackground(new GlassLensDrawable(density, dark, active));
+        } else {
+            glassDrawable = null;
+            capsule.setBackground(new NavSurfaceDrawable(density, dark, RADIUS_DP));
+            int pillColor = m3 ? Glass.attr(c, R.attr.icityPrimaryContainer, 0xFFD6E3FF)
+                    : withAlpha(active, dark ? 0x33 : 0x22);
+            indicator.setBackground(pillDrawable(pillColor, dark));
+        }
+        capsule.setElevation(0f);
+        capsule.setTranslationZ(0f);
+    }
+
+    /** 导航栏后方页面的模糊采样（液态玻璃用；由 MainActivity 在页面内容变化时更新）。 */
+    void setBackdropBitmap(Bitmap bitmap, int padPx) {
+        backdrop = bitmap;
+        backdropPadPx = padPx;
+        if (glassDrawable != null) glassDrawable.setBackdrop(bitmap, padPx);
+    }
+
+    /** 背景采样被释放时调用（退出页面 / 切换为经典胶囊）。 */
+    void clearBackdrop() {
+        backdrop = null;
+        if (glassDrawable != null) glassDrawable.setBackdrop(null, 0);
+    }
+
+    View capsuleView() {
+        return capsule;
+    }
+
+    /** 加号面板展开 / 收起：展开时「+」旋转成「×」，收起转回。 */
+    public void setPlusOpen(boolean open) {
+        if (plusOpen == open) return;
+        plusOpen = open;
+        float target = open ? 45f : 0f;
+        if (NavTransitions.isReducedMotion(getContext())) {
+            plusWrap.animate().cancel();
+            plusWrap.setRotation(target);
+            return;
+        }
+        plusWrap.animate().cancel();
+        plusWrap.animate().rotation(target).setDuration(open ? 300 : 240)
+                .setInterpolator(open ? M3.spring() : M3.emphasized()).start();
+    }
+
+    /** 选中某个分类入口（点击或标签切换时调用，只更新选中态与镜片位置，不改变布局）。 */
     public void setSelectedSlot(int slot, boolean animate) {
         if (slot < 0 || slot >= SLOT_COUNT) slot = SLOT_HOME;
         Context c = getContext();
         boolean dark = Glass.isGxt(c);
-        boolean m3 = Glass.isM3(c);
         int active = Glass.accent(c);
         int inactive = Glass.attr(c, R.attr.icityNavInactive,
                 dark ? 0xFF8B98A5 : 0xFF5F6368);
-        int pillColor = m3 ? Glass.attr(c, R.attr.icityPrimaryContainer, 0xFFD6E3FF)
-                : withAlpha(active, dark ? 0x33 : 0x22);
-        applySelection(slot, animate, true, new int[]{active, inactive, pillColor});
+        applySelection(slot, animate, active, inactive);
     }
 
     private void stylePlus(boolean dark) {
@@ -205,49 +351,215 @@ public final class BottomNavBar extends FrameLayout {
         RippleDrawable bg = new RippleDrawable(ColorStateList.valueOf(ripple), circle, mask);
         plusButton.setBackground(bg);
         plusButton.setTextColor(0xFFFFFFFF);
-        plusButton.setElevation(dip(12));
+        plusButton.setElevation(0f);
+        plusButton.setTranslationZ(0f);
     }
 
-    private void applySelection(int slot, boolean animate, boolean fromUser, int[] colors) {
-        int active = colors[0];
-        int inactive = colors[1];
+    private void applySelection(int slot, boolean animate, int active, int inactive) {
         Context c = getContext();
         boolean m3 = Glass.isM3(c);
-        boolean changed = slot != lastSelected;
         boolean reduce = NavTransitions.isReducedMotion(c);
+        boolean changed = slot != lastSelected;
+        int prev = lastSelected;
         selected = slot;
+
+        int iconOn = active;
+        int labelOn = active;
+        int iconOff = withAlpha(inactive, ICON_ALPHA_OFF);
+        int labelOff = withAlpha(inactive, LABEL_ALPHA_OFF);
+
+        boolean crossfade = animate && changed && !reduce && prev >= 0 && prev < SLOT_COUNT;
+        if (crossfade) cancelTint();
+
         for (int i = 0; i < SLOT_COUNT; i++) {
             boolean sel = i == slot;
-            if (labels[i] == null) continue;
-            labels[i].setTextColor(sel ? active : withAlpha(inactive, 176));
+            items[i].setSelected(sel);
+            labels[i].setSelected(sel);
             labels[i].setTypeface(m3
                     ? Typeface.create(sel ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL)
                     : (sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT));
-            icons[i].setImageAlpha(sel ? 255 : 174);
-            View pill = pillViews[i];
-            ImageView icon = icons[i];
-            pill.setVisibility(sel ? View.VISIBLE : View.INVISIBLE);
-            if (sel && animate && changed && !reduce) {
-                pill.setAlpha(0f);
-                pill.setScaleX(0.86f);
-                pill.setScaleY(0.86f);
-                pill.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                        .setDuration(220).setInterpolator(M3.spring()).start();
-                icon.setScaleX(0.88f);
-                icon.setScaleY(0.88f);
-                icon.animate().scaleX(1f).scaleY(1f)
-                        .setDuration(220).setInterpolator(M3.spring()).start();
+            if (crossfade && i != slot && i != prev) {
+                applyItemTint(i, iconOff, labelOff);
+            } else if (!crossfade) {
+                applyItemTint(i, sel ? iconOn : iconOff, sel ? labelOn : labelOff);
+            }
+            if (sel) {
+                iconPop(i, animate && changed && !reduce);
             } else {
-                pill.animate().cancel();
-                icon.animate().cancel();
-                pill.setAlpha(1f);
-                pill.setScaleX(1f);
-                pill.setScaleY(1f);
-                icon.setScaleX(1f);
-                icon.setScaleY(1f);
+                icons[i].animate().cancel();
+                icons[i].setScaleX(1f);
+                icons[i].setScaleY(1f);
+                if (contents[i] != null) {
+                    contents[i].animate().cancel();
+                    contents[i].setScaleX(1f);
+                    contents[i].setScaleY(1f);
+                }
             }
         }
+
         lastSelected = slot;
+
+        if (crossfade) {
+            startTintCrossfade(prev, slot, iconOn, iconOff, labelOn, labelOff);
+        }
+
+        if (changed) {
+            if (animate && !reduce && indicatorReady) {
+                animateIndicatorTo(slot);
+            } else {
+                cancelIndicatorAnim();
+                snapIndicatorTo(slot);
+            }
+        } else if (indicatorAnim == null || !indicatorAnim.isRunning()) {
+            snapIndicatorTo(slot);
+        }
+    }
+
+    /** 选中图标弹性放大：轻量回弹，不让文字跟着抖动；系统关闭动画时直接到终态。 */
+    private void iconPop(int index, boolean animate) {
+        ImageView icon = icons[index];
+        icon.animate().cancel();
+        if (!animate) {
+            icon.setScaleX(1f);
+            icon.setScaleY(1f);
+            return;
+        }
+        icon.setScaleX(0.84f);
+        icon.setScaleY(0.84f);
+        icon.animate().scaleX(1f).scaleY(1f).setDuration(340)
+                .setInterpolator(M3.spring()).start();
+    }
+
+    private void applyItemTint(int index, int iconColor, int labelColor) {
+        icons[index].setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
+        labels[index].setTextColor(labelColor);
+    }
+
+    /** 选中切换时旧项主色淡出、新项主色淡入，和镜片滑行同步。 */
+    private void startTintCrossfade(int prev, int next, int iconOn, int iconOff,
+                                    int labelOn, int labelOff) {
+        final ArgbEvaluator ev = new ArgbEvaluator();
+        final ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
+        tintAnim = anim;
+        anim.setDuration(TINT_MS);
+        anim.setInterpolator(M3.emphasized());
+        anim.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            applyItemTint(prev, (Integer) ev.evaluate(f, iconOn, iconOff),
+                    (Integer) ev.evaluate(f, labelOn, labelOff));
+            applyItemTint(next, (Integer) ev.evaluate(f, iconOff, iconOn),
+                    (Integer) ev.evaluate(f, labelOff, labelOn));
+        });
+        anim.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator a) {
+                if (tintAnim != a) return;
+                tintAnim = null;
+                applyItemTint(prev, iconOff, labelOff);
+                applyItemTint(next, iconOn, labelOn);
+            }
+        });
+        anim.start();
+    }
+
+    private void cancelTint() {
+        if (tintAnim != null) {
+            ValueAnimator a = tintAnim;
+            tintAnim = null;
+            a.cancel();
+        }
+    }
+
+    private void syncIndicatorBounds() {
+        if (items[selected] == null) return;
+        int itemW = items[selected].getWidth();
+        int capH = capsule.getHeight();
+        if (itemW <= 0 || capH <= 0) return;
+        int inset = dip(3);
+        int w = Math.max(0, itemW - inset * 2);
+        int h = Math.max(0, capH - capsule.getPaddingTop() - capsule.getPaddingBottom());
+        ViewGroup.LayoutParams raw = indicator.getLayoutParams();
+        if (raw instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
+            if (lp.width != w || lp.height != h || lp.topMargin != capsule.getPaddingTop()) {
+                lp.width = w;
+                lp.height = h;
+                lp.topMargin = capsule.getPaddingTop();
+                indicator.setLayoutParams(lp);
+            }
+        }
+        indicatorReady = true;
+        if (indicatorAnim == null || !indicatorAnim.isRunning()) {
+            snapIndicatorTo(selected);
+        }
+    }
+
+    /** 镜片在胶囊内的目标 X（含胶囊内边距与左右缩进）。 */
+    private float targetX(int slot) {
+        if (items[slot] == null) return 0f;
+        int inset = dip(3);
+        return row.getLeft() + items[slot].getLeft() + inset;
+    }
+
+    private void snapIndicatorTo(int slot) {
+        if (indicator == null) return;
+        indicator.setVisibility(View.VISIBLE);
+        indicator.setTranslationX(targetX(slot));
+        indicator.setScaleX(1f);
+        indicator.setScaleY(1f);
+    }
+
+    private void cancelIndicatorAnim() {
+        if (indicatorAnim != null) {
+            ValueAnimator a = indicatorAnim;
+            indicatorAnim = null;
+            a.cancel();
+        }
+        if (indicator != null) {
+            indicator.setScaleX(1f);
+            indicator.setScaleY(1f);
+        }
+    }
+
+    /** 镜片弹性滑行：位移走欠阻尼弹簧，途中横向拉伸、纵向微收，抵达后回弹到原形。 */
+    private void animateIndicatorTo(int slot) {
+        if (!indicatorReady) {
+            snapIndicatorTo(slot);
+            return;
+        }
+        final float from = indicator.getTranslationX();
+        final float to = targetX(slot);
+        if (Math.abs(to - from) < 0.5f) {
+            cancelIndicatorAnim();
+            snapIndicatorTo(slot);
+            return;
+        }
+        cancelIndicatorAnim();
+        indicator.setVisibility(View.VISIBLE);
+        final ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
+        indicatorAnim = anim;
+        anim.setDuration(LENS_MOVE_MS);
+        anim.setInterpolator(new LiquidSpring(0.68f, 22f));
+        anim.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            float x = from + (to - from) * f;
+            float u = Math.min(1f, a.getCurrentPlayTime() / (float) LENS_MOVE_MS);
+            float stretch = (float) Math.sin(Math.PI * u);
+            indicator.setTranslationX(x);
+            indicator.setScaleX(1f + 0.10f * stretch);
+            indicator.setScaleY(1f - 0.045f * stretch);
+        });
+        anim.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator a) {
+                if (indicatorAnim != a) return;
+                indicatorAnim = null;
+                indicator.setTranslationX(to);
+                indicator.setScaleX(1f);
+                indicator.setScaleY(1f);
+            }
+        });
+        anim.start();
     }
 
     private Drawable pillDrawable(int color, boolean dark) {
@@ -286,7 +598,38 @@ public final class BottomNavBar extends FrameLayout {
         return selected;
     }
 
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelIndicatorAnim();
+        cancelTint();
+        super.onDetachedFromWindow();
+    }
+
     private int dip(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * 欠阻尼弹簧插值（阶跃响应）：ζ=0.68、ω=22 rad/s，约 5% 过冲后 480ms 内稳定，
+     * 比 OvershootInterpolator 更接近真实液态回弹。
+     */
+    private static final class LiquidSpring implements TimeInterpolator {
+        private final float zeta;
+        private final float omega;
+
+        LiquidSpring(float zeta, float omega) {
+            this.zeta = zeta;
+            this.omega = omega;
+        }
+
+        @Override
+        public float getInterpolation(float t) {
+            if (t <= 0f) return 0f;
+            if (t >= 1f) return 1f;
+            double wd = omega * Math.sqrt(1.0 - zeta * zeta);
+            double decay = Math.exp(-zeta * omega * t);
+            double x = 1.0 - decay * (Math.cos(wd * t) + (zeta * omega / wd) * Math.sin(wd * t));
+            return (float) x;
+        }
     }
 }
