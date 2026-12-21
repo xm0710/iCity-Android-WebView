@@ -31,6 +31,27 @@ public final class BottomNavBar extends FrameLayout {
     public static final int SLOT_SETTINGS = 3;
     private static final int SLOT_COUNT = 4;
 
+    // v1.20 外观 > 导航栏：液态玻璃（默认）/ 经典胶囊
+    public static final String PREF_NAV_STYLE = "icity_nav_style";
+    public static final String STYLE_GLASS = "liquid_glass";
+    public static final String STYLE_CLASSIC = "classic";
+
+    public static String styleOf(Context c) {
+        String v = c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE)
+                .getString(PREF_NAV_STYLE, STYLE_GLASS);
+        return STYLE_CLASSIC.equals(v) ? STYLE_CLASSIC : STYLE_GLASS;
+    }
+
+    public static void setStyle(Context c, String style) {
+        c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(PREF_NAV_STYLE, STYLE_CLASSIC.equals(style) ? STYLE_CLASSIC : STYLE_GLASS)
+                .apply();
+    }
+
+    public static String styleLabel(Context c) {
+        return STYLE_CLASSIC.equals(styleOf(c)) ? "经典胶囊" : "液态玻璃";
+    }
+
     private final Listener listener;
     private final LinearLayout capsule;
     private final FrameLayout[] items = new FrameLayout[SLOT_COUNT];
@@ -50,7 +71,7 @@ public final class BottomNavBar extends FrameLayout {
         this.listener = listener;
         this.dp = (int) (context.getResources().getDisplayMetrics().density + 0.5f);
         this.capsuleHeight = dip(62);
-        this.totalHeight = dip(84); // 上方留 22dp 给独立悬浮加号探出胶囊
+        this.totalHeight = dip(70); // 加号只轻轻探出胶囊顶边 8dp（v1.20 下调，不再明显偏上）
         setClipChildren(false);
         setClipToPadding(false);
         setWillNotDraw(false);
@@ -76,7 +97,7 @@ public final class BottomNavBar extends FrameLayout {
         plusButton.setContentDescription("发布或保存灵感");
         plusButton.setClickable(true);
         plusButton.setFocusable(true);
-        int plusSize = dip(58);
+        int plusSize = dip(56);
         LayoutParams plusLp = new LayoutParams(plusSize, plusSize, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         addView(plusButton, plusLp);
         style(); // 默认主题
@@ -94,24 +115,35 @@ public final class BottomNavBar extends FrameLayout {
         boolean gxt = WidgetProvider.THEME_GXT.equals(theme);
         boolean m3 = WidgetProvider.THEME_M3.equals(theme);
 
-        // 半透明表面（带透明度 surface）+ 大圆角 + 柔和阴影
+        boolean glass = STYLE_GLASS.equals(styleOf(c));
+        float density = c.getResources().getDisplayMetrics().density;
+        int accent = Glass.accent(c);
         int capFill = gxt ? 0xD91C2732 : 0xD9FFFFFF;
-        int capStroke = gxt ? 0x33FFFFFF : 0x40FFFFFF;
-        GradientDrawable cap = new GradientDrawable();
-        cap.setShape(GradientDrawable.RECTANGLE);
-        cap.setCornerRadius(dip(32));
-        cap.setColor(capFill);
-        cap.setStroke(Math.max(1, dip(1)), capStroke);
-        capsule.setBackground(cap);
-        capsule.setElevation(dip(10));
-        capsule.setTranslationZ(0);
+        capsule.setElevation(dip(glass ? 14 : 10));
+        capsule.setTranslationZ(dip(glass ? 4 : 0));
+        if (glass) {
+            // 液态玻璃：半透明折射底 + 左上高光 + 右下主题色焦散 + 镜面描边
+            capsule.setBackground(new LiquidGlassDrawable(density, gxt, accent, false, 32f));
+        } else {
+            int capStroke = gxt ? 0x33FFFFFF : 0x40FFFFFF;
+            GradientDrawable cap = new GradientDrawable();
+            cap.setShape(GradientDrawable.RECTANGLE);
+            cap.setCornerRadius(dip(32));
+            cap.setColor(capFill);
+            cap.setStroke(Math.max(1, dip(1)), capStroke);
+            capsule.setBackground(cap);
+        }
 
         plusButton.setTextColor(0xFFFFFFFF);
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(0xFF141414);
-        circle.setStroke(Math.max(1, dip(2)), gxt ? 0x66FFFFFF : 0xE6FFFFFF);
-        plusButton.setBackground(circle);
+        if (glass) {
+            plusButton.setBackground(new LiquidGlassDrawable(density, gxt, accent, true, 999f));
+        } else {
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(0xFF141414);
+            circle.setStroke(Math.max(1, dip(2)), gxt ? 0x66FFFFFF : 0xE6FFFFFF);
+            plusButton.setBackground(circle);
+        }
         plusButton.setElevation(dip(16));
         plusButton.setTranslationZ(dip(14)); // 必须高于胶囊 Z，独立悬浮按钮才不会被半透明胶囊盖住
 
@@ -156,10 +188,24 @@ public final class BottomNavBar extends FrameLayout {
                 }
                 if (items[i] != null) items[i].setBackground(createNavBg(c));
                 if (indicators[i] != null) {
-                    indicators[i].setBackground(M3.shape(c, pillColor, 999f));
+                    indicators[i].setBackground(indicatorBg(c, pillColor, glass));
                 }
             }
         }
+    }
+
+    private android.graphics.drawable.Drawable indicatorBg(Context c, int pillColor, boolean glass) {
+        if (!glass) return M3.shape(c, pillColor, 999f);
+        boolean gxt = WidgetProvider.THEME_GXT.equals(ThemeManager.themeOf(c));
+        int accent = Glass.accent(c);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
+                ((gxt ? 0x66 : 0x55) << 24) | (accent & 0x00FFFFFF),
+                ((gxt ? 0x44 : 0x30) << 24) | (accent & 0x00FFFFFF)
+        });
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setCornerRadius(dip(999));
+        g.setStroke(Math.max(1, dip(1)), gxt ? 0x59FFFFFF : 0xA6FFFFFF);
+        return g;
     }
 
     private FrameLayout buildItem(Context c, int iconRes, String label, int textColor, int pillColor) {
@@ -171,7 +217,8 @@ public final class BottomNavBar extends FrameLayout {
         item.setClipChildren(false);
 
         View indicator = new View(c);
-        indicator.setBackground(M3.shape(c, pillColor, 999f));
+        boolean glass = STYLE_GLASS.equals(styleOf(c));
+        indicator.setBackground(indicatorBg(c, pillColor, glass));
         indicator.setVisibility(View.INVISIBLE);
         FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);

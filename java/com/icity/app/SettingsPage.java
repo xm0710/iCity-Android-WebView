@@ -36,6 +36,8 @@ final class SettingsPage {
     interface Host {
         void onThemeChanged();
 
+        void onNavStyleChanged();
+
         void openUpdatePage();
 
         void openHomeTab();
@@ -83,8 +85,8 @@ final class SettingsPage {
         updateValue = content.findViewById(R.id.update_value);
         hideWebValue = content.findViewById(R.id.hide_web_nav_value);
 
-        // 主题行：弹出选择对话框（主题同时作用于设置页、首页、日记页与桌面小部件）
-        content.findViewById(R.id.row_theme).setOnClickListener(v -> showThemeDialog());
+        // v1.20 外观行：弹出「外观」对话框（内含主题与导航栏两项）
+        content.findViewById(R.id.row_theme).setOnClickListener(v -> showAppearanceDialog());
 
         content.findViewById(R.id.row_edit_widget).setOnClickListener(v -> {
             Intent i = new Intent(activity, WidgetConfigActivity.class);
@@ -197,6 +199,123 @@ final class SettingsPage {
     private void refreshHideValue() {
         if (hideWebValue == null) return;
         hideWebValue.setText(ActionExecutor.isHideWebNavEnabled(activity) ? "已开启" : "已关闭");
+    }
+
+    // ===== 外观（v1.20：主题 + 导航栏） =====
+
+    /** 设置页「外观」入口：主题收纳在此，并提供导航栏风格（液态玻璃 / 经典胶囊）。 */
+    private void showAppearanceDialog() {
+        final AlertDialog[] holder = new AlertDialog[1];
+        final LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Glass.dp(activity, 22);
+        box.setPadding(pad, Glass.dp(activity, 8), pad, Glass.dp(activity, 4));
+        box.setMinimumWidth(Glass.dp(activity, 280));
+
+        box.addView(dialogSection("主题"), dialogLp(0));
+        String themeSummary = themeLabel(ThemeManager.themeOf(activity)) + " · "
+                + colorLabel(ThemeManager.colorOf(activity));
+        LinearLayout themeRow = appearanceRow("主题与颜色", themeSummary, "更改 ›", v -> {
+            if (holder[0] != null) holder[0].dismiss();
+            showThemeDialog();
+        });
+        box.addView(themeRow, dialogLp(8));
+
+        box.addView(dialogSection("导航栏"), dialogLp(16));
+        final String[] styleIds = {BottomNavBar.STYLE_GLASS, BottomNavBar.STYLE_CLASSIC};
+        final String[] styleLabels = {"液态玻璃", "经典胶囊"};
+        final TextView[] chips = new TextView[styleIds.length];
+        LinearLayout styleRow = new LinearLayout(activity);
+        styleRow.setOrientation(LinearLayout.HORIZONTAL);
+        int accent = Glass.accent(activity);
+        int container = Glass.attr(activity, R.attr.icityPrimaryContainer, 0xFFD6E3FF);
+        int onContainer = Glass.attr(activity, R.attr.icityOnPrimaryContainer, 0xFF001B3E);
+        int inactive = Glass.textSecondary(activity);
+        int chipOff = Glass.attr(activity, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9);
+        final Runnable refreshChips = () -> {
+            String cur = BottomNavBar.styleOf(activity);
+            for (int i = 0; i < chips.length; i++) {
+                TextView chip = chips[i];
+                if (chip == null) continue;
+                boolean sel = styleIds[i].equals(cur);
+                chip.setTextColor(sel ? onContainer : inactive);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(Glass.dp(activity, 14));
+                bg.setColor(sel ? container : chipOff);
+                chip.setBackground(bg);
+            }
+        };
+        for (int i = 0; i < styleIds.length; i++) {
+            final String id = styleIds[i];
+            TextView chip = new TextView(activity);
+            chip.setText(styleLabels[i]);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            chip.setGravity(Gravity.CENTER);
+            chip.setSingleLine(true);
+            chip.setPadding(Glass.dp(activity, 4), Glass.dp(activity, 9), Glass.dp(activity, 4), Glass.dp(activity, 9));
+            chip.setOnClickListener(v -> {
+                if (id.equals(BottomNavBar.styleOf(activity))) return;
+                BottomNavBar.setStyle(activity, id);
+                if (host != null) host.onNavStyleChanged();
+                refreshChips.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.setMargins(Glass.dp(activity, 6), 0, 0, 0);
+            styleRow.addView(chip, lp);
+            chips[i] = chip;
+        }
+        box.addView(styleRow, dialogLp(8));
+        TextView styleCaption = new TextView(activity);
+        styleCaption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        styleCaption.setTextColor(inactive);
+        styleCaption.setText("液态玻璃：半透明折射高光 + 镜面描边，透出页面内容；经典胶囊：简洁半透明底 + 柔和投影。");
+        box.addView(styleCaption, dialogLp(8));
+
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle("外观")
+                .setView(box)
+                .setNegativeButton("关闭", null)
+                .create();
+        holder[0] = dialog;
+        refreshChips.run();
+        dialog.show();
+        if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(accent);
+        }
+    }
+
+    private LinearLayout appearanceRow(String title, String value, String action, View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Glass.dp(activity, 14), Glass.dp(activity, 12), Glass.dp(activity, 12), Glass.dp(activity, 12));
+        row.setClickable(true);
+        row.setFocusable(true);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(Glass.dp(activity, 14));
+        bg.setColor(Glass.attr(activity, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9));
+        row.setBackground(bg);
+        TextView label = new TextView(activity);
+        label.setText(title);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        label.setTextColor(Glass.textPrimary(activity));
+        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView val = new TextView(activity);
+        val.setText(value);
+        val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        val.setTextColor(Glass.textSecondary(activity));
+        val.setSingleLine(true);
+        row.addView(val);
+        TextView go = new TextView(activity);
+        go.setText(action);
+        go.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        go.setTextColor(Glass.accent(activity));
+        go.setPadding(Glass.dp(activity, 8), 0, 0, 0);
+        row.addView(go);
+        row.setOnClickListener(click);
+        return row;
     }
 
     // ===== 主题选择 =====

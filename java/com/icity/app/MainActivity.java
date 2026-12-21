@@ -168,6 +168,11 @@ public class MainActivity extends NavActivity {
                     }
 
                     @Override
+                    public void onNavStyleChanged() {
+                        if (navBar != null) navBar.refreshTheme();
+                    }
+
+                    @Override
                     public void openUpdatePage() {
                         NavTransitions.push(MainActivity.this, new Intent(MainActivity.this, UpdateActivity.class));
                     }
@@ -231,7 +236,7 @@ public class MainActivity extends NavActivity {
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.END);
-        pp.setMargins(0, 0, dip(16), dip(108));
+        pp.setMargins(0, 0, dip(16), dip(94));
         pinButton.setElevation(8f);
         root.addView(pinButton, pp);
         pinButton.setOnClickListener(v -> captureDiaryToWidget());
@@ -246,12 +251,12 @@ public class MainActivity extends NavActivity {
         modePanel = buildModePanel();
         FrameLayout.LayoutParams modeLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        modeLp.setMargins(dip(14), 0, dip(14), dip(108));
+        modeLp.setMargins(dip(14), 0, dip(14), dip(94));
         composerLayer.addView(modePanel, modeLp);
         composerPanel = buildComposerPanel();
         FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        panelLp.setMargins(dip(14), 0, dip(14), dip(108));
+        panelLp.setMargins(dip(14), 0, dip(14), dip(94));
         composerLayer.addView(composerPanel, panelLp);
         modePanel.setVisibility(View.GONE);
         composerPanel.setVisibility(View.GONE);
@@ -352,7 +357,7 @@ public class MainActivity extends NavActivity {
             ViewGroup.LayoutParams raw = pinButton.getLayoutParams();
             if (raw instanceof FrameLayout.LayoutParams) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
-                lp.bottomMargin = dip(108) + navBottomInsetPx;
+                lp.bottomMargin = dip(94) + navBottomInsetPx;
                 lp.rightMargin = dip(16) + Math.max(0, navSideInsetPx - dip(14));
                 pinButton.setLayoutParams(lp);
             }
@@ -366,7 +371,7 @@ public class MainActivity extends NavActivity {
 
     /** 页面内容延伸到悬浮导航栏后方，需要给底部留出足够空白（导航总高 + 安全区 + 额外呼吸空间）。 */
     private int navContentBottomInset() {
-        return dip(84 + 10 + 24) + navBottomInsetPx;
+        return dip(70 + 10 + 24) + navBottomInsetPx;
     }
 
     /** 首页 WebView 底部留白：只追加一个自有 style 节点，不改网页其余 DOM。 */
@@ -500,17 +505,6 @@ public class MainActivity extends NavActivity {
                 v -> beginComposer(1)), modeOptionLp(dip(14)));
         panel.addView(modeOption("保存灵感", "还没打算发出去？先记在本机，样式与日记一致", false,
                 v -> beginComposer(2)), modeOptionLp(dip(10)));
-        TextView cancel = new TextView(this);
-        cancel.setText("取消");
-        cancel.setTextSize(14);
-        cancel.setTextColor(0xFF44474E);
-        cancel.setGravity(Gravity.CENTER);
-        cancel.setPadding(0, dip(10), 0, dip(4));
-        cancel.setOnClickListener(v -> closeComposer());
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = dip(6);
-        panel.addView(cancel, clp);
         return panel;
     }
 

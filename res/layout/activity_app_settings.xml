@@ -52,7 +52,7 @@
                 android:paddingBottom="4dp"
                 android:layout_marginBottom="16dp">
 
-                <!-- 主题 -->
+                <!-- 外观（v1.20：内含主题与导航栏） -->
                 <LinearLayout
                     android:id="@+id/row_theme"
                     android:layout_width="match_parent"
@@ -78,14 +78,14 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:paddingLeft="14dp"
-                        android:text="主题"
+                        android:text="外观"
                         android:textSize="16sp"
                         android:textColor="?attr/icityTextPrimary" />
                     <TextView
                         android:id="@+id/theme_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="原生浏览器风"
+                        android:text="主题 · 导航栏"
                         android:textSize="13sp"
                         android:textColor="?attr/icityAccent" />
                     <TextView

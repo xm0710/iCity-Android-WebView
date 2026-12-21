@@ -44,6 +44,7 @@ final class StaticGuardTest {
         v117Guards();
         v118Guards();
         v119Guards();
+        v120Guards();
         releaseGuards();
     }
 
@@ -818,13 +819,14 @@ final class StaticGuardTest {
                 changes.contains("悬浮胶囊") && changes.contains("主题里可以选颜色")
                         && changes.contains("［图片］"));
         String bottomNav = read(PKG + "BottomNavBar.java");
-        Assert.ok("v1.19 独立悬浮底栏组件：四入口 + 独立加号 + 大圆角半透明 surface + 柔和阴影",
+        Assert.ok("v1.19/v1.20 独立悬浮底栏组件：四入口 + 独立加号 + 大圆角半透明/液态玻璃 + 柔和阴影",
                 main.contains("new BottomNavBar(") && main.contains("root.addView(navBar, navLp)")
                         && bottomNav.contains("SLOT_COUNT = 4") && bottomNav.contains("SLOT_HOME = 0")
                         && bottomNav.contains("SLOT_DIARY = 1") && bottomNav.contains("SLOT_INSPIRATION = 2")
                         && bottomNav.contains("SLOT_SETTINGS = 3")
                         && bottomNav.contains("cap.setCornerRadius(dip(32))")
-                        && bottomNav.contains("0xD9FFFFFF") && bottomNav.contains("capsule.setElevation(dip(10))")
+                        && bottomNav.contains("0xD9FFFFFF") && bottomNav.contains("new LiquidGlassDrawable(")
+                        && bottomNav.contains("capsule.setElevation(dip(glass ? 14 : 10))")
                         && bottomNav.contains("public final TextView plusButton"));
         Assert.ok("底栏点击不再有矩形黑色按压框：圆角胶囊 ripple 替代 selectableItemBackground",
                 bottomNav.contains("private android.graphics.drawable.Drawable createNavBg(Context c)")
@@ -835,7 +837,7 @@ final class StaticGuardTest {
         Assert.ok("底栏选中项整项胶囊高亮（图标 + 文字共用底板，不再是只框图标的小蓝框）",
                 bottomNav.contains("private FrameLayout buildItem(Context c, int iconRes, String label")
                         && bottomNav.contains("ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER")
-                        && bottomNav.contains("indicator.setBackground(M3.shape(c, pillColor, 999f))")
+                        && bottomNav.contains("indicatorBg(c, pillColor, glass)")
                         && bottomNav.contains("int pillColor = Glass.attr(c, R.attr.icityPrimaryContainer"));
         Assert.ok("主题切换按 主题:颜色 签名判断并重建底栏/网页皮肤",
                 main.contains("appliedTheme = ThemeManager.signatureOf(this)")
@@ -964,9 +966,9 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String test = read("test.sh");
         String changes = read("v1.18-changes.md");
-        Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.19",
-                manifest.contains("android:versionName=\"1.19\"") && manifest.contains("android:versionCode=\"20\"")
-                        && build.contains("VERSION_NAME:-1.19") && build.contains("VERSION_CODE:-20")
+        Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.20",
+                manifest.contains("android:versionName=\"1.20\"") && manifest.contains("android:versionCode=\"21\"")
+                        && build.contains("VERSION_NAME:-1.20") && build.contains("VERSION_CODE:-21")
                         && changes.contains("悬浮胶囊导航") && changes.contains("26px"));
         Assert.ok("v1.19 加号仍保留 26px 背景模糊与毛玻璃面板，并升级为选择「直接发日记 / 保存灵感」两阶段",
                 main.contains("buildComposerPanel()") && main.contains("buildModePanel()")
@@ -998,9 +1000,9 @@ final class StaticGuardTest {
         String tab = read(PKG + "TabHostController.java");
         String diary = read(PKG + "DiaryPage.java");
         String settings = read(PKG + "SettingsPage.java");
-        Assert.ok("v1.19 版本 1.19 / versionCode 20 且公告/详情 Activity/灵感布局存在",
-                manifest.contains("android:versionName=\"1.19\"") && manifest.contains("android:versionCode=\"20\"")
-                        && build.contains("VERSION_NAME:-1.19") && build.contains("VERSION_CODE:-20")
+        Assert.ok("v1.19 公告/详情 Activity/灵感布局存在（当前版本已升级 1.20）",
+                manifest.contains("android:versionName=\"1.20\"") && manifest.contains("android:versionCode=\"21\"")
+                        && build.contains("VERSION_NAME:-1.20") && build.contains("VERSION_CODE:-21")
                         && manifest.contains(".InspirationDetailActivity")
                         && changes.contains("独立悬浮底部导航栏") && changes.contains("灵感")
                         && inspXml.contains("android:text=\"灵感\""));
@@ -1048,6 +1050,52 @@ final class StaticGuardTest {
                 read(PKG + "InspirationDetailActivity.java").contains("InspirationStore.find(")
                         && read(PKG + "ImageLoader.java").contains("file://")
                         && read(PKG + "UpdateFileProvider.java").contains("MEDIA_DIR = \"media/\""));
+    }
+
+    // ---------- v1.20 外观（主题 + 液态玻璃导航栏）+ 加号下移/去取消 ----------
+
+    private static void v120Guards() {
+        String main = read(PKG + "MainActivity.java");
+        String settings = read(PKG + "SettingsPage.java");
+        String settingsXml = read("res/layout/activity_app_settings.xml");
+        String bottomNav = read(PKG + "BottomNavBar.java");
+        String liquid = read(PKG + "LiquidGlassDrawable.java");
+        String manifest = read("AndroidManifest.xml");
+        String build = read("build.sh");
+        String changes = read("v1.20-changes.md");
+        Assert.ok("v1.20 版本 1.20 / versionCode 21 且公告存在",
+                manifest.contains("android:versionName=\"1.20\"") && manifest.contains("android:versionCode=\"21\"")
+                        && build.contains("VERSION_NAME:-1.20") && build.contains("VERSION_CODE:-21")
+                        && changes.contains("外观") && changes.contains("液态玻璃"));
+        Assert.ok("设置页新增「外观」入口并把主题收纳进外观，内含「导航栏」选项",
+                settingsXml.contains("android:text=\"外观\"")
+                        && settings.contains("showAppearanceDialog()")
+                        && settings.contains("dialogSection(\"主题\")")
+                        && settings.contains("dialogSection(\"导航栏\")")
+                        && settings.contains("BottomNavBar.STYLE_GLASS")
+                        && settings.contains("BottomNavBar.STYLE_CLASSIC")
+                        && settings.contains("onNavStyleChanged()"));
+        Assert.ok("液态玻璃导航栏为原生 Canvas 多层折射材质（高光/焦散/镜面描边），不引入第三方依赖",
+                liquid.contains("class LiquidGlassDrawable extends Drawable")
+                        && liquid.contains("RadialGradient")
+                        && liquid.contains("LinearGradient")
+                        && liquid.contains("canvas.clipPath(clip)")
+                        && bottomNav.contains("new LiquidGlassDrawable(density, gxt, accent, false, 32f)")
+                        && bottomNav.contains("new LiquidGlassDrawable(density, gxt, accent, true, 999f)"));
+        Assert.ok("导航栏风格持久化并在外观中切换后即时刷新底栏",
+                bottomNav.contains("PREF_NAV_STYLE")
+                        && bottomNav.contains("public static String styleOf(Context c)")
+                        && bottomNav.contains("public static void setStyle(Context c, String style)")
+                        && main.contains("public void onNavStyleChanged()")
+                        && main.contains("navBar.refreshTheme()"));
+        Assert.ok("加号模式面板移除底部「取消」按钮（空白/关闭按钮仍可收起）",
+                !main.contains("cancel.setText(\"取消\")")
+                        && main.contains("private TextView panelClose()")
+                        && main.contains("closeComposer()"));
+        Assert.ok("加号下移贴近胶囊：总高 70dp、加号 56dp，只轻轻探出胶囊顶边",
+                bottomNav.contains("this.totalHeight = dip(70)")
+                        && bottomNav.contains("int plusSize = dip(56)")
+                        && bottomNav.contains("Gravity.TOP | Gravity.CENTER_HORIZONTAL"));
     }
 
     private static void releaseGuards() {
