@@ -340,7 +340,7 @@ final class SettingsPage {
 
     /** 主题颜色方案（v1.15）：预设六色 + v1.16 自定义颜色。 */
     static String colorLabel(String colorId) {
-        if (ThemeColors.isCustom(colorId)) return "自定义 " + ThemeColors.hex(ThemeColors.custom());
+        if (ThemeColors.isCustom(colorId)) return "自定义 " + ThemeColors.hex(ThemeColors.customOf(colorId));
         return ThemeColors.labelOf(colorId);
     }
 
@@ -348,11 +348,8 @@ final class SettingsPage {
     private static final class ThemeDialogUi {
         TextView[] themeChips;
         FrameLayout[] colorRings;
-        FrameLayout customRing;
-        View customDot;
-        LinearLayout customRow;
-        TextView customLabel;
-        TextView customHex;
+        FrameLayout[] customRings;
+        View[] customDots;
         TextView caption;
         AlertDialog dialog;
     }
@@ -405,14 +402,10 @@ final class SettingsPage {
         ui.caption = new TextView(activity);
         ui.caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         ui.colorRings = new FrameLayout[ThemeColors.IDS.length];
-        LinearLayout[] colorRows = new LinearLayout[2];
-        for (int r = 0; r < colorRows.length; r++) {
-            colorRows[r] = new LinearLayout(activity);
-            colorRows[r].setOrientation(LinearLayout.HORIZONTAL);
-            colorRows[r].setGravity(Gravity.CENTER_VERTICAL);
-            box.addView(colorRows[r], dialogLp(r == 0 ? 2 : 2));
-        }
-        int perRow = (ThemeColors.IDS.length + colorRows.length - 1) / colorRows.length;
+        LinearLayout presetRow = new LinearLayout(activity);
+        presetRow.setOrientation(LinearLayout.HORIZONTAL);
+        presetRow.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(presetRow, dialogLp(2));
         for (int i = 0; i < ThemeColors.IDS.length; i++) {
             final String cid = ThemeColors.IDS[i];
             FrameLayout cell = new FrameLayout(activity);
@@ -430,31 +423,68 @@ final class SettingsPage {
                 selectColor(cid);
                 refreshThemeDialog(ui);
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Glass.dp(activity, 46), 1f);
-            colorRows[i / perRow].addView(cell, lp);
+            presetRow.addView(cell, new LinearLayout.LayoutParams(0, Glass.dp(activity, 46), 1f));
             ui.colorRings[i] = ring;
         }
 
-        // v1.16 自定义颜色行
-        ui.customRow = new LinearLayout(activity);
-        ui.customRow.setOrientation(LinearLayout.HORIZONTAL);
-        ui.customRow.setGravity(Gravity.CENTER_VERTICAL);
-        ui.customRow.setPadding(Glass.dp(activity, 10), Glass.dp(activity, 4), Glass.dp(activity, 12), Glass.dp(activity, 4));
-        ui.customRing = new FrameLayout(activity);
-        ui.customDot = new View(activity);
-        ui.customRing.addView(ui.customDot, new FrameLayout.LayoutParams(Glass.dp(activity, 16), Glass.dp(activity, 16), Gravity.CENTER));
-        ui.customRow.addView(ui.customRing, new LinearLayout.LayoutParams(Glass.dp(activity, 30), Glass.dp(activity, 30)));
-        ui.customLabel = new TextView(activity);
-        ui.customLabel.setText("自定义颜色");
-        ui.customLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        clp.leftMargin = Glass.dp(activity, 8);
-        ui.customRow.addView(ui.customLabel, clp);
-        ui.customHex = new TextView(activity);
-        ui.customHex.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        ui.customRow.addView(ui.customHex);
-        ui.customRow.setOnClickListener(v -> showCustomColorDialog(ui));
-        box.addView(ui.customRow, dialogLp(6));
+        // v1.23：6 套预设 + 6 套可改色自定义槽位
+        box.addView(dialogSection("自定义颜色"), dialogLp(14));
+        TextView customHint = new TextView(activity);
+        customHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        customHint.setTextColor(Glass.textSecondary(activity));
+        customHint.setText("点色点直接使用；点右下角「改」可单独改色并保存");
+        box.addView(customHint, dialogLp(4));
+        ui.customRings = new FrameLayout[ThemeColors.CUSTOM_COUNT];
+        ui.customDots = new View[ThemeColors.CUSTOM_COUNT];
+        LinearLayout customRow = new LinearLayout(activity);
+        customRow.setOrientation(LinearLayout.HORIZONTAL);
+        customRow.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(customRow, dialogLp(4));
+        for (int slot = 0; slot < ThemeColors.CUSTOM_COUNT; slot++) {
+            final int s = slot;
+            final String cid = ThemeColors.customIdAt(slot);
+            FrameLayout cell = new FrameLayout(activity);
+            cell.setContentDescription("自定义颜色 " + (slot + 1));
+            FrameLayout ring = new FrameLayout(activity);
+            View dot = new View(activity);
+            ring.addView(dot, new FrameLayout.LayoutParams(Glass.dp(activity, 22), Glass.dp(activity, 22), Gravity.CENTER));
+            TextView edit = new TextView(activity);
+            edit.setText("改");
+            edit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+            edit.setGravity(Gravity.CENTER);
+            edit.setIncludeFontPadding(false);
+            edit.setPadding(0, 0, 0, 0);
+            edit.setTextColor(Glass.textPrimary(activity));
+            GradientDrawable badge = new GradientDrawable();
+            badge.setShape(GradientDrawable.OVAL);
+            badge.setColor(Glass.attr(activity, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9));
+            badge.setStroke(Math.max(1, Glass.dp(activity, 1)), Glass.attr(activity, R.attr.icitySurfaceContainer, 0xFFF1F5FB));
+            edit.setBackground(badge);
+            edit.setClickable(true);
+            edit.setOnClickListener(v -> showCustomColorDialog(ui, s));
+            int badgeSize = Glass.dp(activity, 18);
+            ring.addView(edit, new FrameLayout.LayoutParams(badgeSize, badgeSize, Gravity.END | Gravity.BOTTOM));
+            FrameLayout.LayoutParams ringLp = new FrameLayout.LayoutParams(
+                    Glass.dp(activity, 40), Glass.dp(activity, 40), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            ringLp.topMargin = Glass.dp(activity, 2);
+            cell.addView(ring, ringLp);
+            TextView name = new TextView(activity);
+            name.setText("自定 " + (slot + 1));
+            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            name.setGravity(Gravity.CENTER);
+            name.setSingleLine(true);
+            name.setTextColor(Glass.textSecondary(activity));
+            cell.addView(name, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+            cell.setOnClickListener(v -> {
+                selectColor(cid);
+                refreshThemeDialog(ui);
+            });
+            customRow.addView(cell, new LinearLayout.LayoutParams(0, Glass.dp(activity, 66), 1f));
+            ui.customRings[slot] = ring;
+            ui.customDots[slot] = dot;
+        }
 
         box.addView(ui.caption, dialogLp(8));
 
@@ -508,27 +538,18 @@ final class SettingsPage {
                 styleColorRing(ring, dotColor, sel);
             }
         }
-        // 自定义颜色行：未选中时显示彩虹色点（表示可任选），选中时显示当前自定义色
-        int customColor = ThemeColors.custom();
-        boolean customSel = ThemeColors.isCustom(curColor);
-        int customDotColor = customSel ? customColor : ThemeColors.swatchOf(curColor);
-        if (ui.customRing != null) {
-            styleColorRing(ui.customRing, customDotColor, customSel);
-        }
-        if (ui.customDot != null) {
-            ui.customDot.setBackground(customSel ? circle(customColor) : rainbowCircle());
-        }
-        if (ui.customRow != null) {
-            GradientDrawable rowBg = new GradientDrawable();
-            rowBg.setShape(GradientDrawable.RECTANGLE);
-            rowBg.setCornerRadius(Glass.dp(activity, 14));
-            rowBg.setColor(customSel ? container : 0x00000000);
-            ui.customRow.setBackground(rowBg);
-        }
-        if (ui.customLabel != null) ui.customLabel.setTextColor(customSel ? onContainer : primaryText);
-        if (ui.customHex != null) {
-            ui.customHex.setTextColor(customSel ? onContainer : inactive);
-            ui.customHex.setText(customSel ? ThemeColors.hex(customColor) : "选色");
+        // v1.23：6 个自定义槽位各自显示保存的颜色，选中槽位按当前颜色描环
+        if (ui.customRings != null) {
+            for (int slot = 0; slot < ThemeColors.CUSTOM_COUNT && slot < ui.customRings.length; slot++) {
+                String cid = ThemeColors.customIdAt(slot);
+                boolean sel = cid.equals(curColor);
+                int dotColor = ThemeColors.customAt(slot);
+                FrameLayout ring = ui.customRings[slot];
+                if (ring != null) styleColorRing(ring, dotColor, sel);
+                if (ui.customDots != null && slot < ui.customDots.length && ui.customDots[slot] != null) {
+                    ui.customDots[slot].setBackground(circle(dotColor));
+                }
+            }
         }
         if (ui.caption != null) {
             ui.caption.setTextColor(inactive);
@@ -561,10 +582,11 @@ final class SettingsPage {
         return g;
     }
 
-    /** v1.16 自定义颜色选择器（v1.20 支持直接输入 #RRGGBB）：色相/饱和度/明度滑块 + 输入框 + 圆形预览。 */
-    private void showCustomColorDialog(ThemeDialogUi ui) {
-        String curId = ThemeManager.colorOf(activity);
-        int start = (ThemeColors.isCustom(curId) ? ThemeColors.custom() : ThemeColors.swatchOf(curId)) | 0xFF000000;
+    /** v1.16 自定义颜色选择器（v1.20 支持直接输入 #RRGGBB，v1.23 每个自定义槽位独立选色）：色相/饱和度/明度滑块 + 输入框 + 圆形预览。 */
+    private void showCustomColorDialog(ThemeDialogUi ui, int slot) {
+        if (slot < 0 || slot >= ThemeColors.CUSTOM_COUNT) slot = 0;
+        final int targetSlot = slot;
+        int start = ThemeColors.customAt(slot) | 0xFF000000;
         final float[] hsv = new float[3];
         Color.colorToHSV(start, hsv);
 
@@ -696,11 +718,11 @@ final class SettingsPage {
         updater[0].run();
 
         AlertDialog picker = new AlertDialog.Builder(activity)
-                .setTitle("自定义颜色")
+                .setTitle("自定义颜色 " + (targetSlot + 1))
                 .setView(box)
                 .setPositiveButton("使用此颜色", (d, w) -> {
                     int color = Color.HSVToColor(hsv);
-                    selectCustomColor(color);
+                    selectCustomColor(targetSlot, color);
                     refreshThemeDialog(ui);
                 })
                 .setNegativeButton("取消", null)
@@ -750,15 +772,17 @@ final class SettingsPage {
         if (host != null) host.onThemeChanged();
     }
 
-    /** v1.16：使用自定义颜色（色相/饱和度/明度推导整套调色板）。 */
-    private void selectCustomColor(int argb) {
+    /** v1.23：写入并启用某个自定义槽位的颜色（色相/饱和度/明度推导整套调色板）。 */
+    private void selectCustomColor(int slot, int argb) {
+        if (slot < 0 || slot >= ThemeColors.CUSTOM_COUNT) slot = 0;
         int c = 0xFF000000 | (argb & 0x00FFFFFF);
+        String id = ThemeColors.customIdAt(slot);
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
-        sp.edit().putString(ThemeColors.PREF_KEY, ThemeColors.CUSTOM)
-                .putInt(ThemeColors.PREF_CUSTOM_KEY, c).apply();
-        ThemeColors.setCustom(c);
+        sp.edit().putString(ThemeColors.PREF_KEY, id)
+                .putInt(ThemeColors.prefKeyForSlot(slot), c).apply();
+        ThemeColors.setCustomAt(slot, c);
         refreshWidgets();
-        Toast.makeText(activity, "已切换颜色：" + colorLabel(ThemeColors.CUSTOM), Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, "已切换颜色：" + colorLabel(id), Toast.LENGTH_SHORT).show();
         if (host != null) host.onThemeChanged();
     }
 

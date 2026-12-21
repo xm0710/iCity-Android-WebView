@@ -19,7 +19,7 @@ final class V116LogicTest {
         Assert.eq("custom 是合法颜色 id", "custom", ThemeColors.normalize(ThemeColors.CUSTOM));
         Assert.ok("custom 不是默认方案", !ThemeColors.isDefault(ThemeColors.CUSTOM));
         Assert.eq("custom 名称显示「自定义」", "自定义", ThemeColors.labelOf(ThemeColors.CUSTOM));
-        Assert.eq("预设数量扩充为 12，不受自定义影响", 12, ThemeColors.IDS.length);
+        Assert.eq("预设颜色保持 6 套，不受自定义槽位影响", 6, ThemeColors.IDS.length);
         ThemeColors.setCustom(0xFF3478F6);
         Assert.eq("自定义色值忽略 alpha 保存为不透明", 0xFF3478F6, ThemeColors.custom());
         Assert.eq("自定义色板圆点取所选颜色", 0xFF3478F6, ThemeColors.swatchOf(ThemeColors.CUSTOM));

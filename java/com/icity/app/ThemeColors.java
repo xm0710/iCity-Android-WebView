@@ -24,18 +24,23 @@ public final class ThemeColors {
 
     public static final String DEFAULT = "blue";
     public static final String CUSTOM = "custom";
-    public static final String[] IDS = {"blue", "green", "teal", "purple", "orange", "rose",
-            "red", "pink", "yellow", "mint", "sky", "brown"};
-    public static final String[] LABELS = {"海蓝", "松绿", "青碧", "靛紫", "暖橙", "玫红",
-            "朱红", "樱粉", "琥珀黄", "薄荷绿", "天空蓝", "可可棕"};
+    /** v1.23：6 套预设色 + 6 套可自定义颜色（每个槽位独立保存，可随时改色）。 */
+    public static final String[] IDS = {"blue", "green", "teal", "purple", "orange", "rose"};
+    public static final String[] LABELS = {"海蓝", "松绿", "青碧", "靛紫", "暖橙", "玫红"};
+    public static final String[] CUSTOM_IDS = {"custom", "custom2", "custom3", "custom4", "custom5", "custom6"};
+    public static final int CUSTOM_COUNT = 6;
 
-    /** 前 6 套使用 styles.xml 静态 overlay；后 6 套（v1.20）与自定义色一样动态推导整套色板。 */
+    /** 自定义槽位默认色（槽位 0 兼容 v1.16 的单一自定义色默认值）。 */
+    private static final int[] CUSTOM_DEFAULTS = {
+            0xFF415F91, 0xFFF9A825, 0xFF9C27B0, 0xFFFF7043, 0xFF00A884, 0xFF1E88E5
+    };
+
+    /** 前 6 套使用 styles.xml 静态 overlay；自定义色走动态推导整套色板。 */
     private static final int STATIC_COUNT = 6;
 
-    /** 色板圆点颜色（前 6 与浅色 M3 primary 一致；新增 6 色取清晰可辨的基础色）。 */
+    /** 色板圆点颜色（与浅色 M3 primary 一致）。 */
     private static final int[] SWATCH = {
-            0xFF415F91, 0xFF386A20, 0xFF006A6A, 0xFF6750A4, 0xFF8B5000, 0xFF9C414F,
-            0xFFC62828, 0xFFC2185B, 0xFF9A6B00, 0xFF2E8B62, 0xFF1E78C8, 0xFF795548
+            0xFF415F91, 0xFF386A20, 0xFF006A6A, 0xFF6750A4, 0xFF8B5000, 0xFF9C414F
     };
 
     // ===== 浅色组（native / m3 / 网页皮肤 / 小部件）=====
@@ -95,33 +100,79 @@ public final class ThemeColors {
             0xFFAAC7FF, 0xFFA4D79A, 0xFF7FD6D3, 0xFFD5C2FF, 0xFFFFB86B, 0xFFFFB1BE
     };
 
-    /** v1.16：用户自定义颜色（0xFFRRGGBB），由 ThemeManager.colorOf 从偏好写入。 */
+    /** v1.16：自定义色（槽位 0，0xFFRRGGBB），由 ThemeManager.colorOf 从偏好写入。 */
     private static volatile int sCustom = 0xFF415F91;
+    /** v1.23：6 个自定义颜色槽位，各自独立保存。 */
+    private static final int[] sCustoms = CUSTOM_DEFAULTS.clone();
 
-    /** 设置当前自定义颜色（忽略 alpha，始终不透明）。 */
+    /** 设置当前自定义颜色（槽位 0，兼容旧调用；忽略 alpha，始终不透明）。 */
     public static void setCustom(int argb) {
-        sCustom = 0xFF000000 | (argb & 0x00FFFFFF);
+        setCustomAt(0, argb);
     }
 
-    /** 当前自定义颜色（0xFFRRGGBB）。 */
+    /** 设置第 slot 个自定义槽位的颜色（忽略 alpha，始终不透明）。 */
+    public static void setCustomAt(int slot, int argb) {
+        if (slot < 0 || slot >= CUSTOM_COUNT) return;
+        sCustoms[slot] = 0xFF000000 | (argb & 0x00FFFFFF);
+        if (slot == 0) sCustom = sCustoms[0];
+    }
+
+    /** 当前自定义颜色（槽位 0，0xFFRRGGBB）。 */
     public static int custom() {
         return sCustom;
     }
 
-    public static boolean isCustom(String id) {
-        return CUSTOM.equals(id);
+    /** 第 slot 个自定义槽位的当前颜色（默认色兜底）。 */
+    public static int customAt(int slot) {
+        if (slot < 0 || slot >= CUSTOM_COUNT) return CUSTOM_DEFAULTS[0];
+        return sCustoms[slot];
     }
 
-    /** 是否走动态推导色板：自定义色，或 v1.20 新增的 6 套预设（无静态 overlay）。 */
+    /** 自定义槽位的默认颜色。 */
+    public static int defaultCustomAt(int slot) {
+        if (slot < 0 || slot >= CUSTOM_COUNT) return CUSTOM_DEFAULTS[0];
+        return CUSTOM_DEFAULTS[slot];
+    }
+
+    /** 自定义槽位 id（slot 0 为历史 "custom"）。 */
+    public static String customIdAt(int slot) {
+        if (slot < 0 || slot >= CUSTOM_COUNT) return CUSTOM;
+        return CUSTOM_IDS[slot];
+    }
+
+    /** 自定义槽位下标（0..5）；不是自定义 id 返回 -1。 */
+    public static int customSlotOf(String id) {
+        if (id != null) {
+            for (int i = 0; i < CUSTOM_COUNT; i++) {
+                if (CUSTOM_IDS[i].equals(id)) return i;
+            }
+        }
+        return -1;
+    }
+
+    /** 自定义颜色对应的 SharedPreferences 键（槽位 0 兼容旧键）。 */
+    public static String prefKeyForSlot(int slot) {
+        return slot <= 0 ? PREF_CUSTOM_KEY : PREF_CUSTOM_KEY + "_" + (slot + 1);
+    }
+
+    /** 某个自定义 id 的实际色值。 */
+    public static int customOf(String id) {
+        int slot = customSlotOf(id);
+        return slot < 0 ? sCustom : sCustoms[slot];
+    }
+
+    public static boolean isCustom(String id) {
+        return customSlotOf(id) >= 0;
+    }
+
+    /** 是否走动态推导色板：全部自定义槽位走动态推导；6 套预设均有静态 overlay。 */
     public static boolean usesDerivedPalette(String id) {
-        if (isCustom(id)) return true;
-        int idx = indexOf(id);
-        return idx >= STATIC_COUNT && idx < IDS.length;
+        return isCustom(id);
     }
 
     /** 动态推导的基准色。 */
     private static int baseColorOf(String id) {
-        if (isCustom(id)) return sCustom;
+        if (isCustom(id)) return customOf(id);
         return SWATCH[indexOf(id)];
     }
 
@@ -143,9 +194,9 @@ public final class ThemeColors {
         }
     }
 
-    /** 非法或空值回退到默认「海蓝」；custom 合法保留。 */
+    /** 非法或空值回退到默认「海蓝」；任意自定义槽位均合法保留。 */
     public static String normalize(String id) {
-        if (CUSTOM.equals(id)) return CUSTOM;
+        if (isCustom(id)) return id;
         if (id != null) {
             for (String s : IDS) {
                 if (s.equals(id)) return s;
@@ -154,13 +205,13 @@ public final class ThemeColors {
         return DEFAULT;
     }
 
-    /** 预设下标；custom 或未知返回 -1（用之前先 normalize）。 */
+    /** 预设下标；自定义或未知返回 -1（用之前先 normalize）。 */
     public static int indexOf(String id) {
         if (id == null) return 0;
         for (int i = 0; i < IDS.length; i++) {
             if (IDS[i].equals(id)) return i;
         }
-        return CUSTOM.equals(id) ? -1 : 0;
+        return isCustom(id) ? -1 : 0;
     }
 
     /** 是否为默认方案（默认方案不叠加覆盖样式，保留各主题原有配色）。 */
@@ -169,12 +220,15 @@ public final class ThemeColors {
     }
 
     public static String labelOf(String id) {
-        if (isCustom(id)) return "自定义";
+        int slot = customSlotOf(id);
+        if (slot >= 0) return slot == 0 ? "自定义" : "自定义 " + (slot + 1);
         return LABELS[indexOf(id)];
     }
 
     public static int swatchOf(String id) {
-        return isCustom(id) ? sCustom : SWATCH[indexOf(id)];
+        int slot = customSlotOf(id);
+        if (slot >= 0) return sCustoms[slot];
+        return SWATCH[indexOf(id)];
     }
 
     public static int primary(String id) {

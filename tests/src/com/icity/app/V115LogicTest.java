@@ -19,8 +19,8 @@ final class V115LogicTest {
         Assert.eq("默认颜色 = 海蓝", ThemeColors.DEFAULT, ThemeColors.normalize(null));
         Assert.eq("未知颜色回退海蓝", "blue", ThemeColors.normalize("not-a-color"));
         Assert.eq("合法颜色保持", "green", ThemeColors.normalize("green"));
-        Assert.eq("颜色方案共 12 套（v1.21 扩充）", 12, ThemeColors.IDS.length);
-        Assert.eq("颜色名共 12 个", 12, ThemeColors.LABELS.length);
+        Assert.eq("预设颜色方案共 6 套（v1.23 精简）", 6, ThemeColors.IDS.length);
+        Assert.eq("预设颜色名共 6 个", 6, ThemeColors.LABELS.length);
         boolean uniqueIds = true, uniqueLabels = true;
         for (int i = 0; i < ThemeColors.IDS.length; i++) {
             Assert.ok("方案 id 非空且 label 非空：" + i,

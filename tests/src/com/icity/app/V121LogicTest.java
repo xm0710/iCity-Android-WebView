@@ -15,29 +15,20 @@ final class V121LogicTest {
     }
 
     private static void morePresets() {
-        Assert.eq("预设主题色扩充到 12 套", 12, ThemeColors.IDS.length);
-        Assert.eq("颜色名称共 12 个", 12, ThemeColors.LABELS.length);
-        Assert.ok("前 6 套沿用静态 overlay，后 6 套走动态推导",
+        Assert.eq("预设主题色保留 6 套（v1.23 从 12 精简回 6）", 6, ThemeColors.IDS.length);
+        Assert.eq("预设颜色名称共 6 个", 6, ThemeColors.LABELS.length);
+        Assert.ok("6 套预设均走静态 overlay，仅自定义槽位走动态推导",
                 !ThemeColors.usesDerivedPalette("blue")
                         && !ThemeColors.usesDerivedPalette("rose")
-                        && ThemeColors.usesDerivedPalette("red")
-                        && ThemeColors.usesDerivedPalette("brown")
-                        && ThemeColors.usesDerivedPalette(ThemeColors.CUSTOM));
-        Assert.eq("新增朱红色板圆点为朱红", 0xFFC62828, ThemeColors.swatchOf("red"));
-        for (int i = 6; i < ThemeColors.IDS.length; i++) {
+                        && ThemeColors.usesDerivedPalette(ThemeColors.CUSTOM)
+                        && ThemeColors.usesDerivedPalette(ThemeColors.customIdAt(ThemeColors.CUSTOM_COUNT - 1)));
+        for (int i = 0; i < ThemeColors.IDS.length; i++) {
             String id = ThemeColors.IDS[i];
-            int p = ThemeColors.primary(id);
-            int pc = ThemeColors.primaryContainer(id);
-            int onPc = ThemeColors.onPrimaryContainer(id);
-            int dark = ThemeColors.darkAccent(id);
-            int night = ThemeColors.nightPrimary(id);
-            Assert.ok("新增色 " + id + " 主色适合浅底且容器色明显更浅、文字深",
-                    luma(p) <= 0.46f && luma(pc) > luma(p) + 0.15f && luma(pc) > 0.55f
-                            && luma(onPc) < 0.36f && luma(pc) > luma(onPc) + 0.25f);
-            Assert.ok("新增色 " + id + " 深色强调色与夜间主色可读且不透明",
-                    (dark >>> 24) == 0xFF && luma(dark) > 0.52f
-                            && (night >>> 24) == 0xFF && luma(night) > 0.52f);
-            Assert.ok("新增色 " + id + " 主色十六进制有效", ThemeColors.hexPrimary(id).matches("#[0-9A-F]{6}"));
+            Assert.ok("预设色 " + id + " 主色、容器与十六进制有效",
+                    ThemeColors.hexPrimary(id).matches("#[0-9A-F]{6}")
+                            && luma(ThemeColors.primary(id)) <= 0.46f
+                            && (ThemeColors.darkAccent(id) >>> 24) == 0xFF
+                            && (ThemeColors.nightPrimary(id) >>> 24) == 0xFF);
         }
         boolean unique = true;
         for (int i = 0; i < ThemeColors.IDS.length; i++) {
@@ -48,7 +39,7 @@ final class V121LogicTest {
                 }
             }
         }
-        Assert.ok("12 套色的 id 与圆点色互不重复", unique);
+        Assert.ok("6 套预设色的 id 与圆点色互不重复", unique);
     }
 
     private static void hexInput() {

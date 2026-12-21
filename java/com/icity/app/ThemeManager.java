@@ -26,14 +26,14 @@ public final class ThemeManager {
         return WidgetProvider.THEME_NATIVE;
     }
 
-    /** 当前颜色方案 id（默认 blue = 海蓝；或预设 / custom）。读取时同步自定义颜色到 ThemeColors。 */
+    /** 当前颜色方案 id（默认 blue = 海蓝；或预设 / 自定义槽位）。读取时同步所有自定义槽位色到 ThemeColors。 */
     public static String colorOf(Context c) {
         SharedPreferences sp = c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
-        String id = ThemeColors.normalize(sp.getString(ThemeColors.PREF_KEY, ThemeColors.DEFAULT));
-        if (ThemeColors.isCustom(id)) {
-            ThemeColors.setCustom(sp.getInt(ThemeColors.PREF_CUSTOM_KEY, 0xFF415F91));
+        for (int slot = 0; slot < ThemeColors.CUSTOM_COUNT; slot++) {
+            ThemeColors.setCustomAt(slot, sp.getInt(ThemeColors.prefKeyForSlot(slot),
+                    ThemeColors.defaultCustomAt(slot)));
         }
-        return id;
+        return ThemeColors.normalize(sp.getString(ThemeColors.PREF_KEY, ThemeColors.DEFAULT));
     }
 
     /** 是否正在使用自定义颜色（同时把自定义色值读进 ThemeColors）。 */
@@ -45,7 +45,7 @@ public final class ThemeManager {
     public static String signatureOf(Context c) {
         String color = colorOf(c);
         if (ThemeColors.isCustom(color)) {
-            return themeOf(c) + ":" + color + ":" + Integer.toHexString(ThemeColors.custom());
+            return themeOf(c) + ":" + color + ":" + Integer.toHexString(ThemeColors.customOf(color));
         }
         return themeOf(c) + ":" + color;
     }

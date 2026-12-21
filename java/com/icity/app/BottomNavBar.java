@@ -139,15 +139,11 @@ public final class BottomNavBar extends FrameLayout {
         }
 
         plusButton.setTextColor(0xFFFFFFFF);
-        if (glass) {
-            plusButton.setBackground(new LiquidGlassDrawable(density, gxt, accent, true, 999f));
-        } else {
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(0xFF141414);
-            circle.setStroke(Math.max(1, dip(2)), gxt ? 0x66FFFFFF : 0xE6FFFFFF);
-            plusButton.setBackground(circle);
-        }
+        // v1.23：加号改回纯黑圆形按钮（去掉玻璃球高光/渐变），更干净直接
+        GradientDrawable plusCircle = new GradientDrawable();
+        plusCircle.setShape(GradientDrawable.OVAL);
+        plusCircle.setColor(0xFF000000);
+        plusButton.setBackground(plusCircle);
         plusButton.setElevation(dip(16));
         plusButton.setTranslationZ(dip(14)); // 必须高于胶囊 Z，独立悬浮按钮才不会被半透明胶囊盖住
 
