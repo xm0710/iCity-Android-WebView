@@ -49,6 +49,7 @@ final class SettingsPage {
     private ScrollView scroll;
     private AccountCardController accountCard;
     private TextView themeValue, updateValue, hideWebValue;
+    private int bottomInset = 0;
 
     SettingsPage(Activity activity, FrameLayout overlayRoot, Host host) {
         this.activity = activity;
@@ -71,6 +72,7 @@ final class SettingsPage {
         Glass.tintAccentTree(activity, content);
 
         scroll = content.findViewById(R.id.settings_scroll);
+        applyBottomInset();
         ViewGroup slot = content.findViewById(R.id.account_card_slot);
         accountCard = new AccountCardController(activity, overlayRoot, () -> {
             if (host != null) host.openHomeTab();
@@ -137,6 +139,19 @@ final class SettingsPage {
 
     void restoreScroll(int y) {
         if (scroll != null) scroll.post(() -> scroll.scrollTo(0, y));
+    }
+
+    /** v1.19：底部悬浮底栏需要的设置页内容留白。 */
+    void setBottomInset(int px) {
+        bottomInset = Math.max(0, px);
+        applyBottomInset();
+    }
+
+    private void applyBottomInset() {
+        if (scroll == null) return;
+        scroll.setClipToPadding(false);
+        scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(),
+                scroll.getPaddingRight(), Math.max(Glass.dp(activity, 24), bottomInset));
     }
 
     boolean isCardExpanded() {

@@ -6,8 +6,8 @@ PROJ="${PROJ:-$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd)}"
 SDK="${ANDROID_SDK:-${ANDROID_HOME:-/opt/android-sdk}}"
 BT="${BUILD_TOOLS:-$SDK/build-tools/34.0.0}"
 PLATFORM="${ANDROID_PLATFORM:-$SDK/platforms/android-34}"
-VERSION_CODE="${VERSION_CODE:-19}"
-VERSION_NAME="${VERSION_NAME:-1.18}"
+VERSION_CODE="${VERSION_CODE:-20}"
+VERSION_NAME="${VERSION_NAME:-1.19}"
 OUT="$PROJ/build"
 
 AAPT2="$BT/aapt2"
@@ -54,10 +54,11 @@ if [ ! -f "$OUT/classes/com/icity/app/MainActivity.class" ] || \
 fi
 
 echo "===== [4/6] 转换为 DEX (d8) ====="
+"$JAR" cf "$OUT/classes.jar" -C "$OUT/classes" .
 "$D8" --lib "$PLATFORM/android.jar" \
   --min-api 21 \
   --output "$OUT/classes" \
-  $(find "$OUT/classes" -name "*.class")
+  "$OUT/classes.jar"
 
 echo "===== [5/6] 打包 DEX 进 APK ====="
 cd "$OUT/classes"

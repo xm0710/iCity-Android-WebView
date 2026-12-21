@@ -22,6 +22,7 @@ public class UpdateFileProvider extends ContentProvider {
     public static final String AUTHORITY = "com.icity.app.updatefile";
     public static final String APK_NAME = "icity.apk";
     public static final String UPLOAD_DIR = "upload/";
+    public static final String MEDIA_DIR = "media/";
 
     public static Uri apkUri() {
         return Uri.parse("content://" + AUTHORITY + "/" + APK_NAME);
@@ -29,6 +30,11 @@ public class UpdateFileProvider extends ContentProvider {
 
     public static Uri uploadUri(File file) {
         return Uri.parse("content://" + AUTHORITY + "/" + UPLOAD_DIR + file.getName());
+    }
+
+    /** v1.19：本地灵感视频播放用（filesDir/inspiration_media/<name>）。 */
+    public static Uri mediaUri(File file) {
+        return Uri.parse("content://" + AUTHORITY + "/" + MEDIA_DIR + file.getName());
     }
 
     private File apkFile() {
@@ -42,6 +48,11 @@ public class UpdateFileProvider extends ContentProvider {
             String name = path.substring(1 + UPLOAD_DIR.length());
             if (name.contains("/") || name.contains("..")) return null;
             return new File(new File(getContext().getCacheDir(), "upload"), name);
+        }
+        if (path != null && path.startsWith("/" + MEDIA_DIR)) {
+            String name = path.substring(1 + MEDIA_DIR.length());
+            if (name.contains("/") || name.contains("..")) return null;
+            return new File(InspirationStore.mediaDir(getContext()), name);
         }
         return apkFile();
     }
@@ -79,6 +90,14 @@ public class UpdateFileProvider extends ContentProvider {
         String path = uri == null ? "" : uri.getPath();
         if (path != null && path.startsWith("/" + UPLOAD_DIR)) {
             return path.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+        }
+        if (path != null && path.startsWith("/" + MEDIA_DIR)) {
+            String low = path.toLowerCase();
+            if (low.endsWith(".mp4")) return "video/mp4";
+            if (low.endsWith(".webm")) return "video/webm";
+            if (low.endsWith(".3gp")) return "video/3gpp";
+            if (low.endsWith(".mkv")) return "video/x-matroska";
+            return "image/jpeg";
         }
         return "application/vnd.android.package-archive";
     }

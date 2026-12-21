@@ -61,6 +61,7 @@ final class DiaryPage {
     private LinearLayout listBox;
     private TextView statusView;
     private TextView syncButton;
+    private int bottomInset = 0;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<Diary> all = new ArrayList<Diary>();
@@ -107,6 +108,19 @@ final class DiaryPage {
         if (scroll != null) scroll.post(() -> scroll.scrollTo(0, y));
     }
 
+    /** v1.19：底部悬浮底栏需要的内容留白（页面内容可以滚到底栏后方，最后一条不被遮挡）。 */
+    void setBottomInset(int px) {
+        bottomInset = Math.max(0, px);
+        applyBottomInset();
+    }
+
+    private void applyBottomInset() {
+        if (scroll == null) return;
+        scroll.setClipToPadding(false);
+        scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(),
+                scroll.getPaddingRight(), Math.max(Glass.dp(activity, 32), bottomInset));
+    }
+
     /** 主题切换后重新套用颜色（保留滚动位置与已加载的抓取 WebView）。 */
     void rebuildForTheme() {
         if (destroyed) return;
@@ -140,6 +154,7 @@ final class DiaryPage {
         syncButton.setBackground(Glass.ghostButton(activity));
         syncButton.setOnClickListener(v -> startSync(false));
         M3.tap(syncButton);
+        applyBottomInset();
     }
 
     // ===== 隐藏 WebView：带登录 Cookie 打开时间线，再在页面内全量翻页抓取 =====

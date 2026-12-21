@@ -27,6 +27,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"
   "$PROJ/java/com/icity/app/DiaryScraper.java" \
   "$PROJ/java/com/icity/app/WebThemeCss.java" \
   "$PROJ/java/com/icity/app/ThemeColors.java" \
+  "$PROJ/java/com/icity/app/Inspiration.java" \
   "$PROJ/java/com/icity/app/LocalEcho.java" \
   "$PROJ"/tests/src/com/icity/app/*.java || { echo "测试代码编译失败"; exit 1; }
 "$JAVA" -cp "$OUT" -Dicity.root="$PROJ" com.icity.app.TestMain

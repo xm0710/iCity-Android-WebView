@@ -10,7 +10,7 @@ import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 
 /**
- * 底部标签宿主（v1.9；v1.12 流畅化）：把「首页 / 日记 / 设置」当作三个并列的顶层页面。
+ * 底部标签宿主（v1.9；v1.12 流畅化；v1.19 扩为四个）：把「首页 / 日记 / 灵感 / 设置」当作并列顶层页面。
  *
  * - 三个页面由 {@link Provider} 首次选中时懒创建，之后一直保留在内存（不销毁、不重建），
  *   滚动位置、WebView 状态、日记同步进度、账号卡片等临时状态在标签间来回切换时都不丢；
@@ -28,7 +28,7 @@ import android.widget.FrameLayout;
  */
 public final class TabHostController {
 
-    public static final int TAB_COUNT = 3;
+    public static final int TAB_COUNT = 4;
     public static final long DURATION_MS = 260L;
     public static final float SLIDE_DP = 28f;     // 新页进入位移（轻微）
     public static final float PARALLAX_DP = 12f;  // 旧页视差位移

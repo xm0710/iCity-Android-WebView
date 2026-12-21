@@ -3,6 +3,7 @@ package com.icity.app;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
@@ -69,9 +70,17 @@ public final class ImageLoader {
         view.setTag(key);
         final Context app = ctx.getApplicationContext();
         POOL.execute(() -> {
-            boolean fromDisk = hasDisk(app, key);
-            Bitmap bm = decodeDisk(app, key, reqW, reqH);
-            if (bm == null) bm = download(app, key, reqW, reqH);
+            // v1.19：支持本地灵感图片（绝对路径或 file:// URI），直接解码不下载不写磁盘缓存
+            boolean local = key.startsWith("/") || key.startsWith("file://");
+            boolean fromDisk = !local && hasDisk(app, key);
+            Bitmap bm;
+            if (local) {
+                String path = key.startsWith("file://") ? Uri.decode(key.substring(7)) : key;
+                bm = decodeFileSampled(path, reqW, reqH);
+            } else {
+                bm = decodeDisk(app, key, reqW, reqH);
+                if (bm == null) bm = download(app, key, reqW, reqH);
+            }
             final Bitmap out = bm;
             final boolean cached = fromDisk;
             MAIN.post(() -> {
