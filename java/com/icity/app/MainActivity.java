@@ -84,12 +84,14 @@ public class MainActivity extends NavActivity {
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
 
-    // v1.19：独立悬浮底部导航栏组件（不占页面布局高度，页面内容延伸到它后方）
+    // v1.24 按开发文档重做：悬浮液态玻璃（稳定半透明材质）底部导航栏（仅预设四分类 + 中间加号入口）
     private BottomNavBar navBar;
     private static final int NAV_HOME = BottomNavBar.SLOT_HOME;
     private static final int NAV_DIARY = BottomNavBar.SLOT_DIARY;
     private static final int NAV_INSPIRATION = BottomNavBar.SLOT_INSPIRATION;
     private static final int NAV_SETTINGS = BottomNavBar.SLOT_SETTINGS;
+    private int navBottomInsetPx = 0;
+    private int navSideInsetPx = 0;
     private FrameLayout composerLayer;
     private LinearLayout modePanel;
     private LinearLayout composerPanel;
@@ -108,8 +110,6 @@ public class MainActivity extends NavActivity {
     private boolean pendingDirectPost = false;
     private String pendingDirectText = "";
     private List<String> pendingDirectImages = new ArrayList<>();
-    private int navBottomInsetPx = 0;
-    private int navSideInsetPx = 0;
     private TextView pinButton;
     private String appliedTheme = "";
     private static final class MediaItem {
@@ -129,10 +129,10 @@ public class MainActivity extends NavActivity {
         ThemeManager.apply(this);
         super.onCreate(savedInstanceState);
 
-        // 最外层容器（全屏视频 / 账号卡片展开层 / 独立导航栏 / 发布面板都叠在这里）
+        // 最外层容器（全屏视频 / 账号卡片展开层 / 悬浮底栏 / 发布面板都叠在这里）
         root = new FrameLayout(this);
 
-        // v1.19：页面宿主直接占满全屏，内容可以延伸到底部悬浮导航栏后方
+        // v1.24 按开发文档（方案 C）：页面宿主占满全屏，内容延伸到底部悬浮导航栏后方
         pageHost = new FrameLayout(this);
         pageHost.setClipChildren(false);
         root.addView(pageHost, new FrameLayout.LayoutParams(
@@ -168,11 +168,6 @@ public class MainActivity extends NavActivity {
                     }
 
                     @Override
-                    public void onNavStyleChanged() {
-                        if (navBar != null) navBar.refreshTheme();
-                    }
-
-                    @Override
                     public void openUpdatePage() {
                         NavTransitions.push(MainActivity.this, new Intent(MainActivity.this, UpdateActivity.class));
                     }
@@ -197,17 +192,32 @@ public class MainActivity extends NavActivity {
             }
         });
 
-        // v1.19 独立悬浮导航栏：叠在页面宿主之上，不占页面布局高度
+        // v1.24 按开发文档 §2.1：悬浮底栏叠在页面宿主之上（左右 12dp、底部 12dp + 系统安全区）
         appliedTheme = ThemeManager.signatureOf(this);
         navBar = new BottomNavBar(this, this::onNavBarSlot);
         navBar.plusButton.setOnClickListener(v -> onClickPlus());
         FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, navBar.preferredHeight(),
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        navLp.setMargins(dip(12), 0, dip(12), dip(12));
+        navLp.setMargins(dip(BottomNavBar.MARGIN_DP), 0, dip(BottomNavBar.MARGIN_DP),
+                dip(BottomNavBar.MARGIN_DP));
         root.addView(navBar, navLp);
 
-        // 全面屏/手势导航安全区：记录底部与左右安全边距，应用给悬浮底栏与各页底部留白
+        // 悬浮"存到小部件"按钮（首页显示，位于页面右下角、悬浮底栏上方）
+        pinButton = new TextView(this);
+        pinButton.setText("◈ 存到小部件");
+        pinButton.setTextSize(13);
+        pinButton.setTextColor(0xFFFFFFFF);
+        pinButton.setPadding(24, 18, 24, 18);
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.END);
+        pp.setMargins(0, 0, dip(16), dip(96));
+        pinButton.setElevation(8f);
+        root.addView(pinButton, pp);
+        pinButton.setOnClickListener(v -> captureDiaryToWidget());
+
+        // 系统导航栏/手势条安全区：更新悬浮底栏边距、小部件按钮与各页 / 网页底部留白
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int left, right, bottom;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -226,20 +236,6 @@ public class MainActivity extends NavActivity {
             applyNavInsets();
             return insets;
         });
-
-        // 悬浮"存到小部件"按钮（首页显示，悬浮在页面上、避开底部悬浮胶囊）
-        pinButton = new TextView(this);
-        pinButton.setText("◈ 存到小部件");
-        pinButton.setTextSize(13);
-        pinButton.setTextColor(0xFFFFFFFF);
-        pinButton.setPadding(24, 18, 24, 18);
-        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.END);
-        pp.setMargins(0, 0, dip(16), dip(94));
-        pinButton.setElevation(8f);
-        root.addView(pinButton, pp);
-        pinButton.setOnClickListener(v -> captureDiaryToWidget());
 
         // v1.19：加号叠层——第一阶段选择「直接发日记 / 保存灵感」，第二阶段是带照片/视频附件的发布面板
         composerLayer = new FrameLayout(this);
@@ -333,7 +329,7 @@ public class MainActivity extends NavActivity {
         refreshNavSelection();
     }
 
-    /** 主题/颜色切换时只刷新独立底栏组件的配色与选中态，不改变页面布局高度。 */
+    /** 主题/颜色切换时只刷新悬浮底栏的材质与选中态（不改变页面布局）。 */
     private void rebuildBottomNav() {
         if (navBar != null) {
             navBar.refreshTheme();
@@ -341,15 +337,15 @@ public class MainActivity extends NavActivity {
         }
     }
 
-    /** 全面屏/手势导航安全区：给悬浮底栏留左右与底部安全边距，并同步各页底部内容留白。 */
+    /** 系统安全区适配：给悬浮底栏留安全边距，并同步小部件按钮、发布面板与各页 / 网页底部留白。 */
     private void applyNavInsets() {
         if (navBar != null) {
             ViewGroup.LayoutParams raw = navBar.getLayoutParams();
             if (raw instanceof FrameLayout.LayoutParams) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
-                lp.leftMargin = dip(12) + navSideInsetPx;
-                lp.rightMargin = dip(12) + navSideInsetPx;
-                lp.bottomMargin = dip(12) + navBottomInsetPx;
+                lp.leftMargin = dip(BottomNavBar.MARGIN_DP) + navSideInsetPx;
+                lp.rightMargin = dip(BottomNavBar.MARGIN_DP) + navSideInsetPx;
+                lp.bottomMargin = dip(BottomNavBar.MARGIN_DP) + navBottomInsetPx;
                 navBar.setLayoutParams(lp);
             }
         }
@@ -357,9 +353,24 @@ public class MainActivity extends NavActivity {
             ViewGroup.LayoutParams raw = pinButton.getLayoutParams();
             if (raw instanceof FrameLayout.LayoutParams) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
-                lp.bottomMargin = dip(96) + navBottomInsetPx;
-                lp.rightMargin = dip(16) + Math.max(0, navSideInsetPx - dip(12));
+                lp.bottomMargin = dip(100) + navBottomInsetPx;
+                lp.rightMargin = dip(16) + Math.max(0, navSideInsetPx - dip(BottomNavBar.MARGIN_DP));
                 pinButton.setLayoutParams(lp);
+            }
+        }
+        int panelBottom = dip(94) + navBottomInsetPx;
+        if (modePanel != null) {
+            ViewGroup.LayoutParams raw = modePanel.getLayoutParams();
+            if (raw instanceof FrameLayout.LayoutParams) {
+                ((FrameLayout.LayoutParams) raw).bottomMargin = panelBottom;
+                modePanel.setLayoutParams(raw);
+            }
+        }
+        if (composerPanel != null) {
+            ViewGroup.LayoutParams raw = composerPanel.getLayoutParams();
+            if (raw instanceof FrameLayout.LayoutParams) {
+                ((FrameLayout.LayoutParams) raw).bottomMargin = panelBottom;
+                composerPanel.setLayoutParams(raw);
             }
         }
         int inset = navContentBottomInset();
@@ -369,18 +380,30 @@ public class MainActivity extends NavActivity {
         if (webView != null) applyWebBottomSpacer(webView);
     }
 
-    /** 页面内容延伸到悬浮导航栏后方，底部留白 = 导航高度 + 底部边距 + 安全区 + 16dp（开发文档 §2.3）。 */
+    /** 页面内容底部留白 = 导航高度 + 底部边距 + 额外 16dp + 系统底部安全区（开发文档 §2.3）。 */
     private int navContentBottomInset() {
-        return dip(70 + 12 + 16) + navBottomInsetPx;
+        int base = navBar != null ? navBar.contentBottomInset()
+                : dip(BottomNavBar.TOTAL_HEIGHT_DP + BottomNavBar.MARGIN_DP + 16);
+        return base + navBottomInsetPx;
     }
 
-    /** 首页 WebView 底部留白：只追加一个自有 style 节点，不改网页其余 DOM。 */
+    /**
+     * 首页 WebView 底部留白（开发文档 §6）：
+     * 「隐藏网页底部入口」开启时注入自有 style 节点补足留白；关闭时移除该节点，避免双倍空白。
+     */
     private void applyWebBottomSpacer(WebView view) {
         if (view == null) return;
+        if (!ActionExecutor.isHideWebNavEnabled(this)) {
+            view.evaluateJavascript("(function(){var s=document.getElementById('icity-nav-bottom-space');"
+                    + "if(s&&s.parentNode)s.parentNode.removeChild(s);})();", null);
+            return;
+        }
+        int cssPadDp = BottomNavBar.TOTAL_HEIGHT_DP + BottomNavBar.MARGIN_DP + 16;
         String js = "(function(){var s=document.getElementById('icity-nav-bottom-space');"
                 + "if(!s){s=document.createElement('style');s.id='icity-nav-bottom-space';"
                 + "(document.head||document.documentElement).appendChild(s);}"
-                + "s.textContent='body{padding-bottom:calc(98px + env(safe-area-inset-bottom,0px)) !important;}';})();";
+                + "s.textContent='body{padding-bottom:calc(" + cssPadDp
+                + "px + env(safe-area-inset-bottom,0px)) !important;}';})();";
         view.evaluateJavascript(js, null);
     }
 
@@ -669,7 +692,6 @@ public class MainActivity extends NavActivity {
         composerPanel.setVisibility(View.GONE);
         modePanel.setVisibility(View.VISIBLE);
         animatePanelIn(modePanel);
-        if (navBar != null) navBar.setPlusOpen(true);
     }
 
     private void animatePanelIn(View panel) {
@@ -734,7 +756,6 @@ public class MainActivity extends NavActivity {
         composerInput.setHint("记下此刻的灵感，只保存在本机…");
         rebuildMediaPreview();
         animatePanelIn(composerPanel);
-        if (navBar != null) navBar.setPlusOpen(true);
         composerInput.requestFocus();
         composerInput.postDelayed(() -> {
             if (!composerOpen) return;
@@ -752,7 +773,6 @@ public class MainActivity extends NavActivity {
         if (imm != null && composerInput != null) imm.hideSoftInputFromWindow(composerInput.getWindowToken(), 0);
         if (composerInput != null) composerInput.clearFocus();
         applyBackdropBlur(false);
-        if (navBar != null) navBar.setPlusOpen(false);
         View hiding = modePanel != null && modePanel.getVisibility() == View.VISIBLE ? modePanel : composerPanel;
         if (hiding != null) {
             hiding.animate().cancel();
@@ -1152,6 +1172,11 @@ public class MainActivity extends NavActivity {
         // 从二级页返回（如资料编辑换头像、软件更新检查）时刷新当前设置标签页
         if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS && settingsPage != null) {
             settingsPage.onShown();
+        }
+        // 「隐藏网页底部入口」开关可能刚在设置页切换：同步网页隐藏状态与底部留白
+        if (webView != null && isCityUrl(webView.getUrl())) {
+            ActionExecutor.onPageFinished(this, webView, webView.getUrl());
+            applyWebBottomSpacer(webView);
         }
     }
 

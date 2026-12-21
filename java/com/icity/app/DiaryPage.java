@@ -108,19 +108,6 @@ final class DiaryPage {
         if (scroll != null) scroll.post(() -> scroll.scrollTo(0, y));
     }
 
-    /** v1.19：底部悬浮底栏需要的内容留白（页面内容可以滚到底栏后方，最后一条不被遮挡）。 */
-    void setBottomInset(int px) {
-        bottomInset = Math.max(0, px);
-        applyBottomInset();
-    }
-
-    private void applyBottomInset() {
-        if (scroll == null) return;
-        scroll.setClipToPadding(false);
-        scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(),
-                scroll.getPaddingRight(), Math.max(Glass.dp(activity, 32), bottomInset));
-    }
-
     /** 主题切换后重新套用颜色（保留滚动位置与已加载的抓取 WebView）。 */
     void rebuildForTheme() {
         if (destroyed) return;
@@ -155,6 +142,19 @@ final class DiaryPage {
         syncButton.setOnClickListener(v -> startSync(false));
         M3.tap(syncButton);
         applyBottomInset();
+    }
+
+    /** 悬浮底栏内容避让：底部留白 = 导航高度 + 边距 + 安全区 + 16dp（由 MainActivity 计算）。 */
+    void setBottomInset(int px) {
+        bottomInset = Math.max(0, px);
+        applyBottomInset();
+    }
+
+    private void applyBottomInset() {
+        if (scroll == null) return;
+        scroll.setClipToPadding(false);
+        scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(),
+                scroll.getPaddingRight(), Math.max(Glass.dp(activity, 32), bottomInset));
     }
 
     // ===== 隐藏 WebView：带登录 Cookie 打开时间线，再在页面内全量翻页抓取 =====

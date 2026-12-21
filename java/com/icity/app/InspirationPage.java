@@ -38,8 +38,8 @@ final class InspirationPage {
     private ScrollView scroll;
     private LinearLayout listBox;
     private TextView statusView;
-    private final List<Inspiration> all = new ArrayList<Inspiration>();
     private int bottomInset = 0;
+    private final List<Inspiration> all = new ArrayList<Inspiration>();
 
     InspirationPage(Activity activity, Host host) {
         this.activity = activity;
@@ -73,6 +73,7 @@ final class InspirationPage {
         applyBottomInset();
     }
 
+    /** 悬浮底栏内容避让：底部留白 = 导航高度 + 边距 + 安全区 + 16dp（由 MainActivity 计算）。 */
     void setBottomInset(int px) {
         bottomInset = Math.max(0, px);
         applyBottomInset();

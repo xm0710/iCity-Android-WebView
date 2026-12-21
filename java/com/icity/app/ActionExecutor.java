@@ -36,7 +36,7 @@ public final class ActionExecutor {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     /** 每个动作在当前页面的已尝试次数（页面变化/成功后清零）。 */
     private static final Map<String, Integer> ATTEMPTS = new HashMap<>();
-    /** 最近一次隐藏注入的 URL（同一 URL 不重复注入）。 */
+    /** 最近一次注入的状态 + URL（同一 URL 同一状态不重复注入）。 */
     private static String lastHideUrl = "";
 
     public interface NativeAction {
@@ -163,16 +163,23 @@ public final class ActionExecutor {
     }
 
     /**
-     * 页面加载完成：清空重试计数；若开启隐藏网页原底部入口，则每个 URL 只注入一次。
+     * 页面加载完成：清空重试计数；按「隐藏网页底部入口」开关注入隐藏脚本或恢复脚本，
+     * 同一 URL 的同一状态只注入一次（开发文档 §6：关闭开关时恢复网页底部入口）。
      */
     public static void onPageFinished(Context c, WebView webView, String url) {
         ATTEMPTS.clear();
         if (c == null || webView == null || url == null || url.isEmpty()) return;
-        if (!isHideWebNavEnabled(c)) return;
-        if (url.equals(lastHideUrl)) return;
-        lastHideUrl = url;
-        webView.evaluateJavascript(buildHideScript(ActionConfig.ALL), value ->
-                Log.d(TAG, "hideOriginal url=" + url + " hidden=" + value));
+        boolean hide = isHideWebNavEnabled(c);
+        String key = (hide ? "hide|" : "show|") + url;
+        if (key.equals(lastHideUrl)) return;
+        lastHideUrl = key;
+        if (hide) {
+            webView.evaluateJavascript(buildHideScript(ActionConfig.ALL), value ->
+                    Log.d(TAG, "hideOriginal url=" + url + " hidden=" + value));
+        } else {
+            webView.evaluateJavascript(buildUnhideScript(), value ->
+                    Log.d(TAG, "restoreOriginal url=" + url + " restored=" + value));
+        }
     }
 
     /** 历史记录变化（网页内跳转 / 前进后退）：重新评估隐藏入口（同 URL 有去重）。 */
@@ -210,6 +217,13 @@ public final class ActionExecutor {
         sb.append("el.setAttribute('data-icity-hidden','1');el.style.visibility='hidden';el.style.pointerEvents='none';n++;}}}");
         sb.append("return n;})()");
         return sb.toString();
+    }
+
+    /** 恢复被隐藏的网页底部入口：只还原打过标记的元素，不动网页其它 DOM。 */
+    static String buildUnhideScript() {
+        return "(function(){var els=document.querySelectorAll('[data-icity-hidden]');var n=0;"
+                + "for(var i=0;i<els.length;i++){var el=els[i];el.style.visibility='';"
+                + "el.style.pointerEvents='';el.removeAttribute('data-icity-hidden');n++;}return n;})()";
     }
 
     private static String jsArray(String[] values) {
