@@ -42,6 +42,7 @@ final class StaticGuardTest {
         v115Guards();
         v116Guards();
         v117Guards();
+        v118Guards();
         releaseGuards();
     }
 
@@ -142,9 +143,9 @@ final class StaticGuardTest {
                 main.contains("\"日记\"") && main.contains("ic_diary")
                         && main.contains("new TabHostController(") && main.contains("TAB_DIARY")
                         && main.contains("new DiaryPage(") && main.contains("new SettingsPage("));
-        Assert.ok("首页底栏为 首页 | 日记 | 设置 三项（ActionConfig 配置）",
-                main.contains("ActionConfig.HOME, ActionConfig.DIARY, ActionConfig.SETTINGS")
-                        && main.contains("String[] labels = {\"首页\", \"日记\", \"设置\"}"));
+        Assert.ok("首页底栏为 首页 | 日记 | 加号 | 通知 | 设置 五槽位（ActionConfig 配置）",
+                main.contains("{ActionConfig.HOME, ActionConfig.DIARY, null, null, ActionConfig.SETTINGS}")
+                        && main.contains("String[] labels = {\"首页\", \"日记\", \"\", \"通知\", \"设置\"}"));
         String manifest = read("AndroidManifest.xml");
         Assert.ok("Manifest 注册 DiaryDetailActivity 与 UpdateActivity（不再注册旧标签 Activity）",
                 manifest.contains(".DiaryDetailActivity") && manifest.contains(".UpdateActivity")
@@ -467,13 +468,14 @@ final class StaticGuardTest {
         Assert.ok("MainActivity 继承 NavActivity 并统一返回",
                 main.contains("public class MainActivity extends NavActivity")
                         && main.contains("installMainBack()") && !main.contains("public void onBackPressed"));
-        Assert.ok("底部导航接入 ActionConfig/ActionExecutor（原有点击与三格不变）",
-                main.contains("ActionConfig.HOME, ActionConfig.DIARY, ActionConfig.SETTINGS")
+        Assert.ok("底部导航接入 ActionConfig/ActionExecutor（v1.18 扩为五槽位仍复用原动作与点击）",
+                main.contains("{ActionConfig.HOME, ActionConfig.DIARY, null, null, ActionConfig.SETTINGS}")
+                        && main.contains("applyNavSelection(navSlotOf(action));")
                         && main.contains("ActionExecutor.execute(action, webView")
                         && main.contains("private void onNavClick(ActionConfig.Action action)")
-                        && main.contains("String[] labels = {\"首页\", \"日记\", \"设置\"}")
+                        && main.contains("String[] labels = {\"首页\", \"日记\", \"\", \"通知\", \"设置\"}")
                         && main.contains("R.drawable.ic_home") && main.contains("R.drawable.ic_diary")
-                        && main.contains("R.drawable.ic_settings"));
+                        && main.contains("R.drawable.ic_bell") && main.contains("R.drawable.ic_settings"));
         Assert.ok("标签切换不写返回栈（无 push/DairyActivity/AppSettingsActivity 跳转）",
                 main.contains("tabs.selectTab(TAB_HOME, true)") && main.contains("tabs.selectTab(TAB_DIARY, true)")
                         && main.contains("tabs.selectTab(TAB_SETTINGS, true)")
@@ -607,7 +609,7 @@ final class StaticGuardTest {
         Assert.ok("点击首页不再弹「已回到首页」轻提示",
                 !main.contains("\"已回到首页\"") && !main.contains("已回到首页\", Toast"));
         Assert.ok("底栏点击立刻高亮选中项、首页动作仍切回首页标签",
-                main.contains("applyNavSelection(action.navIndex);")
+                main.contains("applyNavSelection(navSlotOf(action));")
                         && main.contains("if (handled && action.mode == ActionConfig.Mode.URL)")
                         && main.contains("tabs.selectTab(TAB_HOME, true);"));
         String act = read(PKG + "ActionExecutor.java");
@@ -768,7 +770,8 @@ final class StaticGuardTest {
                         && before(main, "WebTheme.apply(MainActivity.this, view);", "value -> LoginState.onProbeResult"));
         Assert.ok("设置页切换主题后即时同步网页皮肤（不重建 Activity）",
                 main.contains("// v1.14：网页内 M3 皮肤跟随主题即时注入 / 移除（不用重载首页）")
-                        && main.contains("WebTheme.apply(this, webView);\n        refreshNavSelection();"));
+                        && main.contains("WebTheme.apply(this, webView);")
+                        && main.contains("refreshNavSelection();"));
         Assert.ok("onResume 主题变化时同步网页皮肤",
                 main.contains("// v1.14：从别处改了主题回来时，同步网页内 M3 皮肤"));
         Assert.ok("网页原色铁律保留：WebView 仍禁算法暗化，M3 皮肤不用滤镜/反色/灰度",
@@ -806,10 +809,10 @@ final class StaticGuardTest {
         Assert.ok("v1.15 公告存在且提到悬浮胶囊 / 主题颜色 / 图片占位",
                 changes.contains("悬浮胶囊") && changes.contains("主题里可以选颜色")
                         && changes.contains("［图片］"));
-        Assert.ok("底栏透明悬浮（v1.17）：留白槽 + 图标文字直接悬浮，无整条背景/描边/投影",
+        Assert.ok("底栏五槽位悬浮胶囊（v1.18 接替 v1.15 留白槽）：留白槽 + 浅色胶囊 + 中间加号",
                 main.contains("bottomNavSlot") && main.contains("bottomNavSlot.setPadding(dip(18), dip(6), dip(18), dip(12))")
-                        && main.contains("dip(62)") && main.contains("bar.setBackground(null)")
-                        && main.contains("bar.setElevation(0f)") && !main.contains("GradientDrawable cap")
+                        && main.contains("dip(64)") && main.contains("NAV_SLOT_COUNT = 5")
+                        && main.contains("bar.setBackground(cap)") && main.contains("buildPlusItem()")
                         && !main.contains("navDivider("));
         Assert.ok("底栏点击不再有矩形黑色按压框：圆角胶囊 ripple 替代 selectableItemBackground",
                 main.contains("private android.graphics.drawable.Drawable createNavBg()")
@@ -932,12 +935,53 @@ final class StaticGuardTest {
         Assert.ok("v1.17 公告存在且说明底栏背景移除与 v1.16 撤回",
                 changes.contains("底部导航栏去背景") && changes.contains("v1.16 安装包已撤回")
                         && changes.contains("圆形同色选中环"));
-        Assert.ok("v1.17 底栏不再绘制整条胶囊底板（无 cap/cardBg/outlineVariant/elevation 阴影）",
-                !main.contains("GradientDrawable cap = new GradientDrawable()")
-                        && !main.contains("bar.setBackground(cap)")
-                        && !main.contains("bar.setElevation(m3 ? 3f : 7f)")
-                        && main.contains("bar.setBackground(null);")
-                        && main.contains("bar.setElevation(0f);"));
+        Assert.ok("v1.17 底栏透明取舍已被 v1.18 五槽位浅色胶囊替代（旧无背景断言移除）",
+                !main.contains("bar.setBackground(null)")
+                        && !main.contains("bar.setElevation(0f);")
+                        && main.contains("bar.setBackground(cap)"));
+    }
+
+    // ---------- v1.18 五槽位悬浮胶囊 + 加号毛玻璃发布面板 ----------
+
+    private static void v118Guards() {
+        String main = read(PKG + "MainActivity.java");
+        String echo = read(PKG + "LocalEcho.java");
+        String manifest = read("AndroidManifest.xml");
+        String build = read("build.sh");
+        String test = read("test.sh");
+        String changes = read("v1.18-changes.md");
+        Assert.ok("v1.18 版本 1.18 / versionCode 19 且公告存在",
+                manifest.contains("android:versionName=\"1.18\"") && manifest.contains("android:versionCode=\"19\"")
+                        && build.contains("VERSION_NAME:-1.18") && build.contains("VERSION_CODE:-19")
+                        && changes.contains("悬浮胶囊导航") && changes.contains("26px"));
+        Assert.ok("底栏五槽位：首页 0 / 日记 1 / 加号 2 / 通知 3 / 设置 4，通知加载 icity.ly/notifications",
+                main.contains("NAV_SLOT_COUNT = 5") && main.contains("NAV_HOME = 0")
+                        && main.contains("NAV_DIARY = 1") && main.contains("NAV_PLUS = 2")
+                        && main.contains("NAV_NOTIFY = 3") && main.contains("NAV_SETTINGS = 4")
+                        && main.contains("NOTIFICATIONS_URL = \"https://icity.ly/notifications\"")
+                        && main.contains("private void openNotifications()"));
+        Assert.ok("中间加号为放大的黑色圆形按钮（58dp 圆形黑底 + 白色加号居中）",
+                main.contains("buildPlusItem()") && main.contains("plusButton.setText(\"+\")")
+                        && main.contains("dip(58)") && main.contains("circle.setColor(0xFF141414)")
+                        && main.contains("Gravity.CENTER"));
+        Assert.ok("加号展开白色半透明毛玻璃面板（圆角 28dp + 0xE6FFFFFF + 26px 背景模糊）",
+                main.contains("buildComposerPanel()") && main.contains("bg.setColor(0xE6FFFFFF)")
+                        && main.contains("bg.setCornerRadius(dip(28))")
+                        && main.contains("RenderEffect.createBlurEffect(26f, 26f, Shader.TileMode.CLAMP)")
+                        && main.contains("toggleComposer()"));
+        Assert.ok("发布后收起面板、回首页并注入本地回显；返回键优先收起面板",
+                main.contains("private void publishComposerPost()")
+                        && main.contains("LocalEcho.add(loadLocalPosts(), text)")
+                        && main.contains("LocalEcho.buildInjectScript(loadLocalPosts(), dark)")
+                        && main.contains("injectLocalPosts(view)")
+                        && main.contains("if (composerOpen) {\n                    closeComposer();"));
+        Assert.ok("LocalEcho 持久化最近 20 条并生成安全注入脚本",
+                echo.contains("PREF_KEY = \"icity_local_posts\"") && echo.contains("MAX_POSTS = 20")
+                        && echo.contains("public static List<String> add(") && echo.contains("public static String jsString(")
+                        && echo.contains("public static String buildInjectScript(")
+                        && echo.contains("body.textContent=texts[i]"));
+        Assert.ok("test.sh 编译 LocalEcho 并注册 V118LogicTest",
+                test.contains("LocalEcho.java") && read("tests/src/com/icity/app/TestMain.java").contains("V118LogicTest.run();"));
     }
 
     private static void releaseGuards() {

@@ -11,6 +11,8 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -18,11 +20,14 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.text.InputType;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
@@ -41,6 +46,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -48,6 +54,8 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends NavActivity {
     private static final String TAG = "iCityApp";
@@ -73,12 +81,25 @@ public class MainActivity extends NavActivity {
     private WebChromeClient.CustomViewCallback customViewCallback;
 
     // 主题随设置页切换：保存引用以便 onResume / 主题切换时重新着色
-    private FrameLayout bottomNavSlot; // 底栏留白槽：透明底 + 四角留白，让导航栏悬浮成胶囊
-    private LinearLayout bottomNav;   // 悬浮胶囊导航栏本体
-    private final TextView[] navLabels = new TextView[TAB_COUNT];
+    private FrameLayout bottomNavSlot; // 底栏留白槽：透明底 + 四角留白，里面悬浮浅色圆角胶囊
+    private LinearLayout bottomNav;   // 悬浮胶囊导航栏本体（五个位置：首页/日记/加号/通知/设置）
+    private static final int NAV_SLOT_COUNT = 5;
+    private static final int NAV_HOME = 0;
+    private static final int NAV_DIARY = 1;
+    private static final int NAV_PLUS = 2;
+    private static final int NAV_NOTIFY = 3;
+    private static final int NAV_SETTINGS = 4;
+    private static final String NOTIFICATIONS_URL = "https://icity.ly/notifications";
+    private final TextView[] navLabels = new TextView[NAV_SLOT_COUNT];
+    private TextView plusButton;
+    private FrameLayout composerLayer;
+    private LinearLayout composerPanel;
+    private EditText composerInput;
+    private View composerScrim;
+    private boolean composerOpen = false;
     private TextView pinButton;
     private String appliedTheme = "";
-    private View[] navIndicators = new View[TAB_COUNT];
+    private View[] navIndicators = new View[NAV_SLOT_COUNT];
     private int lastNavSelected = -1;
 
     private static final int TAB_COUNT = TabHostController.TAB_COUNT;
@@ -159,7 +180,7 @@ public class MainActivity extends NavActivity {
         bottomNavSlot.setPadding(dip(18), dip(6), dip(18), dip(12));
         bottomNav = buildBottomNav();
         bottomNavSlot.addView(bottomNav, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dip(62)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dip(64)));
         mainColumn.addView(bottomNavSlot, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -176,6 +197,22 @@ public class MainActivity extends NavActivity {
         pinButton.setElevation(8f);
         root.addView(pinButton, pp);
         pinButton.setOnClickListener(v -> captureDiaryToWidget());
+
+        // v1.18：加号发布面板叠层（白色半透明毛玻璃 + 页面 26px 实时模糊 + 空发布文字回显）
+        composerLayer = new FrameLayout(this);
+        composerScrim = new View(this);
+        composerScrim.setBackgroundColor(0x14FFFFFF);
+        composerScrim.setOnClickListener(v -> closeComposer());
+        composerLayer.addView(composerScrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        composerPanel = buildComposerPanel();
+        FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        panelLp.setMargins(dip(14), 0, dip(14), dip(98));
+        composerLayer.addView(composerPanel, panelLp);
+        composerLayer.setVisibility(View.GONE);
+        root.addView(composerLayer, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
         installMainBack();
@@ -242,6 +279,9 @@ public class MainActivity extends NavActivity {
         // v1.15：网页皮肤同时跟随主题颜色重注入
         // v1.14：网页内 M3 皮肤跟随主题即时注入 / 移除（不用重载首页）
         WebTheme.apply(this, webView);
+        if (webView != null && ActionConfig.actionForUrl(webView.getUrl()) == ActionConfig.HOME) {
+            injectLocalPosts(webView);
+        }
         refreshNavSelection();
     }
 
@@ -251,44 +291,61 @@ public class MainActivity extends NavActivity {
         bottomNavSlot.removeView(bottomNav);
         bottomNav = buildBottomNav();
         bottomNavSlot.addView(bottomNav, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dip(62)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dip(64)));
     }
 
-    // 构建应用内底部导航栏（v1.15 悬浮胶囊）：首页 | 日记 | 设置（不贴底铺满，四角留白 + 大圆角 + 细描边投影）
+    // 构建应用内底部导航栏（v1.18 悬浮胶囊）：浅色圆角胶囊分为五个位置
+    // 首页 | 日记 | 放大的黑色圆形加号 | 通知 | 设置，中间加号略大并突出悬浮感
     private LinearLayout buildBottomNav() {
         String theme = ThemeManager.themeOf(this);
         boolean gxt = WidgetProvider.THEME_GXT.equals(theme);
         boolean m3 = WidgetProvider.THEME_M3.equals(theme);
-        navIndicators = new View[TAB_COUNT];
+        navIndicators = new View[NAV_SLOT_COUNT];
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dip(6), dip(5), dip(6), dip(5));
-        // v1.17：底栏不保留任何整条背景/描边/投影，只让图标、文字与选中项胶囊悬浮在页面上
-        bar.setBackground(null);
-        bar.setElevation(0f);
         bar.setClipChildren(false);
         bar.setClipToOutline(false);
 
+        // v1.18：浅色圆角胶囊底板（深色推特风沿用深色胶囊保证图标可读）
+        int capFill = gxt ? 0xF21E2A36 : 0xFFF6F6FA;
+        int capStroke = gxt ? 0x33FFFFFF : 0x18000000;
+        GradientDrawable cap = new GradientDrawable();
+        cap.setShape(GradientDrawable.RECTANGLE);
+        cap.setCornerRadius(dip(999));
+        cap.setColor(capFill);
+        cap.setStroke(Math.max(1, dip(1)), capStroke);
+        bar.setBackground(cap);
+        bar.setElevation(dip(6));
+
         int iconResHome = gxt ? R.drawable.ic_home : R.drawable.ic_home_light;
         int iconResDiary = gxt ? R.drawable.ic_diary : R.drawable.ic_diary_light;
+        int iconResBell = gxt ? R.drawable.ic_bell : R.drawable.ic_bell_light;
         int iconResSet = gxt ? R.drawable.ic_settings : R.drawable.ic_settings_light;
         int textColor = m3 ? Glass.attr(this, R.attr.icityNavInactive, 0xFF44474E)
                 : (gxt ? 0xFFB7C9D6 : 0xFF5F6368);
-        // 选中项整项胶囊底色：primaryContainer（跟随主题颜色方案；M3 记录用 primaryContainer 指示胶囊）
         int pillColor = Glass.attr(this, R.attr.icityPrimaryContainer,
                 m3 ? 0xFFD6E3FF : (gxt ? 0xFF1C3B55 : 0xFFD3E3FD));
 
-        int[] icons = {iconResHome, iconResDiary, iconResSet};
-        String[] labels = {"首页", "日记", "设置"};
-        ActionConfig.Action[] actions = {ActionConfig.HOME, ActionConfig.DIARY, ActionConfig.SETTINGS};
+        int[] icons = {iconResHome, iconResDiary, 0, iconResBell, iconResSet};
+        String[] labels = {"首页", "日记", "", "通知", "设置"};
+        ActionConfig.Action[] actions = {ActionConfig.HOME, ActionConfig.DIARY, null, null, ActionConfig.SETTINGS};
 
-        for (int i = 0; i < TAB_COUNT; i++) {
+        for (int i = 0; i < NAV_SLOT_COUNT; i++) {
+            if (i == NAV_PLUS) {
+                FrameLayout plusItem = buildPlusItem();
+                bar.addView(plusItem, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.08f));
+                continue;
+            }
             final ActionConfig.Action action = actions[i];
             FrameLayout item = navItem(icons[i], labels[i], textColor, pillColor);
-            // 底部导航项点击统一交给 ActionExecutor 处理（稳定 URL / 网页原元素 / 原生页）
-            item.setOnClickListener(v -> onNavClick(action));
+            if (i == NAV_NOTIFY) {
+                item.setOnClickListener(v -> openNotifications());
+            } else {
+                item.setOnClickListener(v -> onNavClick(action));
+            }
             item.setContentDescription(labels[i]);
             ViewGroup content = (ViewGroup) item.getChildAt(1);
             navLabels[i] = (TextView) content.getChildAt(1);
@@ -296,6 +353,33 @@ public class MainActivity extends NavActivity {
             bar.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         }
         return bar;
+    }
+
+    /** v1.18：中间放大的黑色圆形加号按钮（白色加号，带轻微悬浮投影）。 */
+    private FrameLayout buildPlusItem() {
+        FrameLayout item = new FrameLayout(this);
+        item.setClickable(true);
+        item.setFocusable(true);
+        item.setContentDescription("发布");
+        item.setBackground(createNavBg());
+
+        plusButton = new TextView(this);
+        plusButton.setText("+");
+        plusButton.setTextSize(30);
+        plusButton.setTextColor(0xFFFFFFFF);
+        plusButton.setGravity(Gravity.CENTER);
+        plusButton.setIncludeFontPadding(false);
+        plusButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        plusButton.setPadding(0, 0, 0, dip(2));
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(0xFF141414);
+        plusButton.setBackground(circle);
+        plusButton.setElevation(dip(4));
+        int size = dip(58);
+        item.addView(plusButton, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        item.setOnClickListener(v -> toggleComposer());
+        return item;
     }
 
     // 生成一个"图标 + 文字"竖向排列的导航项；选中底色（胶囊）作为整项底板垫在内容后面（所有主题共用）
@@ -346,7 +430,7 @@ public class MainActivity extends NavActivity {
     private void onNavClick(ActionConfig.Action action) {
         if (action == null) return;
         // 点击立刻高亮选中项（快速连点时不等动画排队，交互反馈不滞后）
-        applyNavSelection(action.navIndex);
+        applyNavSelection(navSlotOf(action));
         boolean handled = ActionExecutor.execute(action, webView, new ActionExecutor.NativeAction() {
             @Override
             public void open(ActionConfig.Action a) {
@@ -361,14 +445,44 @@ public class MainActivity extends NavActivity {
         }
     }
 
+    /** v1.18：打开 icity.ly 通知页（首页 WebView 内），并高亮「通知」槽位。 */
+    private void openNotifications() {
+        if (composerOpen) closeComposer();
+        applyNavSelection(NAV_NOTIFY);
+        if (tabs != null) tabs.selectTab(TAB_HOME, true);
+        if (webView != null && !NOTIFICATIONS_URL.equals(webView.getUrl())) {
+            webView.loadUrl(NOTIFICATIONS_URL);
+        }
+    }
+
+    /** ActionConfig 三动作 → v1.18 五槽位底栏下标（首页 0 / 日记 1 / 加号 2 / 通知 3 / 设置 4）。 */
+    private int navSlotOf(ActionConfig.Action action) {
+        if (action == ActionConfig.DIARY) return NAV_DIARY;
+        if (action == ActionConfig.SETTINGS) return NAV_SETTINGS;
+        return NAV_HOME;
+    }
+
+    /** 当前应高亮的底栏槽位：设置/日记按标签，首页标签下按网页路径区分首页与通知。 */
+    private int currentNavSlot() {
+        if (tabs == null) return NAV_HOME;
+        int tab = tabs.getCurrentTab();
+        if (tab == TAB_DIARY) return NAV_DIARY;
+        if (tab == TAB_SETTINGS) return NAV_SETTINGS;
+        if (webView != null) {
+            String url = webView.getUrl();
+            if (isCityUrl(url)) {
+                String path = ActionConfig.pathOf(url);
+                if (path != null && (path.equals("/notifications") || path.startsWith("/notifications/"))) {
+                    return NAV_NOTIFY;
+                }
+            }
+        }
+        return NAV_HOME;
+    }
+
     /** 按当前标签 + 网页内部路径刷新底栏选中态（网页内切换页面后导航状态也随之更新）。 */
     private void refreshNavSelection() {
-        int selected = tabs != null ? tabs.getCurrentTab() : TAB_HOME;
-        if (selected == TAB_HOME && webView != null) {
-            ActionConfig.Action a = ActionConfig.actionForUrl(webView.getUrl());
-            if (a != null) selected = a.navIndex;
-        }
-        applyNavSelection(selected);
+        applyNavSelection(currentNavSlot());
     }
 
     private void applyNavSelection(int selected) {
@@ -381,7 +495,7 @@ public class MainActivity extends NavActivity {
         int activeColor = Glass.accent(this);
         boolean changed = selected != lastNavSelected;
         boolean reduce = NavTransitions.isReducedMotion(this);
-        for (int i = 0; i < navLabels.length; i++) {
+        for (int i = 0; i < NAV_SLOT_COUNT; i++) {
             TextView label = navLabels[i];
             if (label == null) continue;
             boolean sel = i == selected;
@@ -424,6 +538,199 @@ public class MainActivity extends NavActivity {
         mask.setCornerRadius(dip(999));
         mask.setColor(0xFFFFFFFF);
         return new RippleDrawable(ColorStateList.valueOf(ripple), null, mask);
+    }
+
+    // ===== v1.18 加号发布面板：白色半透明毛玻璃 + 26px 背景模糊 =====
+
+    private LinearLayout buildComposerPanel() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dip(18), dip(16), dip(18), dip(16));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(dip(28));
+        bg.setColor(0xE6FFFFFF); // 白色半透明毛玻璃
+        bg.setStroke(Math.max(1, dip(1)), 0x99FFFFFF);
+        panel.setBackground(bg);
+        panel.setElevation(dip(14));
+
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        title.setText("发布新动态");
+        title.setTextSize(16);
+        title.setTextColor(0xFF191C20);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        titleRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView close = new TextView(this);
+        close.setText("×");
+        close.setTextSize(22);
+        close.setTextColor(0xFF44474E);
+        close.setGravity(Gravity.CENTER);
+        close.setContentDescription("收起发布面板");
+        int closeSize = dip(32);
+        close.setOnClickListener(v -> closeComposer());
+        titleRow.addView(close, new LinearLayout.LayoutParams(closeSize, closeSize));
+        panel.addView(titleRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        composerInput = new EditText(this);
+        composerInput.setHint("分享此刻的想法…");
+        composerInput.setHintTextColor(0xFF9AA0A6);
+        composerInput.setTextColor(0xFF191C20);
+        composerInput.setTextSize(16);
+        composerInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        composerInput.setGravity(Gravity.TOP | Gravity.START);
+        composerInput.setMinLines(4);
+        composerInput.setMaxLines(6);
+        composerInput.setPadding(dip(14), dip(12), dip(14), dip(12));
+        GradientDrawable inputBg = new GradientDrawable();
+        inputBg.setShape(GradientDrawable.RECTANGLE);
+        inputBg.setCornerRadius(dip(16));
+        inputBg.setColor(0x66F2F2F7);
+        composerInput.setBackground(inputBg);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ilp.topMargin = dip(10);
+        panel.addView(composerInput, ilp);
+
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        TextView publish = new TextView(this);
+        publish.setText("发布");
+        publish.setTextSize(14);
+        publish.setTextColor(0xFFFFFFFF);
+        publish.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        publish.setGravity(Gravity.CENTER);
+        publish.setPadding(dip(26), dip(11), dip(26), dip(11));
+        GradientDrawable pubBg = new GradientDrawable();
+        pubBg.setShape(GradientDrawable.RECTANGLE);
+        pubBg.setCornerRadius(dip(999));
+        pubBg.setColor(0xFF141414);
+        publish.setBackground(pubBg);
+        publish.setContentDescription("发布");
+        publish.setOnClickListener(v -> publishComposerPost());
+        actionRow.addView(publish, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = dip(12);
+        panel.addView(actionRow, alp);
+        return panel;
+    }
+
+    private void toggleComposer() {
+        if (composerOpen) closeComposer();
+        else showComposer();
+    }
+
+    private void showComposer() {
+        if (composerOpen || composerLayer == null) return;
+        if (customView != null) hideCustomView();
+        if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS && settingsPage != null
+                && settingsPage.isCardExpanded()) {
+            settingsPage.collapseCard();
+        }
+        composerOpen = true;
+        if (pinButton != null) pinButton.setVisibility(View.GONE);
+        applyBackdropBlur(true);
+        composerLayer.setVisibility(View.VISIBLE);
+        composerPanel.animate().cancel();
+        composerPanel.setAlpha(0f);
+        composerPanel.setTranslationY(dip(28));
+        composerPanel.setScaleX(0.96f);
+        composerPanel.setScaleY(0.96f);
+        composerPanel.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(240).setInterpolator(M3.emphasized()).start();
+        if (plusButton != null) plusButton.animate().rotation(45f).setDuration(220).start();
+        composerInput.requestFocus();
+        composerInput.postDelayed(() -> {
+            if (!composerOpen) return;
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(composerInput, InputMethodManager.SHOW_IMPLICIT);
+        }, 180);
+    }
+
+    private void closeComposer() {
+        if (!composerOpen || composerLayer == null) return;
+        composerOpen = false;
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(composerInput.getWindowToken(), 0);
+        composerInput.clearFocus();
+        applyBackdropBlur(false);
+        if (plusButton != null) plusButton.animate().rotation(0f).setDuration(180).start();
+        composerPanel.animate().cancel();
+        composerPanel.animate().alpha(0f).translationY(dip(28)).scaleX(0.96f).scaleY(0.96f)
+                .setDuration(180).withEndAction(() -> {
+                    if (!composerOpen && composerLayer != null) composerLayer.setVisibility(View.GONE);
+                }).start();
+        composerInput.setText("");
+        if (pinButton != null && tabs != null) {
+            pinButton.setVisibility(tabs.getCurrentTab() == TAB_HOME ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** 背景模糊 26px（Android 12+ RenderEffect；旧系统用柔和白色蒙层兜底）。 */
+    private void applyBackdropBlur(boolean on) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Api31Blur.apply(pageHost, on);
+            Api31Blur.apply(pinButton, on);
+        } else if (composerScrim != null) {
+            composerScrim.setBackgroundColor(on ? 0x55FFFFFF : 0x14FFFFFF);
+        }
+    }
+
+    private static final class Api31Blur {
+        static void apply(View v, boolean on) {
+            if (v == null) return;
+            v.setRenderEffect(on ? RenderEffect.createBlurEffect(26f, 26f, Shader.TileMode.CLAMP) : null);
+        }
+    }
+
+    private void publishComposerPost() {
+        String text = composerInput == null ? "" : composerInput.getText().toString().trim();
+        if (text.isEmpty()) {
+            Toast.makeText(this, "写点什么再发布吧", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        List<String> posts = LocalEcho.add(loadLocalPosts(), text);
+        JSONArray arr = new JSONArray();
+        for (String s : posts) arr.put(s);
+        getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE).edit()
+                .putString(LocalEcho.PREF_KEY, arr.toString()).apply();
+
+        closeComposer();
+        if (tabs != null) tabs.selectTab(TAB_HOME, true);
+        if (webView != null) {
+            String url = webView.getUrl();
+            if (isCityUrl(url) && ActionConfig.actionForUrl(url) == ActionConfig.HOME) {
+                injectLocalPosts(webView);
+            } else {
+                webView.loadUrl(HOME_URL);
+            }
+        }
+        Toast.makeText(this, "已发布", Toast.LENGTH_SHORT).show();
+    }
+
+    private List<String> loadLocalPosts() {
+        List<String> out = new ArrayList<>();
+        try {
+            String raw = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
+                    .getString(LocalEcho.PREF_KEY, "[]");
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) out.add(arr.optString(i, ""));
+        } catch (Exception ignored) {
+        }
+        return LocalEcho.normalize(out);
+    }
+
+    private void injectLocalPosts(WebView view) {
+        if (view == null) return;
+        boolean dark = WidgetProvider.THEME_GXT.equals(ThemeManager.themeOf(this));
+        view.evaluateJavascript(LocalEcho.buildInjectScript(loadLocalPosts(), dark), null);
     }
 
     private int dip(int dp) {
@@ -628,6 +935,10 @@ public class MainActivity extends NavActivity {
                 if (isCityUrl(url) && view != null) {
                     // v1.14：M3 主题下给网页原生 UI 注入皮肤（其余主题移除，保持网页原色）
                     WebTheme.apply(MainActivity.this, view);
+                    // v1.18：本地发布的文字回显到首页信息流最上方（只在首页信息流注入，不改其余网页 DOM）
+                    if (ActionConfig.actionForUrl(url) == ActionConfig.HOME) {
+                        injectLocalPosts(view);
+                    }
                     view.evaluateJavascript(LoginState.PROBE_JS,
                             value -> LoginState.onProbeResult(getApplicationContext(), value));
                 }
@@ -925,7 +1236,9 @@ public class MainActivity extends NavActivity {
         installBack(new NavBack() {
             @Override
             public void onBack() {
-                if (customView != null) {
+                if (composerOpen) {
+                    closeComposer();
+                } else if (customView != null) {
                     hideCustomView();
                 } else if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS
                         && settingsPage != null && settingsPage.isCardExpanded()) {
