@@ -441,12 +441,13 @@ public class MainActivity extends NavActivity {
             Log.w(TAG, "nav backdrop capture failed", t);
         }
         canvas.restore();
-        if (isBitmapBlank(bmp)) {
-            bmp.recycle();
-            return;
+        // 纯色空白页（如灵感空列表 / M3 纯色页面底）的采样结果本身就是均匀色块，是有效背景，
+        // 不能当失败丢掉，否则底栏会一直残留上一页的模糊贴图，看上去像贴图错位 / 歪了。
+        // 只有真的截到画面（非均匀）时才需要模糊与饱和度提升。
+        if (!isBitmapUniform(bmp)) {
+            blurBitmap(bmp, Math.max(4, Math.round(bh / 7f)));
+            boostSaturation(bmp, 1.28f);
         }
-        blurBitmap(bmp, Math.max(4, Math.round(bh / 7f)));
-        boostSaturation(bmp, 1.28f);
         Bitmap old = navBackdropBitmap;
         navBackdropBitmap = bmp;
         navBar.setBackdropBitmap(bmp, pad);
@@ -455,7 +456,7 @@ public class MainActivity extends NavActivity {
         Log.d(TAG, "nav backdrop updated " + bw + "x" + bh);
     }
 
-    private static boolean isBitmapBlank(Bitmap bmp) {
+    private static boolean isBitmapUniform(Bitmap bmp) {
         int w = bmp.getWidth(), h = bmp.getHeight();
         int[] row = new int[w];
         int yStep = Math.max(1, h / 6);

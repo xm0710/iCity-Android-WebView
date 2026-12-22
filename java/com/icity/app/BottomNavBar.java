@@ -89,9 +89,9 @@ public final class BottomNavBar extends FrameLayout {
     private static final int ICON_ALPHA_OFF = 232;
     private static final int LABEL_ALPHA_OFF = 212;
 
-    // 液态镜片滑行：欠阻尼弹簧（轻微过冲回弹，约 480ms 稳定）
-    private static final long LENS_MOVE_MS = 480L;
-    private static final long TINT_MS = 300L;
+    // 液态镜片滑行：欠阻尼弹簧（轻微过冲回弹，约 560ms 稳定；比 v1.27 稍慢一些更从容）
+    private static final long LENS_MOVE_MS = 560L;
+    private static final long TINT_MS = 360L;
 
     private final Listener listener;
     private final FrameLayout capsule;
@@ -193,7 +193,7 @@ public final class BottomNavBar extends FrameLayout {
                             .setDuration(90).setInterpolator(M3.emphasized()).start();
                 } else {
                     content.animate().scaleX(1f).scaleY(1f)
-                            .setDuration(320).setInterpolator(M3.spring()).start();
+                            .setDuration(380).setInterpolator(M3.spring()).start();
                 }
                 return false;
             });
@@ -243,7 +243,7 @@ public final class BottomNavBar extends FrameLayout {
                         .setDuration(90).setInterpolator(M3.emphasized()).start();
             } else {
                 plusButton.animate().scaleX(1f).scaleY(1f)
-                        .setDuration(360).setInterpolator(M3.spring()).start();
+                        .setDuration(420).setInterpolator(M3.spring()).start();
             }
             return false;
         });
@@ -325,7 +325,7 @@ public final class BottomNavBar extends FrameLayout {
             return;
         }
         plusWrap.animate().cancel();
-        plusWrap.animate().rotation(target).setDuration(open ? 300 : 240)
+        plusWrap.animate().rotation(target).setDuration(open ? 360 : 290)
                 .setInterpolator(open ? M3.spring() : M3.emphasized()).start();
     }
 
@@ -426,7 +426,7 @@ public final class BottomNavBar extends FrameLayout {
         }
         icon.setScaleX(0.84f);
         icon.setScaleY(0.84f);
-        icon.animate().scaleX(1f).scaleY(1f).setDuration(340)
+        icon.animate().scaleX(1f).scaleY(1f).setDuration(400)
                 .setInterpolator(M3.spring()).start();
     }
 
@@ -539,7 +539,7 @@ public final class BottomNavBar extends FrameLayout {
         final ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
         indicatorAnim = anim;
         anim.setDuration(LENS_MOVE_MS);
-        anim.setInterpolator(new LiquidSpring(0.68f, 22f));
+        anim.setInterpolator(new LiquidSpring(0.68f, 21f));
         anim.addUpdateListener(a -> {
             float f = (float) a.getAnimatedValue();
             float x = from + (to - from) * f;
@@ -610,7 +610,7 @@ public final class BottomNavBar extends FrameLayout {
     }
 
     /**
-     * 欠阻尼弹簧插值（阶跃响应）：ζ=0.68、ω=22 rad/s，约 5% 过冲后 480ms 内稳定，
+     * 欠阻尼弹簧插值（阶跃响应）：ζ=0.68、ω=21 rad/s，约 5% 过冲后 560ms 内稳定，
      * 比 OvershootInterpolator 更接近真实液态回弹。
      */
     private static final class LiquidSpring implements TimeInterpolator {

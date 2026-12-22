@@ -190,7 +190,7 @@ final class LiquidGlassSurfaceDrawable extends Drawable {
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(b, fill);
 
-        // 6) 顶部细镜面高光（两端淡出）
+        // 6) 顶部细镜面高光（只落在上半边，两端淡出；下缘不点亮，避免底边像被斜着打光）
         float inset = 0.8f * density;
         line.setStrokeWidth(1.15f * density);
         line.setShader(new LinearGradient(b.left + w * 0.12f, 0, b.right - w * 0.12f, 0,
@@ -199,9 +199,12 @@ final class LiquidGlassSurfaceDrawable extends Drawable {
                         scaleAlpha(dark ? 0x80FFFFFF : 0xD9FFFFFF, alpha),
                         scaleAlpha(0x00FFFFFF, alpha)},
                 new float[]{0f, 0.22f, 0.76f, 1f}, Shader.TileMode.CLAMP));
+        canvas.save();
+        canvas.clipRect(b.left, b.top, b.right, b.top + h * 0.46f);
         canvas.drawRoundRect(new RectF(b.left + inset, b.top + inset,
                 b.right - inset, b.bottom - inset),
                 Math.max(0, radius - inset), Math.max(0, radius - inset), line);
+        canvas.restore();
         canvas.restore();
 
         // 7) 外圈玻璃描边：左上镜面高光 → 极淡白 → 右下主题色折射边

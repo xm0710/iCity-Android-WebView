@@ -52,6 +52,7 @@ final class StaticGuardTest {
         v125Guards();
         liquidGlassGuards();
         lensMotionGuards();
+        navTextureMotionGuards();
         announcementGuards();
         releaseGuards();
     }
@@ -972,9 +973,9 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String test = read("test.sh");
         String changes = read("v1.18-changes.md");
-        Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.27",
-                manifest.contains("android:versionName=\"1.27\"") && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+        Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.28",
+                manifest.contains("android:versionName=\"1.28\"") && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && changes.contains("悬浮胶囊导航") && changes.contains("26px"));
         Assert.ok("v1.19 加号仍保留 26px 背景模糊与毛玻璃面板，并升级为选择「直接发日记 / 保存灵感」两阶段",
                 main.contains("buildComposerPanel()") && main.contains("buildModePanel()")
@@ -1006,9 +1007,9 @@ final class StaticGuardTest {
         String tab = read(PKG + "TabHostController.java");
         String diary = read(PKG + "DiaryPage.java");
         String settings = read(PKG + "SettingsPage.java");
-        Assert.ok("v1.19 公告/详情 Activity/灵感布局存在（当前版本已升级 1.27）",
-                manifest.contains("android:versionName=\"1.27\"") && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+        Assert.ok("v1.19 公告/详情 Activity/灵感布局存在（当前版本已升级 1.28）",
+                manifest.contains("android:versionName=\"1.28\"") && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && manifest.contains(".InspirationDetailActivity")
                         && changes.contains("独立悬浮底部导航栏") && changes.contains("灵感")
                         && inspXml.contains("android:text=\"灵感\""));
@@ -1067,9 +1068,9 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.20-changes.md");
-        Assert.ok("v1.20 公告存在（当前版本已升级 1.27）",
-                manifest.contains("android:versionName=\"1.27\"") && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+        Assert.ok("v1.20 公告存在（当前版本已升级 1.28）",
+                manifest.contains("android:versionName=\"1.28\"") && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && changes.contains("外观") && changes.contains("液态玻璃"));
         Assert.ok("设置页「外观」入口保留主题与颜色，并恢复「导航栏」风格选项（液态玻璃 / 经典胶囊）",
                 settingsXml.contains("android:text=\"外观\"")
@@ -1118,9 +1119,9 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.21-changes.md");
-        Assert.ok("v1.21 版本守卫（当前版本已升级 1.27）且公告存在",
-                manifest.contains("android:versionName=\"1.27\"") && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+        Assert.ok("v1.21 版本守卫（当前版本已升级 1.28）且公告存在",
+                manifest.contains("android:versionName=\"1.28\"") && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && changes.contains("液态玻璃") && changes.contains("12 套"));
         Assert.ok("v1.24 按开发文档重做加号位置：居中悬浮并轻微上浮，不再沿用旧版对齐计算",
                 bottomNav.contains("Gravity.TOP | Gravity.CENTER_HORIZONTAL")
@@ -1152,9 +1153,9 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.22-changes.md");
-        Assert.ok("v1.22 版本守卫（当前版本已升级 1.27）且公告存在",
-                manifest.contains("android:versionName=\"1.27\"") && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+        Assert.ok("v1.22 版本守卫（当前版本已升级 1.28）且公告存在",
+                manifest.contains("android:versionName=\"1.28\"") && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && changes.contains("AndroidLiquidGlass") && changes.contains("LayerBackdrop"));
         Assert.ok("v1.22 背景采样方案已被 v1.24 按开发文档替换",
                 read("v1.24-changes.md").contains("不建议") && read("v1.24-changes.md").contains("稳定"));
@@ -1171,8 +1172,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v1.23-changes.md");
         Assert.ok("v1.23 版本 1.23 / versionCode 24 且公告存在",
-                manifest.contains("android:versionName=\"1.27\"") && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+                manifest.contains("android:versionName=\"1.28\"") && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && changes.contains("6 套") && changes.contains("纯黑"));
         Assert.ok("预设主题色精简回 6 套，旧的附加 6 色移除",
                 themeColors.contains("\"blue\", \"green\", \"teal\", \"purple\", \"orange\", \"rose\"")
@@ -1210,9 +1211,9 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.24-changes.md");
-        Assert.ok("当前版本 1.27 / versionCode 28，v1.24 公告存在",
-                manifest.contains("android:versionName=\"1.27\"") && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+        Assert.ok("当前版本 1.28 / versionCode 29，v1.24 公告存在",
+                manifest.contains("android:versionName=\"1.28\"") && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && changes.contains("开发文档") && changes.contains("稳定半透明材质")
                         && changes.contains("不建议"));
         Assert.ok("v1.24 清空旧实现后按开发文档重做，之后恢复经典胶囊 + 液态玻璃两种材质选项",
@@ -1255,9 +1256,9 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.25-changes.md");
-        Assert.ok("当前版本 1.27 / versionCode 28，v1.25 公告存在（推包说明）",
-                manifest.contains("android:versionName=\"1.27\"") && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+        Assert.ok("当前版本 1.28 / versionCode 29，v1.25 公告存在（推包说明）",
+                manifest.contains("android:versionName=\"1.28\"") && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && changes.contains("开发文档") && changes.contains("悬浮") && changes.contains("留白"));
         Assert.ok("v1.25 悬浮底栏：独立组件 + 两种材质（经典胶囊 / 液态玻璃）+ 主题/安全区适配",
                 bottomNav.contains("public final class BottomNavBar extends FrameLayout")
@@ -1315,9 +1316,9 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.26-changes.md");
-        Assert.ok("v1.26 公告存在（恢复导航栏设置 + 液态玻璃），当前版本 1.27 / versionCode 28",
-                manifest.contains("android:versionName=\"1.27\"") && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+        Assert.ok("v1.26 公告存在（恢复导航栏设置 + 液态玻璃），当前版本 1.28 / versionCode 29",
+                manifest.contains("android:versionName=\"1.28\"") && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && changes.contains("AndroidLiquidGlass") && changes.contains("导航栏")
                         && changes.contains("阴影"));
     }
@@ -1331,10 +1332,10 @@ final class StaticGuardTest {
         String manifest = read("AndroidManifest.xml");
         String build = read("build.sh");
         String changes = read("v1.27-changes.md");
-        Assert.ok("v1.27 版本 1.27 / versionCode 28 且公告存在（选中镜片 + 液态玻璃动效）",
-                manifest.contains("android:versionName=\"1.27\"")
-                        && manifest.contains("android:versionCode=\"28\"")
-                        && build.contains("VERSION_NAME:-1.27") && build.contains("VERSION_CODE:-28")
+        Assert.ok("v1.27 公告存在（选中镜片 + 液态玻璃动效），当前版本 1.28 / versionCode 29",
+                manifest.contains("android:versionName=\"1.28\"")
+                        && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
                         && changes.contains("镜片") && changes.contains("动效") && changes.contains("回弹"));
         Assert.ok("选中态改为单枚可滑动镜片：液态玻璃用高光玻璃泡，经典胶囊用品牌色胶囊",
                 bottomNav.contains("private final View indicator")
@@ -1370,6 +1371,40 @@ final class StaticGuardTest {
                         && main.contains("navBar.setPlusOpen(false)")
                         && bottomNav.contains("NavTransitions.isReducedMotion(c)")
                         && bottomNav.contains("NavTransitions.isReducedMotion(getContext())"));
+    }
+
+    // ---------- v1.28 底栏贴图对齐（空白页不再残留旧贴图）+ 动效稍放慢 ----------
+
+    private static void navTextureMotionGuards() {
+        String main = read(PKG + "MainActivity.java");
+        String bottomNav = read(PKG + "BottomNavBar.java");
+        String liquid = read(PKG + "LiquidGlassSurfaceDrawable.java");
+        String manifest = read("AndroidManifest.xml");
+        String build = read("build.sh");
+        String changes = read("v1.28-changes.md");
+        Assert.ok("v1.28 版本 1.28 / versionCode 29 且公告存在（贴图残留修复 + 动效放慢）",
+                manifest.contains("android:versionName=\"1.28\"")
+                        && manifest.contains("android:versionCode=\"29\"")
+                        && build.contains("VERSION_NAME:-1.28") && build.contains("VERSION_CODE:-29")
+                        && changes.contains("贴图") && changes.contains("动效") && changes.contains("放慢"));
+        Assert.ok("空白页采样（均匀纯色）视为有效背景正常刷新，不再丢弃导致残留上一页贴图",
+                main.contains("isBitmapUniform(bmp)")
+                        && !main.contains("isBitmapBlank(bmp)")
+                        && !main.contains("if (isBitmapBlank")
+                        && main.contains("blurBitmap(bmp,")
+                        && main.contains("boostSaturation(bmp,")
+                        && main.contains("navBar.setBackdropBitmap(bmp, pad)")
+                        && main.contains("pageHost.draw(canvas)"));
+        Assert.ok("液态玻璃内侧镜面高光只落在上半边（下缘不点亮），避免贴图 / 高光看起来歪斜",
+                liquid.contains("canvas.clipRect(b.left, b.top, b.right, b.top + h * 0.46f)"));
+        Assert.ok("底栏动效整体放慢约两成：镜片滑行 560ms、换色 360ms、弹簧 ω=21、图标与按压回弹同步放慢",
+                bottomNav.contains("LENS_MOVE_MS = 560L")
+                        && bottomNav.contains("TINT_MS = 360L")
+                        && bottomNav.contains("new LiquidSpring(0.68f, 21f)")
+                        && bottomNav.contains(".setDuration(380).setInterpolator(M3.spring())")
+                        && bottomNav.contains(".setDuration(420).setInterpolator(M3.spring())")
+                        && bottomNav.contains(".setDuration(open ? 360 : 290)")
+                        && bottomNav.contains(".setDuration(400)"));
     }
 
     // ---------- 历届公告统一模板 ----------
