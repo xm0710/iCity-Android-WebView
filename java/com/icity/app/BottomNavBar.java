@@ -130,11 +130,13 @@ public final class BottomNavBar extends FrameLayout {
         addView(capsule, capLp);
 
         // 选中镜片：先加入胶囊（位于分类行下方），液态玻璃风格为高光玻璃泡，经典胶囊为品牌色胶囊
+        // 注意：FrameLayout 布局子 View 时已经加上父容器 paddingLeft/paddingTop，
+        // 所以 topMargin 必须为 0；若再设 topMargin = paddingTop 会重复叠加，镜片下沉 4dp 顶到底部被圆角裁掉。
         indicator = new View(context);
         indicator.setVisibility(View.INVISIBLE);
         FrameLayout.LayoutParams indLp = new FrameLayout.LayoutParams(
                 dip(40), dip(CAPSULE_HEIGHT_DP - 8));
-        indLp.topMargin = capsule.getPaddingTop();
+        indLp.topMargin = 0;
         capsule.addView(indicator, indLp);
 
         row = new LinearLayout(context);
@@ -481,10 +483,10 @@ public final class BottomNavBar extends FrameLayout {
         ViewGroup.LayoutParams raw = indicator.getLayoutParams();
         if (raw instanceof FrameLayout.LayoutParams) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
-            if (lp.width != w || lp.height != h || lp.topMargin != capsule.getPaddingTop()) {
+            if (lp.width != w || lp.height != h || lp.topMargin != 0) {
                 lp.width = w;
                 lp.height = h;
-                lp.topMargin = capsule.getPaddingTop();
+                lp.topMargin = 0;
                 indicator.setLayoutParams(lp);
             }
         }
@@ -494,11 +496,15 @@ public final class BottomNavBar extends FrameLayout {
         }
     }
 
-    /** 镜片在胶囊内的目标 X（含胶囊内边距与左右缩进）。 */
+    /**
+     * 镜片在胶囊内的目标 X（translationX）。
+     * 镜片的布局左缘已由 FrameLayout 自动加上胶囊 paddingLeft（与 row.getLeft() 相同），
+     * 因此这里只补 row 与镜片布局原点的差值 + 分类项在 row 内的偏移 + 左右缩进，不能再重复加 row.getLeft()。
+     */
     private float targetX(int slot) {
         if (items[slot] == null) return 0f;
         int inset = dip(3);
-        return row.getLeft() + items[slot].getLeft() + inset;
+        return (row.getLeft() - indicator.getLeft()) + items[slot].getLeft() + inset;
     }
 
     private void snapIndicatorTo(int slot) {

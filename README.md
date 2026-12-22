@@ -3,7 +3,7 @@
 把 https://icity.ly 网页封装成的 Android 应用（WebView 壳）。应用显示名为 **iCity**；仓库/项目名为 `iCity-Android-WebView`。
 
 - 发布仓库：https://github.com/xm0710/iCity-Android-WebView
-- 当前版本：**1.29**（versionCode 30）
+- 当前版本：**1.30**（versionCode 31）
 
 ## 文档
 
