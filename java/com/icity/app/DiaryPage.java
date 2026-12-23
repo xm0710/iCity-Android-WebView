@@ -1,7 +1,6 @@
 package com.icity.app;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -35,8 +34,8 @@ import java.util.List;
 /**
  * 日记标签页（v1.9 由原 DiaryActivity 改为并列顶层标签页控制器，由 MainActivity 的 TabHost 承载）：
  * 把账号往期发过的日记全部缩列记录在这里——不记头像，只记账号名称、正文、
- * 以及「图片」/「视频」媒体标签。正文超过 3 行时结尾淡化并用「…」省略，点条目进入
- * DiaryDetailActivity 展示全文。
+ * 以及「图片」/「视频」媒体标签。正文超过 3 行时结尾淡化并用「…」省略，点条目直接进入
+ * 原帖 WebView（v0.41 起弃用原生 DiaryDetailActivity）。
  *
  * 页面视图在标签切换时一直保留（不销毁、不重建），列表数据、滚动位置与同步进度都不丢；
  * 数据来源：隐藏的 1px WebView 带着 WebView 登录 Cookie 打开 https://icity.ly/u/<账号>/posts，
@@ -46,6 +45,7 @@ final class DiaryPage {
 
     interface Host {
         void openHomeTab();
+        void openPost(String url);
     }
 
     private static final String TAG = "iCityDiary";
@@ -511,7 +511,7 @@ final class DiaryPage {
             footer.addView(chip);
         }
         TextView more = new TextView(activity);
-        more.setText("查看详情 ›");
+        more.setText("查看原帖 ›");
         more.setTextSize(12);
         more.setTextColor(hint);
         M3.type(activity, more, M3.LABEL_MEDIUM);
@@ -524,10 +524,8 @@ final class DiaryPage {
         card.addView(footer, flp);
 
         card.setOnClickListener(v -> {
-            // v0.40：一律进原生详情页，避免「先闪到首页再打开详情」与返回回首页
-            Intent i = new Intent(activity, DiaryDetailActivity.class);
-            i.putExtra(DiaryDetailActivity.EXTRA_KEY, d.key());
-            NavTransitions.push(activity, i);
+            // v0.41：弃用原生详情页，点日记直接进原帖 WebView（防闪首页在 MainActivity.openPost 内处理）
+            if (host != null) host.openPost(d.url);
         });
         return card;
     }

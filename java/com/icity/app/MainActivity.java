@@ -133,6 +133,10 @@ public class MainActivity extends NavActivity {
     // 二级页浮层状态缓存：仅在进入/离开详情页时触发一次淡入淡出，避免每次历史变化都重播动画
     private boolean chromeDetailState = false;
     private String appliedTheme = "";
+    // v0.41：从日记列表直进原帖，加载期隐藏 WebView 避免闪出首页 feed
+    private String pendingOpenUrl = "";
+    // 当前首页正在查看「从日记列表打开的原帖」：返回时回到日记列表而非首页 feed
+    private boolean postFromDiary = false;
     private static final class MediaItem {
         String path;
         boolean video;
@@ -172,6 +176,11 @@ public class MainActivity extends NavActivity {
                         @Override
                         public void openHomeTab() {
                             tabs.selectTab(TAB_HOME, true);
+                        }
+
+                        @Override
+                        public void openPost(String url) {
+                            MainActivity.this.openPost(url);
                         }
                     });
                     diaryPage.setBottomInset(navContentBottomInset());
@@ -277,7 +286,10 @@ public class MainActivity extends NavActivity {
         root.addView(webBackButton, bbp);
         webBackButton.setVisibility(View.GONE);
         webBackButton.setOnClickListener(v -> {
-            if (webView != null && webView.canGoBack()) {
+            if (postFromDiary && tabs != null) {
+                postFromDiary = false;
+                tabs.selectTab(TAB_DIARY, true);
+            } else if (webView != null && webView.canGoBack()) {
                 webView.goBack();
             } else if (webView != null) {
                 webView.loadUrl(ActionConfig.HOME_URL);
@@ -1633,6 +1645,25 @@ public class MainActivity extends NavActivity {
         intent.removeExtra(WidgetProvider.EXTRA_ACTION);
     }
 
+    /** v0.41：日记列表点条目直接进原帖 WebView，加载期隐藏 WebView 避免闪出首页 feed。 */
+    private void openPost(String url) {
+        if (url == null || url.trim().isEmpty() || !isCityUrl(url)) return;
+        pendingOpenUrl = url;
+        postFromDiary = true;
+        if (webView != null) {
+            webView.setVisibility(View.INVISIBLE);
+            webView.loadUrl(url);
+            // 兜底：网络异常/加载过慢时 2.5s 后强制恢复显示，避免一直空白
+            webView.postDelayed(() -> {
+                if (!pendingOpenUrl.isEmpty()) {
+                    pendingOpenUrl = "";
+                    if (webView != null) webView.setVisibility(View.VISIBLE);
+                }
+            }, 2500);
+        }
+        if (tabs != null) tabs.selectTab(TAB_HOME, true);
+    }
+
     /** 只允许打开 icity.ly 站内链接（日记详情「查看原帖」）。 */
     private static boolean isCityUrl(String url) {
         return url != null
@@ -1798,6 +1829,11 @@ public class MainActivity extends NavActivity {
                     if (pendingDirectPost && ActionConfig.actionForUrl(url) == ActionConfig.HOME) {
                         view.postDelayed(() -> performDirectPost(), 350);
                     }
+                    // v0.41：从日记列表直进原帖，原帖加载完成后恢复显示（避免闪出首页 feed）
+                    if (!pendingOpenUrl.isEmpty() && ActionConfig.actionForUrl(url) != ActionConfig.HOME) {
+                        pendingOpenUrl = "";
+                        if (webView != null) webView.setVisibility(View.VISIBLE);
+                    }
                 }
             }
 
@@ -1807,6 +1843,10 @@ public class MainActivity extends NavActivity {
                 if (tabs != null && tabs.getCurrentTab() == TAB_HOME) {
                     ActionExecutor.onHistoryChanged(MainActivity.this, view, url);
                     refreshNavSelection();
+                    // 离开「从日记打开的原帖」后（返回 feed 或点进其它页），不再拦截返回
+                    if (postFromDiary && !isPostDetailUrl(url)) {
+                        postFromDiary = false;
+                    }
                 }
             }
         });
@@ -2106,6 +2146,11 @@ public class MainActivity extends NavActivity {
                     settingsPage.collapseCard();
                 } else if (tabs != null && tabs.getCurrentTab() != TAB_HOME) {
                     tabs.selectTab(TAB_HOME, true);
+                } else if (postFromDiary && tabs != null && tabs.getCurrentTab() == TAB_HOME
+                        && isPostDetailUrl(webView != null ? webView.getUrl() : null)) {
+                    // v0.41：从日记列表打开的原帖，返回回到日记列表而非首页 feed
+                    postFromDiary = false;
+                    tabs.selectTab(TAB_DIARY, true);
                 } else if (webView.canGoBack()) {
                     webView.goBack();
                 } else if (tabs != null && tabs.getCurrentTab() == TAB_HOME

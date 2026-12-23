@@ -51,10 +51,10 @@ public class DiaryDetailActivity extends NavActivity {
         TextView backList = findViewById(R.id.btn_back_list);
         backList.setOnClickListener(v -> NavTransitions.pop(this));
         backList.setBackground(Glass.ghostButton(this));
-        TextView openPost = findViewById(R.id.btn_open_post);
-        openPost.setBackground(Glass.button(this));
         M3.tap(backList);
-        M3.tap(openPost);
+        // v0.41：原生详情页与「查看原帖」已弃用，日记列表点击后直接进原帖 WebView，此处仅保留占位隐藏
+        View openPost = findViewById(R.id.btn_open_post);
+        if (openPost != null) openPost.setVisibility(View.GONE);
 
         final Diary diary = DiaryStore.find(this, getIntent().getStringExtra(EXTRA_KEY));
         if (diary == null) {
@@ -114,17 +114,6 @@ public class DiaryDetailActivity extends NavActivity {
             if (divider != null) divider.setVisibility(View.VISIBLE);
         }
         renderImages(diary);
-
-        if (TextUtils.isEmpty(diary.url)) {
-            openPost.setVisibility(View.GONE);
-        } else {
-            openPost.setVisibility(View.VISIBLE);
-            openPost.setOnClickListener(v -> {
-                Intent i = new Intent(this, MainActivity.class);
-                i.putExtra("open_url", diary.url);
-                NavTransitions.backToRoot(this, i);
-            });
-        }
     }
 
     /** 媒体标签 + 图片网格（旧缓存只有 media 标签时给出重新同步提示）。 */
