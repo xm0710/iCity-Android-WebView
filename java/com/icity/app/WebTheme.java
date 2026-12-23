@@ -42,13 +42,24 @@ public final class WebTheme {
         }
     }
 
-    /** v0.33：网页通用修补——禁止回弹/过滚，回复框随输入自动伸缩且避免抖动与发虚。 */
+    /** v0.33：网页通用修补——禁止回弹/过滚，回复框随输入自动伸缩且避免抖动与发虚。
+     *  v0.34：日记正文始终排在图片上方，多图在正文下方按 2/3 列并排。 */
     public static String buildComposerEnhanceScript() {
+        String lineSel = "ul.posts-list>li>.line,ul.activities-list>li>.line";
+        String fixCss = "html,body{overscroll-behavior-y:none !important;}"
+                + lineSel + "{display:flex !important;flex-direction:column !important;}"
+                + lineSel + ">*{order:5 !important;}"
+                + lineSel + ">.comment{order:1 !important;}"
+                + lineSel + ">.photos{order:2 !important;display:grid !important;"
+                + "grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px !important;align-items:start !important;}"
+                + lineSel + ">.photos.oo," + lineSel + ">.photos.ov," + lineSel + ">.photos:has(.photo-one:only-child){grid-template-columns:1fr !important;}"
+                + lineSel + ">.photos:has(.photo-one:nth-child(2)):not(:has(.photo-one:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr)) !important;}"
+                + lineSel + ">.photos:has(.photo-one:nth-child(4)):not(:has(.photo-one:nth-child(5))){grid-template-columns:repeat(2,minmax(0,1fr)) !important;}";
         return "(function(){try{"
                 + "var id='icity-app-web-fix';"
                 + "var st=document.getElementById(id);"
                 + "if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}"
-                + "st.textContent='html,body{overscroll-behavior-y:none !important;}';"
+                + "st.textContent='" + fixCss + "';"
                 + "if(window.jQuery){try{window.jQuery(document).off('keyup.ic.post-composer-reply','.post-composer.reply .content');}catch(e0){}}"
                 + "if(window.__icityReplyGrow){return 'ok';}window.__icityReplyGrow=true;"
                 + "function grow(el){"

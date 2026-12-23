@@ -98,6 +98,8 @@ public class MainActivity extends NavActivity {
     private Bitmap navBackdropBitmap;
     private boolean navBackdropScheduled = false;
     private long lastNavBackdropAt = 0L;
+    // v0.34：首页 WebView 滚动期间暂停后方模糊采样，滚动停下后再补一帧，避免滑动卡顿
+    private long lastWebScrollAt = 0L;
     private final Runnable navBackdropTask = new Runnable() {
         @Override
         public void run() {
@@ -429,6 +431,15 @@ public class MainActivity extends NavActivity {
         if (navBar == null || pageHost == null || root == null) return;
         if (!BottomNavBar.STYLE_GLASS.equals(BottomNavBar.styleOf(this))) return;
         if (composerOpen) return;
+        // v0.34：WebView 正在滚动时不做整页快照（draw WebView + 模糊会阻塞主线程），
+        // 等手指/惯性滚动停下 180ms 后再采样一帧，保证首页滑动跟手。
+        if (tabs != null && tabs.getCurrentTab() == TAB_HOME && webView != null) {
+            long now = SystemClock.uptimeMillis();
+            if (now - lastWebScrollAt < 180L) {
+                scheduleNavBackdrop(200);
+                return;
+            }
+        }
         View capsule = navBar.capsuleView();
         int cw = capsule.getWidth();
         int ch = capsule.getHeight();
@@ -1658,6 +1669,8 @@ public class MainActivity extends NavActivity {
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setNestedScrollingEnabled(false);
         webView.setScrollbarFadingEnabled(true);
+        webView.getViewTreeObserver().addOnScrollChangedListener(
+                () -> lastWebScrollAt = SystemClock.uptimeMillis());
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);

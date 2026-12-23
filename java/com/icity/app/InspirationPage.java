@@ -9,10 +9,12 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -23,7 +25,7 @@ import java.util.List;
 
 /**
  * 灵感标签页（v1.19）：本机保存的未发布日记草稿，展示样式与「日记」页一致，本质是预编辑的日记；
- * 每张卡片右侧提供快捷「编辑 / 删除」按钮，卡片底部可「发送至日记」，点卡片进入详情页。
+ * 每张卡片右侧提供快捷「编辑 / 发送 / 删除」图标按钮，点卡片进入详情页。
  */
 final class InspirationPage {
 
@@ -146,7 +148,7 @@ final class InspirationPage {
         return card;
     }
 
-    /** 单条灵感：左侧与日记同款的玻璃卡片 + 右侧快捷编辑/删除栏。 */
+    /** 单条灵感：左侧与日记同款的玻璃卡片 + 右侧统一胶囊图标栏（编辑 / 发送 / 删除）。 */
     private View buildItem(final Inspiration d) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -165,30 +167,40 @@ final class InspirationPage {
         card.setClickable(true);
         row.addView(card, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // 右侧快捷操作栏（编辑 / 删除）
+        // 右侧统一胶囊操作栏（编辑 / 发送 / 删除）：浅色容器 + 三枚线性图标，不再是三个笨重文字块
         LinearLayout rail = new LinearLayout(activity);
         rail.setOrientation(LinearLayout.VERTICAL);
         rail.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView edit = quickButton("编辑", Glass.accent(activity), false);
+        int railW = Glass.dp(activity, 42);
+        int railColor = Glass.attr(activity, R.attr.icitySurfaceContainer,
+                Glass.isM3(activity) ? 0xFFEDEDF4 : 0xFFF1F5FB);
+        GradientDrawable railBg = new GradientDrawable();
+        railBg.setColor(railColor);
+        railBg.setCornerRadius(railW / 2f);
+        rail.setBackground(railBg);
+        rail.setPadding(0, Glass.dp(activity, 3), 0, Glass.dp(activity, 3));
+        int accent = Glass.accent(activity);
+        boolean dark = WidgetProvider.THEME_GXT.equals(ThemeManager.themeOf(activity));
+        ImageView edit = quickButton("编辑", accent, false);
         edit.setContentDescription("编辑灵感");
         edit.setOnClickListener(v -> {
             if (host != null) host.edit(d);
         });
-        TextView send = quickButton("发送", Glass.accent(activity), false);
+        ImageView send = quickButton("发送", accent, false);
         send.setContentDescription("发送至日记");
         send.setOnClickListener(v -> {
             if (host != null) host.sendToDiary(d);
         });
-        TextView del = quickButton("删除", 0xFFC62828, true);
+        ImageView del = quickButton("删除", dark ? 0xFFFF8A80 : 0xFFB3261E, true);
         del.setContentDescription("删除灵感");
         del.setOnClickListener(v -> confirmDelete(d));
-        int railW = Glass.dp(activity, 46);
-        rail.addView(edit, new LinearLayout.LayoutParams(railW, Glass.dp(activity, 34)));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(railW, Glass.dp(activity, 34));
-        slp.topMargin = Glass.dp(activity, 6);
+        int btnH = Glass.dp(activity, 36);
+        rail.addView(edit, new LinearLayout.LayoutParams(railW, btnH));
+        rail.addView(railDivider());
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(railW, btnH);
         rail.addView(send, slp);
-        LinearLayout.LayoutParams rdlp = new LinearLayout.LayoutParams(railW, Glass.dp(activity, 34));
-        rdlp.topMargin = Glass.dp(activity, 6);
+        rail.addView(railDivider());
+        LinearLayout.LayoutParams rdlp = new LinearLayout.LayoutParams(railW, btnH);
         rail.addView(del, rdlp);
         LinearLayout.LayoutParams railLp = new LinearLayout.LayoutParams(
                 railW, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -197,7 +209,6 @@ final class InspirationPage {
 
         int primary = Glass.textPrimary(activity);
         int hint = Glass.textHint(activity);
-        int accent = Glass.accent(activity);
 
         LinearLayout header = new LinearLayout(activity);
         header.setOrientation(LinearLayout.HORIZONTAL);
@@ -323,21 +334,37 @@ final class InspirationPage {
         return row;
     }
 
-    private TextView quickButton(String text, int color, boolean danger) {
-        TextView b = new TextView(activity);
-        b.setText(text);
-        b.setTextSize(11);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setTextColor(color);
-        b.setGravity(Gravity.CENTER);
-        b.setSingleLine(true);
+    private View railDivider() {
+        View sep = new View(activity);
+        sep.setBackgroundColor(Glass.attr(activity, R.attr.icityDivider, 0xFFE1E2E9));
+        int w = Glass.dp(activity, 18);
+        int h = Math.max(1, Glass.dp(activity, 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
+        lp.topMargin = Glass.dp(activity, 2);
+        lp.bottomMargin = Glass.dp(activity, 2);
+        sep.setLayoutParams(lp);
+        return sep;
+    }
+
+    /** 统一胶囊栏里的图标按钮：只显示 18dp 线性图标，文字仅作无障碍描述。 */
+    private ImageView quickButton(String text, int color, boolean danger) {
+        ImageView b = new ImageView(activity);
+        int icon = "删除".equals(text) ? R.drawable.ic_insp_delete
+                : ("发送".equals(text) ? R.drawable.ic_insp_send : R.drawable.ic_insp_edit);
+        b.setImageResource(icon);
+        b.setColorFilter(color);
+        b.setContentDescription(text);
+        b.setScaleType(ImageView.ScaleType.CENTER);
+        b.setPadding(Glass.dp(activity, 8), Glass.dp(activity, 6),
+                Glass.dp(activity, 8), Glass.dp(activity, 6));
         b.setClickable(true);
         b.setFocusable(true);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(Glass.dp(activity, 12));
-        bg.setColor((color & 0x00FFFFFF) | (danger ? 0x1F000000 : 0x1A000000));
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf((color & 0x00FFFFFF) | 0x33000000),
-                bg, null));
+        TypedValue tv = new TypedValue();
+        if (activity.getTheme().resolveAttribute(
+                android.R.attr.selectableItemBackgroundBorderless, tv, true)) {
+            b.setBackgroundResource(tv.resourceId);
+        }
+        M3.tap(b);
         return b;
     }
 
