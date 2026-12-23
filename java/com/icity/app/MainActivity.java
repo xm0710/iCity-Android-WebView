@@ -128,6 +128,8 @@ public class MainActivity extends NavActivity {
     // 非空表示本次发布来自「灵感 → 发送至日记」，成功后移除该灵感，失败则原样保留
     private String pendingInspirationId = "";
     private TextView pinButton;
+    // 二级页（日记详情/原帖）浮层返回按钮：进入详情页时隐藏底栏并显示左上角返回
+    private TextView webBackButton;
     private String appliedTheme = "";
     private static final class MediaItem {
         String path;
@@ -227,7 +229,6 @@ public class MainActivity extends NavActivity {
                 if (tab != TAB_SETTINGS && settingsPage != null) settingsPage.onHidden();
                 if (tab == TAB_INSPIRATION && inspirationPage != null) inspirationPage.refresh();
                 refreshNavSelection();
-                if (pinButton != null) pinButton.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
                 // 切换标签时先快速采样一次（玻璃立刻透出新页面），切换动画结束后再采样收敛
                 scheduleNavBackdrop(50);
                 if (root != null) {
@@ -260,6 +261,33 @@ public class MainActivity extends NavActivity {
         pinButton.setElevation(8f);
         root.addView(pinButton, pp);
         pinButton.setOnClickListener(v -> captureDiaryToWidget());
+
+        // 二级页（原帖/日记详情）左上角返回按钮：进入详情页时隐藏底栏并显示，点击返回上一级或首页
+        webBackButton = new TextView(this);
+        webBackButton.setText("‹");
+        webBackButton.setTextSize(26);
+        webBackButton.setGravity(Gravity.CENTER);
+        webBackButton.setIncludeFontPadding(false);
+        webBackButton.setTextColor(Glass.textPrimary(this));
+        boolean gxtBack = Glass.isGxt(this);
+        GradientDrawable backBg = new GradientDrawable();
+        backBg.setShape(GradientDrawable.OVAL);
+        backBg.setColor(gxtBack ? 0xE6222E38 : 0xE6FFFFFF);
+        backBg.setStroke(Math.max(1, dip(1)), gxtBack ? 0x33FFFFFF : 0x1F000000);
+        webBackButton.setBackground(backBg);
+        webBackButton.setElevation(10f);
+        FrameLayout.LayoutParams bbp = new FrameLayout.LayoutParams(
+                dip(40), dip(40), Gravity.TOP | Gravity.START);
+        bbp.setMargins(dip(10), dip(10), 0, 0);
+        root.addView(webBackButton, bbp);
+        webBackButton.setVisibility(View.GONE);
+        webBackButton.setOnClickListener(v -> {
+            if (webView != null && webView.canGoBack()) {
+                webView.goBack();
+            } else if (webView != null) {
+                webView.loadUrl(ActionConfig.HOME_URL);
+            }
+        });
 
         // 系统导航栏/手势条安全区：更新悬浮底栏边距、小部件按钮与各页 / 网页底部留白
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -704,9 +732,29 @@ public class MainActivity extends NavActivity {
         return NAV_HOME;
     }
 
-    /** 刷新独立底栏选中态（不触发页面重排，也不随网页内容滚动）。 */
+    /** 刷新独立底栏选中态（不触发页面重排，也不随网页内容滚动），并同步二级页的底栏/返回按钮显隐。 */
     private void refreshNavSelection() {
         if (navBar != null) navBar.setSelectedSlot(currentNavSlot(), true);
+        updateDetailChrome();
+    }
+
+    /** 首页 WebView 处于日记详情（原帖 /a/xxx）时，隐藏底栏与「存到小部件」，改显左上角返回按钮。 */
+    private void updateDetailChrome() {
+        boolean detail = tabs != null && tabs.getCurrentTab() == TAB_HOME
+                && isPostDetailUrl(webView != null ? webView.getUrl() : null);
+        if (navBar != null) navBar.setVisibility(detail ? View.GONE : View.VISIBLE);
+        if (pinButton != null) {
+            pinButton.setVisibility(detail ? View.GONE
+                    : (tabs != null && tabs.getCurrentTab() == TAB_HOME ? View.VISIBLE : View.GONE));
+        }
+        if (webBackButton != null) webBackButton.setVisibility(detail ? View.VISIBLE : View.GONE);
+    }
+
+    /** 是否 icity.ly 日记详情（原帖）链接：/a/<id>。 */
+    private static boolean isPostDetailUrl(String url) {
+        if (!isCityUrl(url)) return false;
+        String path = ActionConfig.pathOf(url);
+        return path != null && path.startsWith("/a/");
     }
 
     // ===== v1.19 加号流程：先选「直接发日记 / 保存灵感」，再进入带照片/视频附件的发布面板 =====
@@ -2044,6 +2092,10 @@ public class MainActivity extends NavActivity {
                     tabs.selectTab(TAB_HOME, true);
                 } else if (webView.canGoBack()) {
                     webView.goBack();
+                } else if (tabs != null && tabs.getCurrentTab() == TAB_HOME
+                        && isPostDetailUrl(webView != null ? webView.getUrl() : null)) {
+                    // 二级页无历史（如从原生详情「查看原帖」直达）：返回首页
+                    webView.loadUrl(ActionConfig.HOME_URL);
                 } else {
                     NavTransitions.pop(MainActivity.this);
                 }

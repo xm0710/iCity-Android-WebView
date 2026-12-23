@@ -25,8 +25,8 @@ import java.util.List;
 
 /**
  * 日记次级页（v1.13 重做图文详情）：把单篇日记像朋友圈单独点开一样完整展示——
- * 账号名称 / 时间 / 全文 / 图片网格（1 张单列、2 张起统一两列并排，网格缩至 80% 宽居中、12dp 圆角、
- * 单图最高 400dp、顶部对齐裁切、缓存加载、点图全屏查看）/ 视频标签；不显示头像。可「查看原帖」回到首页 WebView。
+ * 账号名称 / 时间 / 全文 / 图片网格（1 张单列、2 张两列、3 张起三列并排，网格缩至 80% 宽居中、12dp 圆角、
+ * 单图最高 400dp、顶部对齐裁切、多图居中裁切、缓存加载、点图全屏查看）/ 视频标签；不显示头像。可「查看原帖」回到首页 WebView。
  * M3 主题下：字阶（headlineSmall / titleLarge / bodyLarge / labelMedium）、大圆角图片，
  * 图片加载完成时弹性放大淡入（M3 Expressive，加载完成反馈，减弱动态下关闭）。
  */
@@ -147,7 +147,7 @@ public class DiaryDetailActivity extends NavActivity {
         // v1.15：图片网格直接展示，不再在图片上方加「图片 / 图片 · N 张」小标签；仅视频保留视频标签
         if ("video".equals(diary.media)) showMediaChip(diary.mediaSummary());
         else mediaView.setVisibility(View.GONE);
-        final int cols = urls.size() == 1 ? 1 : 2;
+        final int cols = urls.size() == 1 ? 1 : (urls.size() == 2 ? 2 : 3);
         box.post(() -> {
             int w = box.getWidth();
             if (w <= 0) w = getResources().getDisplayMetrics().widthPixels - Glass.dp(this, 72);
@@ -169,7 +169,7 @@ public class DiaryDetailActivity extends NavActivity {
         mediaView.setVisibility(View.VISIBLE);
     }
 
-    /** 朋友圈式网格：1 张单列，2 张起统一两列并排；整体缩到 80% 宽居中，12dp 圆角、顶部对齐裁切 + 加载完成后淡入。 */
+    /** 朋友圈式网格：1 张单列、2 张两列、3 张起三列并排；整体缩到 80% 宽居中，12dp 圆角、单图顶部对齐、多图居中裁切 + 加载完成后淡入。 */
     private void buildGrid(LinearLayout box, final List<String> urls, int cols, int availW) {
         box.removeAllViews();
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -211,7 +211,7 @@ public class DiaryDetailActivity extends NavActivity {
                 final int fw = cellW, fh = cellH;
                 ImageLoader.load(this, iv, url, fw, fh, (bm, fromCache) -> {
                     if (bm == null) return;
-                    iv.setImageMatrix(topCropMatrix(bm, fw, fh));
+                    iv.setImageMatrix(cols == 1 ? topCropMatrix(bm, fw, fh) : centerCropMatrix(bm, fw, fh));
                     if (fromCache) return;
                     if (m3 && !reduce) {
                         // 加载完成：弹性放大淡入（M3 Expressive 反馈）
@@ -247,6 +247,18 @@ public class DiaryDetailActivity extends NavActivity {
         float dx = (vw - bm.getWidth() * scale) / 2f;
         m.setScale(scale, scale);
         m.postTranslate(dx, 0f);
+        return m;
+    }
+
+    /** 缩略图固定居中裁切：正方形缩略图按中心裁切，多图并排时观感一致。 */
+    private static Matrix centerCropMatrix(Bitmap bm, int vw, int vh) {
+        Matrix m = new Matrix();
+        if (bm == null || bm.getWidth() <= 0 || bm.getHeight() <= 0) return m;
+        float scale = Math.max((float) vw / bm.getWidth(), (float) vh / bm.getHeight());
+        float dx = (vw - bm.getWidth() * scale) / 2f;
+        float dy = (vh - bm.getHeight() * scale) / 2f;
+        m.setScale(scale, scale);
+        m.postTranslate(dx, dy);
         return m;
     }
 

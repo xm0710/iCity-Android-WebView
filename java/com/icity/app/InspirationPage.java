@@ -154,7 +154,7 @@ final class InspirationPage {
         return card;
     }
 
-    /** 单条灵感：卡片尺寸与日记卡片一致，右缘内侧悬浮毛玻璃左箭头（最高图层），点击向左弹出卡片菜单。 */
+    /** 单条灵感：卡片尺寸与日记卡片一致，右缘内侧悬浮半透明细线左箭头（覆盖在内容上，最高图层），点击向左弹出卡片菜单。 */
     private View buildItem(final Inspiration d) {
         FrameLayout holder = new FrameLayout(activity);
         holder.setClipChildren(false);
@@ -168,7 +168,7 @@ final class InspirationPage {
         card.setOrientation(LinearLayout.VERTICAL);
         int hPad = Glass.dp(activity, 16);
         int vPad = Glass.dp(activity, 14);
-        card.setPadding(hPad, vPad, Glass.dp(activity, 46), vPad);
+        card.setPadding(hPad, vPad, hPad, vPad);
         card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), Glass.card(activity), null));
         card.setClickable(true);
         holder.addView(card, new FrameLayout.LayoutParams(
@@ -178,32 +178,27 @@ final class InspirationPage {
         int accent = Glass.accent(activity);
         final ImageView arrow = new ImageView(activity);
         arrow.setImageResource(R.drawable.ic_insp_arrow_left);
-        arrow.setColorFilter(accent);
+        arrow.setColorFilter(dark ? 0x9AFFFFFF : 0x66000000);
+        arrow.setAlpha(0.55f);
         arrow.setContentDescription("灵感操作");
         arrow.setScaleType(ImageView.ScaleType.CENTER);
-        arrow.setPadding(Glass.dp(activity, 10), Glass.dp(activity, 10),
-                Glass.dp(activity, 10), Glass.dp(activity, 10));
-        // 毛玻璃 trigger：半透明白/浅灰渐变 + 极细半透明描边 + 柔和投影，完全嵌入卡片右缘内侧
-        GradientDrawable glassBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                dark ? new int[]{0xE6304152, 0xCC1F2C3A} : new int[]{0xE8FFFFFF, 0xCCF1F5FA});
-        glassBg.setShape(GradientDrawable.OVAL);
-        glassBg.setStroke(Math.max(1, Glass.dp(activity, 1)), dark ? 0x55FFFFFF : 0x66FFFFFF);
-        arrow.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(dark ? 0x33FFFFFF : 0x22000000), glassBg, null));
-        arrow.setElevation(Glass.dp(activity, 8));
-        arrow.setTranslationZ(Glass.dp(activity, 8));
+        arrow.setPadding(Glass.dp(activity, 8), Glass.dp(activity, 8),
+                Glass.dp(activity, 8), Glass.dp(activity, 8));
+        arrow.setBackground(null);
         arrow.setClickable(true);
         arrow.setFocusable(true);
+        arrow.setElevation(Glass.dp(activity, 6));
+        arrow.setTranslationZ(Glass.dp(activity, 6));
         final int nudge = Glass.dp(activity, 2);
         arrow.setOnHoverListener((v, ev) -> {
             int action = ev.getActionMasked();
             if (action == MotionEvent.ACTION_HOVER_ENTER) {
                 v.animate().cancel();
-                v.animate().scaleX(0.94f).scaleY(0.94f).alpha(0.84f)
+                v.animate().alpha(1f).scaleX(0.9f).scaleY(0.9f)
                         .translationX(-nudge).setDuration(120).start();
             } else if (action == MotionEvent.ACTION_HOVER_EXIT) {
                 v.animate().cancel();
-                v.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                v.animate().alpha(0.55f).scaleX(1f).scaleY(1f)
                         .translationX(0f).setDuration(160).start();
             }
             return false;
@@ -212,19 +207,19 @@ final class InspirationPage {
             int action = ev.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 v.animate().cancel();
-                v.animate().scaleX(0.90f).scaleY(0.90f).alpha(0.82f)
+                v.animate().alpha(1f).scaleX(0.85f).scaleY(0.85f)
                         .translationX(-nudge).setDuration(110).start();
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 v.animate().cancel();
-                v.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                v.animate().alpha(0.55f).scaleX(1f).scaleY(1f)
                         .translationX(0f).setDuration(160).start();
             }
             return false;
         });
-        int arrowSize = Glass.dp(activity, 36);
+        int arrowSize = Glass.dp(activity, 40);
         FrameLayout.LayoutParams arrowLp = new FrameLayout.LayoutParams(
                 arrowSize, arrowSize, Gravity.END | Gravity.CENTER_VERTICAL);
-        arrowLp.rightMargin = Glass.dp(activity, 4);
+        arrowLp.rightMargin = Glass.dp(activity, 2);
         arrow.setOnClickListener(v -> showInspirationMenu(v, d));
         holder.addView(arrow, arrowLp);
         arrow.bringToFront();
@@ -250,20 +245,6 @@ final class InspirationPage {
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         header.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView tag = new TextView(activity);
-        tag.setText("灵感");
-        tag.setTextSize(11);
-        tag.setTextColor(accent);
-        tag.setPadding(Glass.dp(activity, 8), Glass.dp(activity, 2), Glass.dp(activity, 8), Glass.dp(activity, 2));
-        GradientDrawable tg = new GradientDrawable();
-        tg.setCornerRadius(Glass.dp(activity, 999));
-        tg.setColor((accent & 0x00FFFFFF) | 0x24000000);
-        tag.setBackground(tg);
-        LinearLayout.LayoutParams tgLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tgLp.leftMargin = Glass.dp(activity, 6);
-        header.addView(tag, tgLp);
 
         String timeLabel = d.timeLabel();
         String dateLabel = d.dateLabel();

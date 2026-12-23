@@ -62,6 +62,7 @@ final class StaticGuardTest {
         v036Guards();
         v037Guards();
         v038Guards();
+        v039Guards();
         announcementGuards();
         releaseGuards();
     }
@@ -708,8 +709,8 @@ final class StaticGuardTest {
                 detailXml.contains("detail_images")
                         && detail.contains("ImageLoader.load(this, iv, url")
                         && detail.contains("buildGrid("));
-        Assert.ok("详情页图片网格：1 张单列、2 张起统一两列，整体缩到 80% 宽居中",
-                detail.contains("urls.size() == 1 ? 1 : 2")
+        Assert.ok("详情页图片网格：1 张单列、2 张两列、3 张起三列，整体缩到 80% 宽居中",
+                detail.contains("urls.size() == 1 ? 1 : (urls.size() == 2 ? 2 : 3)")
                         && detail.contains("availW * 0.80f")
                         && detail.contains("box.setGravity(Gravity.CENTER_HORIZONTAL)"));
         Assert.ok("详情页点图片可全屏查看", detail.contains("showImageViewer(") && detail.contains("Theme_Black_NoTitleBar_Fullscreen"));
@@ -985,8 +986,8 @@ final class StaticGuardTest {
         String test = read("test.sh");
         String changes = read("v0.18-changes.md");
         Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.30",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("悬浮胶囊导航") && changes.contains("26px"));
         Assert.ok("v1.19 加号仍保留 26px 背景模糊与毛玻璃面板，并升级为选择「直接发日记 / 保存灵感」两阶段",
                 main.contains("buildComposerPanel()") && main.contains("buildModePanel()")
@@ -1019,8 +1020,8 @@ final class StaticGuardTest {
         String diary = read(PKG + "DiaryPage.java");
         String settings = read(PKG + "SettingsPage.java");
         Assert.ok("v1.19 公告/详情 Activity/灵感布局存在（当前版本已升级 1.30）",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && manifest.contains(".InspirationDetailActivity")
                         && changes.contains("独立悬浮底部导航栏") && changes.contains("灵感")
                         && inspXml.contains("还没有灵感"));
@@ -1080,8 +1081,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.20-changes.md");
         Assert.ok("v1.20 公告存在（当前版本已升级 1.30）",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("外观") && changes.contains("液态玻璃"));
         Assert.ok("设置页「外观」入口保留主题与颜色，并恢复「导航栏」风格选项（液态玻璃 / 经典胶囊）",
                 settingsXml.contains("android:text=\"外观\"")
@@ -1131,8 +1132,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.21-changes.md");
         Assert.ok("v1.21 版本守卫（当前版本已升级 1.30）且公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("液态玻璃") && changes.contains("12 套"));
         Assert.ok("v1.24 按开发文档重做加号位置：居中悬浮并轻微上浮，不再沿用旧版对齐计算",
                 bottomNav.contains("Gravity.TOP | Gravity.CENTER_HORIZONTAL")
@@ -1165,8 +1166,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.22-changes.md");
         Assert.ok("v1.22 版本守卫（当前版本已升级 1.30）且公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("AndroidLiquidGlass") && changes.contains("LayerBackdrop"));
         Assert.ok("v1.22 背景采样方案已被 v1.24 按开发文档替换",
                 read("v0.24-changes.md").contains("不建议") && read("v0.24-changes.md").contains("稳定"));
@@ -1183,8 +1184,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.23-changes.md");
         Assert.ok("v1.23 版本 1.23 / versionCode 24 且公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("6 套") && changes.contains("纯黑"));
         Assert.ok("预设主题色精简回 6 套，旧的附加 6 色移除",
                 themeColors.contains("\"blue\", \"green\", \"teal\", \"purple\", \"orange\", \"rose\"")
@@ -1223,8 +1224,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.24-changes.md");
         Assert.ok("当前版本 1.30 / versionCode 31，v1.24 公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("开发文档") && changes.contains("稳定半透明材质")
                         && changes.contains("不建议"));
         Assert.ok("v1.24 清空旧实现后按开发文档重做，之后恢复经典胶囊 + 液态玻璃两种材质选项",
@@ -1268,8 +1269,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.25-changes.md");
         Assert.ok("当前版本 1.30 / versionCode 31，v1.25 公告存在（推包说明）",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("开发文档") && changes.contains("悬浮") && changes.contains("留白"));
         Assert.ok("v1.25 悬浮底栏：独立组件 + 两种材质（经典胶囊 / 液态玻璃）+ 主题/安全区适配",
                 bottomNav.contains("public final class BottomNavBar extends FrameLayout")
@@ -1328,8 +1329,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.26-changes.md");
         Assert.ok("v1.26 公告存在（恢复导航栏设置 + 液态玻璃），当前版本 1.30 / versionCode 31",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("AndroidLiquidGlass") && changes.contains("导航栏")
                         && changes.contains("阴影"));
     }
@@ -1344,9 +1345,9 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.27-changes.md");
         Assert.ok("v1.27 公告存在（选中镜片 + 液态玻璃动效），当前版本 1.30 / versionCode 31",
-                manifest.contains("android:versionName=\"0.38\"")
-                        && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"")
+                        && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("镜片") && changes.contains("动效") && changes.contains("回弹"));
         Assert.ok("选中态改为单枚可滑动镜片：液态玻璃用高光玻璃泡，经典胶囊用品牌色胶囊",
                 bottomNav.contains("private final View indicator")
@@ -1396,9 +1397,9 @@ final class StaticGuardTest {
         String v128 = read("v0.28-changes.md");
         String changes = read("v0.29-changes.md");
         Assert.ok("v1.28 公告存在（贴图残留修复），v1.29 公告存在（材质对称 + 动效再放慢），当前版本 1.30 / versionCode 31",
-                manifest.contains("android:versionName=\"0.38\"")
-                        && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"")
+                        && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && v128.contains("贴图") && v128.contains("动效")
                         && changes.contains("对称") && changes.contains("动效") && changes.contains("放慢"));
         Assert.ok("空白页采样（均匀纯色）视为有效背景正常刷新，不再丢弃导致残留上一页贴图",
@@ -1436,9 +1437,9 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.30-changes.md");
         Assert.ok("v1.30 版本 1.30 / versionCode 31 且公告存在（镜片对齐修复）",
-                manifest.contains("android:versionName=\"0.38\"")
-                        && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"")
+                        && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("镜片") && changes.contains("对齐") && changes.contains("裁"));
         Assert.ok("选中镜片不再重复加胶囊 padding：topMargin 为 0（竖直居中），targetX 只算相对布局左缘的差值 + 分类项偏移 + 缩进",
                 bottomNav.contains("indLp.topMargin = 0;")
@@ -1459,8 +1460,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.31-changes.md");
         Assert.ok("v0.31 版本 0.31 / versionCode 32 且公告存在（版号切换为 v0.xx）",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("0.31") && changes.contains("灵感"));
         Assert.ok("小部件额头统一为「icity·我的日记」（4 套布局 + 运行时 + 预览 + 存图）",
                 read(PKG + "WidgetProvider.java").contains("WIDGET_TITLE = \"icity·我的日记\"")
@@ -1505,8 +1506,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.32-changes.md");
         Assert.ok("当前版本 0.37 / versionCode 38 且 v0.32 公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("0.32") && changes.contains("放弃编辑"));
         Assert.ok("灵感页顶部恢复大号「灵感」标题，小字状态提示跟在下方",
                 inspXml.contains("android:text=\"灵感\"") && inspXml.contains("android:textSize=\"30sp\"")
@@ -1564,8 +1565,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.33-changes.md");
         Assert.ok("当前版本 0.37 / versionCode 38 且 v0.33 公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("v0.33") && changes.contains("放弃编辑") && changes.contains("原帖"));
         Assert.ok("放弃编辑弹窗改为圆角白底 + M3 胶囊按钮（主操作实心 / 次操作浅蓝 / 危险浅红）",
                 main.contains("setOnShowListener(d -> styleDiscardDialog(dialog))")
@@ -1616,8 +1617,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.34-changes.md");
         Assert.ok("v0.34 特性：当前版本 0.37 / versionCode 38 且 v0.34 公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("v0.34") && changes.contains("卡顿")
                         && changes.contains("并排") && changes.contains("图标"));
         Assert.ok("首页 WebView 滚动时暂停玻璃背景快照，停下后再补采样",
@@ -1629,7 +1630,7 @@ final class StaticGuardTest {
                 theme.contains("flex-direction:column !important")
                         && theme.contains("ul.posts-list>li>.line:not(:has(>a.user))>.comment,ul.activities-list>li>.line:not(:has(>a.user))>.comment{order:1 !important;width:100% !important;box-sizing:border-box !important;font-size:16px !important;")
                         && theme.contains("ul.posts-list>li>.line:not(:has(>a.user))>.photos,ul.activities-list>li>.line:not(:has(>a.user))>.photos{order:2 !important;width:80% !important;max-width:80% !important;margin:10px auto 16px auto !important;")
-                        && theme.contains("grid-template-columns:repeat(2,minmax(0,1fr)) !important")
+                        && theme.contains("grid-template-columns:repeat(3,minmax(0,1fr)) !important")
                         && !theme.contains(":has(.photo-one:nth-child(5))")
                         && !theme.contains("lineSel")
                         && detailXml.indexOf("detail_content") < detailXml.indexOf("detail_images"));
@@ -1652,14 +1653,14 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.35-changes.md");
         Assert.ok("v0.35 修复公告存在，当前版本 0.37 / versionCode 38",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("v0.35") && changes.contains("两列") && changes.contains("偏"));
         Assert.ok("修复 .line 选择器误命中：只作用于不含 a.user 的详情页 .line，多图两列、图片 80% 宽居中",
                 theme.contains("align-items:stretch !important;width:100% !important;")
                         && theme.contains("ul.posts-list>li>.line:not(:has(>a.user))>.photos.oo,ul.activities-list>li>.line:not(:has(>a.user))>.photos.oo,")
                         && theme.contains("ul.activities-list>li>.line:not(:has(>a.user))>.photos:has(.photo-one:only-child){grid-template-columns:1fr !important;}")
-                        && theme.contains("grid-template-columns:repeat(2,minmax(0,1fr)) !important")
+                        && theme.contains("grid-template-columns:repeat(3,minmax(0,1fr)) !important")
                         && theme.contains("width:80% !important;max-width:80% !important;margin:10px auto 16px auto !important;")
                         && !theme.contains(":has(.photo-one:nth-child(5))")
                         && !theme.contains(".line>*{order")
@@ -1675,8 +1676,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.36-changes.md");
         Assert.ok("v0.36 历史修复公告存在，当前版本 0.37 / versionCode 38 且首页/按钮修复公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("v0.36") && changes.contains("首页")
                         && changes.contains("头像") && changes.contains("居中"));
         Assert.ok("首页信息流 .line 不被强制竖排/通栏（所有日记详情规则都带 :not(:has(>a.user))）",
@@ -1705,20 +1706,20 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.37-changes.md");
         Assert.ok("v0.37 版本 0.37 / versionCode 38 且更新公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("v0.37") && changes.contains("悬浮")
                         && changes.contains("两列") && changes.contains("箭头"));
         Assert.ok("灵感卡片与日记卡片同宽同尺寸，右缘内侧悬浮毛玻璃左箭头位于最高图层，点击向左弹出自定义卡片菜单",
                 insp.contains("FrameLayout holder = new FrameLayout(activity)")
                         && insp.contains("holder.addView(card, new FrameLayout.LayoutParams(")
-                        && insp.contains("card.setPadding(hPad, vPad, Glass.dp(activity, 46), vPad)")
+                        && insp.contains("card.setPadding(hPad, vPad, hPad, vPad)")
                         && insp.contains("R.drawable.ic_insp_arrow_left")
                         && insp.contains("showInspirationMenu(")
                         && insp.contains("Gravity.END | Gravity.CENTER_VERTICAL")
-                        && insp.contains("arrowLp.rightMargin = Glass.dp(activity, 4)")
-                        && insp.contains("arrow.setElevation(Glass.dp(activity, 8))")
-                        && insp.contains("arrow.setTranslationZ(Glass.dp(activity, 8))")
+                        && insp.contains("arrowLp.rightMargin = Glass.dp(activity, 2)")
+                        && insp.contains("arrow.setElevation(Glass.dp(activity, 6))")
+                        && insp.contains("arrow.setTranslationZ(Glass.dp(activity, 6))")
                         && insp.contains("arrow.bringToFront()")
                         && insp.contains("new PopupWindow(menu, menuW,")
                         && insp.contains("addMenuRow(menu, \"编辑\", textColor)")
@@ -1736,7 +1737,7 @@ final class StaticGuardTest {
         Assert.ok("日记详情照片缩小居中并始终两列（网页 80% 宽 / 原生 80% 宽）",
                 theme.contains("width:80% !important;max-width:80% !important;margin:10px auto 16px auto !important;")
                         && !theme.contains(":has(.photo-one:nth-child(5))")
-                        && detail.contains("urls.size() == 1 ? 1 : 2")
+                        && detail.contains("urls.size() == 1 ? 1 : (urls.size() == 2 ? 2 : 3)")
                         && detail.contains("availW * 0.80f"));
         Assert.ok("已移除旧的灵感右侧三图标胶囊栏",
                 !insp.contains("quickButton") && !insp.contains("railDivider"));
@@ -1755,18 +1756,18 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.38-changes.md");
         Assert.ok("v0.38 版本 0.38 / versionCode 39 且更新公告存在",
-                manifest.contains("android:versionName=\"0.38\"") && manifest.contains("android:versionCode=\"39\"")
-                        && build.contains("VERSION_NAME:-0.38") && build.contains("VERSION_CODE:-39")
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
                         && changes.contains("v0.38") && changes.contains("毛玻璃") && changes.contains("吸底"));
         Assert.ok("灵感箭头嵌入卡片内部、细线左箭头、毛玻璃背景与按压缩放反馈，菜单自绘卡片 + 删除警示色 + 弹出动画",
-                insp.contains("card.setPadding(hPad, vPad, Glass.dp(activity, 46), vPad)")
-                        && insp.contains("arrowLp.rightMargin = Glass.dp(activity, 4)")
+                insp.contains("card.setPadding(hPad, vPad, hPad, vPad)")
+                        && insp.contains("arrowLp.rightMargin = Glass.dp(activity, 2)")
                         && !insp.contains("arrow.setTranslationX(Glass.dp(activity, 12))")
                         && insp.contains("new RippleDrawable(")
-                        && insp.contains("0xE8FFFFFF")
+                        && insp.contains("0x9AFFFFFF")
                         && insp.contains("arrow.setOnTouchListener(")
                         && insp.contains("arrow.setOnHoverListener(")
-                        && insp.contains("scaleX(0.90f)")
+                        && insp.contains("scaleX(0.85f)")
                         && insp.contains("new PopupWindow(menu, menuW,")
                         && insp.contains("StateListDrawable")
                         && insp.contains("android.R.attr.state_activated")
@@ -1780,7 +1781,9 @@ final class StaticGuardTest {
                         && new File(ROOT, "res/anim/insp_pop_out.xml").isFile());
         Assert.ok("网页日记详情图片 80% 宽圆角限高居中，正文/评论/辅助信息字阶，回复头像在左内容在右 + 灰底引用块",
                 theme.contains("width:80% !important;max-width:80% !important;margin:10px auto 16px auto !important;")
-                        && theme.contains("max-height:400px !important;object-fit:cover !important;object-position:top center !important;border-radius:12px !important;")
+                        && theme.contains("object-fit:cover !important;object-position:center !important;")
+                        && theme.contains("max-height:400px !important;object-fit:contain !important;object-position:top center !important;")
+                        && theme.contains("aspect-ratio:1/1 !important;")
                         && theme.contains("font-size:16px !important;line-height:1.6 !important;color:#333333 !important;")
                         && theme.contains("font-size:14px !important;line-height:1.5 !important;color:#555555 !important;background:#F5F5F6 !important;border-left:3px solid #D9D9DE !important;")
                         && theme.contains("font-size:12px !important;line-height:1.8 !important;}")
@@ -1788,11 +1791,11 @@ final class StaticGuardTest {
                         && theme.contains("ul.replies-list>li{position:relative !important;padding:12px 14px 12px 50px !important;}")
                         && theme.contains("ul.replies-list>li>.fl,ul.replies-list>li>a.avatar{position:absolute !important;left:14px !important;top:14px !important;"));
         Assert.ok("网页回复输入栏吸底毛玻璃 + 顶部分割线 + 聚焦高亮发送按钮 + 图片点击全屏预览",
-                theme.contains("body.icty:has(.post-composer.reply){padding-bottom:calc(168px + env(safe-area-inset-bottom)) !important;}")
-                        && theme.contains(".post-composer.reply{position:fixed !important;left:0 !important;right:0 !important;bottom:calc(88px + env(safe-area-inset-bottom)) !important;")
+                theme.contains(".icity-detail{padding-bottom:calc(168px + env(safe-area-inset-bottom)) !important;}")
+                        && theme.contains(".icity-detail .post-composer.reply{position:fixed !important;left:0 !important;right:0 !important;bottom:0 !important;")
                         && theme.contains("backdrop-filter:blur(18px) saturate(160%) !important;")
                         && theme.contains("border-top:1px solid #EEEEEE !important;")
-                        && theme.contains(".post-composer.reply.focused .content-cntr a.btn.submit,.post-composer.reply:focus-within .content-cntr a.btn.submit{opacity:1 !important;background:#415F91 !important;color:#FFFFFF !important;")
+                        && theme.contains(".icity-detail .post-composer.reply.focused .content-cntr a.btn.submit,.icity-detail .post-composer.reply:focus-within .content-cntr a.btn.submit{opacity:1 !important;background:#415F91 !important;color:#FFFFFF !important;")
                         && theme.contains("var lb=null;function openLb(src)")
                         && theme.contains(".icity-img-lightbox.show{opacity:1;pointer-events:auto;}"));
         Assert.ok("原生日记详情同步 80% 宽两列、12dp 圆角、顶部对齐裁切与 1.6 行距",
@@ -1804,6 +1807,58 @@ final class StaticGuardTest {
                         && detail.contains("private static Matrix topCropMatrix(")
                         && detailXml.contains("android:layout_marginTop=\"18dp\"")
                         && detailXml.contains("android:lineSpacingMultiplier=\"1.6\""));
+    }
+
+    // ---------- v0.39 删除灵感标签 / 箭头隐藏化 / 二级页返回 / 照片三列居中裁切 / 回复框仅详情页 ----------
+
+    private static void v039Guards() {
+        String insp = read(PKG + "InspirationPage.java");
+        String main = read(PKG + "MainActivity.java");
+        String theme = read(PKG + "WebTheme.java");
+        String detail = read(PKG + "DiaryDetailActivity.java");
+        String manifest = read("AndroidManifest.xml");
+        String build = read("build.sh");
+        String changes = read("v0.39-changes.md");
+        Assert.ok("v0.39 版本 0.39 / versionCode 40 且更新公告存在",
+                manifest.contains("android:versionName=\"0.39\"") && manifest.contains("android:versionCode=\"40\"")
+                        && build.contains("VERSION_NAME:-0.39") && build.contains("VERSION_CODE:-40")
+                        && changes.contains("v0.39") && changes.contains("三列") && changes.contains("返回"));
+        Assert.ok("删除被主题色晕染的「灵感」标签，卡片右内边距恢复与日记一致",
+                !insp.contains("tag.setText(\"灵感\")")
+                        && !insp.contains("Glass.dp(activity, 999)")
+                        && insp.contains("card.setPadding(hPad, vPad, hPad, vPad)"));
+        Assert.ok("箭头改为覆盖在内容上的半透明细线小箭头，去掉毛玻璃大圆键",
+                insp.contains("arrow.setAlpha(0.55f)")
+                        && insp.contains("arrow.setBackground(null)")
+                        && insp.contains("arrow.setColorFilter(dark ? 0x9AFFFFFF : 0x66000000)")
+                        && !insp.contains("GradientDrawable glassBg")
+                        && !insp.contains("0xE8FFFFFF")
+                        && insp.contains("int arrowSize = Glass.dp(activity, 40)")
+                        && insp.contains("arrowLp.rightMargin = Glass.dp(activity, 2)"));
+        Assert.ok("二级页（原帖 /a/）隐藏底栏与「存到小部件」，显示左上角返回按钮",
+                main.contains("private TextView webBackButton")
+                        && main.contains("isPostDetailUrl(")
+                        && main.contains("updateDetailChrome()")
+                        && main.contains("path.startsWith(\"/a/\")")
+                        && main.contains("navBar.setVisibility(detail ? View.GONE : View.VISIBLE)")
+                        && main.contains("webBackButton.setVisibility(detail ? View.VISIBLE : View.GONE)"));
+        Assert.ok("网页详情多图三列方图居中裁切，单图仍一张、两张并排",
+                theme.contains("grid-template-columns:repeat(3,minmax(0,1fr)) !important")
+                        && theme.contains("aspect-ratio:1/1 !important")
+                        && theme.contains("object-fit:cover !important;object-position:center !important")
+                        && theme.contains("max-height:400px !important;object-fit:contain !important;object-position:top center !important"));
+        Assert.ok("原生日记详情 1/2/3 列并支持多图居中裁切",
+                detail.contains("urls.size() == 1 ? 1 : (urls.size() == 2 ? 2 : 3)")
+                        && detail.contains("centerCropMatrix(")
+                        && detail.contains("private static Matrix centerCropMatrix("));
+        Assert.ok("吸底回复框与网页顶栏隐藏仅在日记详情页（.icity-detail）生效",
+                theme.contains(".icity-detail{padding-bottom:calc(168px + env(safe-area-inset-bottom)) !important;}")
+                        && theme.contains(".icity-detail .post-composer.reply{position:fixed")
+                        && theme.contains(".icity-detail .navbar.navbar-major{display:none !important;}")
+                        && theme.contains("function markDetail()")
+                        && theme.contains("b.classList.add('icity-detail')")
+                        && !theme.contains("body.icty:has(.post-composer.reply)")
+                        && !theme.contains("bottom:calc(88px"));
     }
 
 // ---------- 历届公告统一模板 ----------
