@@ -14,6 +14,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -148,64 +149,54 @@ final class InspirationPage {
         return card;
     }
 
-    /** 单条灵感：左侧与日记同款的玻璃卡片 + 右侧统一胶囊图标栏（编辑 / 发送 / 删除）。 */
+    /** 单条灵感：卡片尺寸与日记卡片一致，右侧悬浮向左箭头（最高图层），点击弹出编辑 / 发送 / 删除。 */
     private View buildItem(final Inspiration d) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.TOP);
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+        FrameLayout holder = new FrameLayout(activity);
+        holder.setClipChildren(false);
+        holder.setClipToPadding(false);
+        LinearLayout.LayoutParams holderLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowLp.bottomMargin = Glass.dp(activity, 12);
-        row.setLayoutParams(rowLp);
+        holderLp.bottomMargin = Glass.dp(activity, 12);
+        holder.setLayoutParams(holderLp);
 
         final GlassCard card = new GlassCard(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         int hPad = Glass.dp(activity, 16);
         int vPad = Glass.dp(activity, 14);
-        card.setPadding(hPad, vPad, hPad, vPad);
+        card.setPadding(hPad, vPad, Glass.dp(activity, 30), vPad);
         card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), Glass.card(activity), null));
         card.setClickable(true);
-        row.addView(card, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        holder.addView(card, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // 右侧统一胶囊操作栏（编辑 / 发送 / 删除）：浅色容器 + 三枚线性图标，不再是三个笨重文字块
-        LinearLayout rail = new LinearLayout(activity);
-        rail.setOrientation(LinearLayout.VERTICAL);
-        rail.setGravity(Gravity.CENTER_HORIZONTAL);
-        int railW = Glass.dp(activity, 42);
-        int railColor = Glass.attr(activity, R.attr.icitySurfaceContainer,
-                Glass.isM3(activity) ? 0xFFEDEDF4 : 0xFFF1F5FB);
-        GradientDrawable railBg = new GradientDrawable();
-        railBg.setColor(railColor);
-        railBg.setCornerRadius(railW / 2f);
-        rail.setBackground(railBg);
-        rail.setPadding(0, Glass.dp(activity, 3), 0, Glass.dp(activity, 3));
         int accent = Glass.accent(activity);
-        boolean dark = WidgetProvider.THEME_GXT.equals(ThemeManager.themeOf(activity));
-        ImageView edit = quickButton("编辑", accent, false);
-        edit.setContentDescription("编辑灵感");
-        edit.setOnClickListener(v -> {
-            if (host != null) host.edit(d);
-        });
-        ImageView send = quickButton("发送", accent, false);
-        send.setContentDescription("发送至日记");
-        send.setOnClickListener(v -> {
-            if (host != null) host.sendToDiary(d);
-        });
-        ImageView del = quickButton("删除", dark ? 0xFFFF8A80 : 0xFFB3261E, true);
-        del.setContentDescription("删除灵感");
-        del.setOnClickListener(v -> confirmDelete(d));
-        int btnH = Glass.dp(activity, 36);
-        rail.addView(edit, new LinearLayout.LayoutParams(railW, btnH));
-        rail.addView(railDivider());
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(railW, btnH);
-        rail.addView(send, slp);
-        rail.addView(railDivider());
-        LinearLayout.LayoutParams rdlp = new LinearLayout.LayoutParams(railW, btnH);
-        rail.addView(del, rdlp);
-        LinearLayout.LayoutParams railLp = new LinearLayout.LayoutParams(
-                railW, ViewGroup.LayoutParams.WRAP_CONTENT);
-        railLp.leftMargin = Glass.dp(activity, 8);
-        row.addView(rail, railLp);
+        final ImageView arrow = new ImageView(activity);
+        arrow.setImageResource(R.drawable.ic_insp_arrow_left);
+        arrow.setColorFilter(accent);
+        arrow.setContentDescription("灵感操作");
+        arrow.setScaleType(ImageView.ScaleType.CENTER);
+        arrow.setPadding(Glass.dp(activity, 10), Glass.dp(activity, 10),
+                Glass.dp(activity, 10), Glass.dp(activity, 10));
+        int arrowColor = Glass.attr(activity, R.attr.icitySurfaceContainer,
+                Glass.isM3(activity) ? 0xFFEDEDF4 : 0xFFF1F5FB);
+        GradientDrawable arrowBg = new GradientDrawable();
+        arrowBg.setShape(GradientDrawable.OVAL);
+        arrowBg.setColor(arrowColor);
+        arrowBg.setStroke(Math.max(1, Glass.dp(activity, 1)),
+                Glass.attr(activity, R.attr.icityDivider, 0xFFE1E2E9));
+        arrow.setBackground(arrowBg);
+        arrow.setElevation(Glass.dp(activity, 10));
+        arrow.setTranslationZ(Glass.dp(activity, 10));
+        arrow.setClickable(true);
+        arrow.setFocusable(true);
+        arrow.setTranslationX(Glass.dp(activity, 12));
+        M3.tap(arrow);
+        int arrowSize = Glass.dp(activity, 40);
+        FrameLayout.LayoutParams arrowLp = new FrameLayout.LayoutParams(
+                arrowSize, arrowSize, Gravity.END | Gravity.CENTER_VERTICAL);
+        arrow.setOnClickListener(v -> showInspirationMenu(v, d));
+        holder.addView(arrow, arrowLp);
+        arrow.bringToFront();
 
         int primary = Glass.textPrimary(activity);
         int hint = Glass.textHint(activity);
@@ -331,41 +322,33 @@ final class InspirationPage {
             i.putExtra(InspirationDetailActivity.EXTRA_ID, d.id);
             NavTransitions.push(activity, i);
         });
-        return row;
+        return holder;
     }
 
-    private View railDivider() {
-        View sep = new View(activity);
-        sep.setBackgroundColor(Glass.attr(activity, R.attr.icityDivider, 0xFFE1E2E9));
-        int w = Glass.dp(activity, 18);
-        int h = Math.max(1, Glass.dp(activity, 1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
-        lp.topMargin = Glass.dp(activity, 2);
-        lp.bottomMargin = Glass.dp(activity, 2);
-        sep.setLayoutParams(lp);
-        return sep;
-    }
-
-    /** 统一胶囊栏里的图标按钮：只显示 18dp 线性图标，文字仅作无障碍描述。 */
-    private ImageView quickButton(String text, int color, boolean danger) {
-        ImageView b = new ImageView(activity);
-        int icon = "删除".equals(text) ? R.drawable.ic_insp_delete
-                : ("发送".equals(text) ? R.drawable.ic_insp_send : R.drawable.ic_insp_edit);
-        b.setImageResource(icon);
-        b.setColorFilter(color);
-        b.setContentDescription(text);
-        b.setScaleType(ImageView.ScaleType.CENTER);
-        b.setPadding(Glass.dp(activity, 8), Glass.dp(activity, 6),
-                Glass.dp(activity, 8), Glass.dp(activity, 6));
-        b.setClickable(true);
-        b.setFocusable(true);
-        TypedValue tv = new TypedValue();
-        if (activity.getTheme().resolveAttribute(
-                android.R.attr.selectableItemBackgroundBorderless, tv, true)) {
-            b.setBackgroundResource(tv.resourceId);
-        }
-        M3.tap(b);
-        return b;
+    /** 点击卡片右侧悬浮箭头：弹出 编辑 / 发送 / 删除 三项操作菜单。 */
+    private void showInspirationMenu(View anchor, final Inspiration d) {
+        android.widget.PopupMenu popup = new android.widget.PopupMenu(activity, anchor);
+        android.view.Menu menu = popup.getMenu();
+        menu.add(0, 1, 0, "编辑");
+        menu.add(0, 2, 1, "发送");
+        menu.add(0, 3, 2, "删除");
+        popup.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == 1) {
+                if (host != null) host.edit(d);
+                return true;
+            }
+            if (id == 2) {
+                if (host != null) host.sendToDiary(d);
+                return true;
+            }
+            if (id == 3) {
+                confirmDelete(d);
+                return true;
+            }
+            return false;
+        });
+        popup.show();
     }
 
     private void confirmDelete(final Inspiration d) {

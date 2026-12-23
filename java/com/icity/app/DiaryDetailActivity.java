@@ -24,7 +24,7 @@ import java.util.List;
 
 /**
  * 日记次级页（v1.13 重做图文详情）：把单篇日记像朋友圈单独点开一样完整展示——
- * 账号名称 / 时间 / 全文 / 图片网格（1 张通栏、2–4 张两列、5–9 张三列，圆角裁切、缓存加载、
+ * 账号名称 / 时间 / 全文 / 图片网格（1 张单列、2 张起统一两列并排，网格缩至 86% 宽居中，圆角裁切、缓存加载、
  * 点图全屏查看）/ 视频标签；不显示头像。可「查看原帖」回到首页 WebView。
  * M3 主题下：字阶（headlineSmall / titleLarge / bodyLarge / labelMedium）、大圆角图片，
  * 图片加载完成时弹性放大淡入（M3 Expressive，加载完成反馈，减弱动态下关闭）。
@@ -146,7 +146,7 @@ public class DiaryDetailActivity extends NavActivity {
         // v1.15：图片网格直接展示，不再在图片上方加「图片 / 图片 · N 张」小标签；仅视频保留视频标签
         if ("video".equals(diary.media)) showMediaChip(diary.mediaSummary());
         else mediaView.setVisibility(View.GONE);
-        final int cols = urls.size() == 1 ? 1 : (urls.size() <= 4 ? 2 : 3);
+        final int cols = urls.size() == 1 ? 1 : 2;
         box.post(() -> {
             int w = box.getWidth();
             if (w <= 0) w = getResources().getDisplayMetrics().widthPixels - Glass.dp(this, 72);
@@ -168,11 +168,13 @@ public class DiaryDetailActivity extends NavActivity {
         mediaView.setVisibility(View.VISIBLE);
     }
 
-    /** 朋友圈式网格：1 张通栏大图，2–4 张两列，5–9 张三列；圆角裁切占位 + 加载完成后淡入。 */
+    /** 朋友圈式网格：1 张单列，2 张起统一两列并排；整体缩到 86% 宽居中，圆角裁切占位 + 加载完成后淡入。 */
     private void buildGrid(LinearLayout box, final List<String> urls, int cols, int availW) {
         box.removeAllViews();
-        final int gap = Glass.dp(this, 4);
-        final int cellW = cols == 1 ? availW : (availW - gap * (cols - 1)) / cols;
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        final int gap = Glass.dp(this, 5);
+        final int gridW = Math.max(1, Math.round(availW * 0.86f));
+        final int cellW = cols == 1 ? gridW : (gridW - gap * (cols - 1)) / cols;
         final int radius = Glass.dp(this, cols == 1 ? (m3 ? 20 : 16) : (m3 ? 12 : 10));
         final int cellH = cols == 1
                 ? Math.min(Math.round(cellW * 0.72f), Glass.dp(this, 340))
@@ -185,7 +187,7 @@ public class DiaryDetailActivity extends NavActivity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (r > 0) rlp.topMargin = gap;
             for (int c = 0; c < cols; c++) {
                 final int idx = r * cols + c;

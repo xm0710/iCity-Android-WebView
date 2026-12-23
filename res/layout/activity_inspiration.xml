@@ -20,21 +20,40 @@
             android:paddingRight="18dp"
             android:paddingTop="26dp">
 
-            <TextView
-                android:id="@+id/inspiration_status"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="4dp"
-                android:paddingTop="4dp"
-                android:text="还没有灵感，点中间 + 保存一个吧"
-                android:textColor="?attr/icityTextSecondary"
-                android:textSize="13sp" />
+                android:orientation="vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:text="灵感"
+                    android:textSize="30sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/icityTextPrimary" />
+
+                <TextView
+                    android:id="@+id/inspiration_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:layout_marginTop="4dp"
+                    android:text="还没有灵感，点中间 + 保存一个吧"
+                    android:textColor="?attr/icityTextSecondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/inspiration_list"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>

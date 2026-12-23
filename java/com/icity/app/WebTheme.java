@@ -43,17 +43,17 @@ public final class WebTheme {
     }
 
     /** v0.33：网页通用修补——禁止回弹/过滚，回复框随输入自动伸缩且避免抖动与发虚。
-     *  v0.35：日记详情正文在上、多图在下方 2 列并排（5 张起 3 列）。
-     *  v0.36：只作用于不含用户名的详情页 .line，避免首页信息流头像/昵称/正文被强制竖排。 */
+     *  v0.35：日记详情正文在上、多图在下方并排。
+     *  v0.36：只作用于不含用户名的详情页 .line，避免首页信息流头像/昵称/正文被强制竖排。
+     *  v0.37：日记详情图片缩到 84% 宽并居中，始终两列并排（单图 1 列）。 */
     public static String buildComposerEnhanceScript() {
         String fixCss = "html,body{overscroll-behavior-y:none !important;}"
                 + "ul.posts-list>li>.line:not(:has(>a.user)),ul.activities-list>li>.line:not(:has(>a.user)){display:flex !important;flex-direction:column !important;align-items:stretch !important;width:100% !important;}"
                 + "ul.posts-list>li>.line:not(:has(>a.user))>.comment,ul.activities-list>li>.line:not(:has(>a.user))>.comment{order:1 !important;width:100% !important;box-sizing:border-box !important;}"
-                + "ul.posts-list>li>.line:not(:has(>a.user))>.photos,ul.activities-list>li>.line:not(:has(>a.user))>.photos{order:2 !important;width:100% !important;box-sizing:border-box !important;display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;align-items:start !important;padding:8px 0 4px 0 !important;}"
+                + "ul.posts-list>li>.line:not(:has(>a.user))>.photos,ul.activities-list>li>.line:not(:has(>a.user))>.photos{order:2 !important;width:84% !important;margin:0 auto !important;box-sizing:border-box !important;display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;align-items:start !important;padding:8px 0 4px 0 !important;}"
                 + "ul.posts-list>li>.line:not(:has(>a.user))>.photos.oo,ul.activities-list>li>.line:not(:has(>a.user))>.photos.oo,"
                 + "ul.posts-list>li>.line:not(:has(>a.user))>.photos.ov,ul.activities-list>li>.line:not(:has(>a.user))>.photos.ov,"
-                + "ul.posts-list>li>.line:not(:has(>a.user))>.photos:has(.photo-one:only-child),ul.activities-list>li>.line:not(:has(>a.user))>.photos:has(.photo-one:only-child){grid-template-columns:1fr !important;}"
-                + "ul.posts-list>li>.line:not(:has(>a.user))>.photos:has(.photo-one:nth-child(5)),ul.activities-list>li>.line:not(:has(>a.user))>.photos:has(.photo-one:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr)) !important;}";
+                + "ul.posts-list>li>.line:not(:has(>a.user))>.photos:has(.photo-one:only-child),ul.activities-list>li>.line:not(:has(>a.user))>.photos:has(.photo-one:only-child){grid-template-columns:1fr !important;}";
         return "(function(){try{"
                 + "var id='icity-app-web-fix';"
                 + "var st=document.getElementById(id);"
