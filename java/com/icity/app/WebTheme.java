@@ -43,18 +43,16 @@ public final class WebTheme {
     }
 
     /** v0.33：网页通用修补——禁止回弹/过滚，回复框随输入自动伸缩且避免抖动与发虚。
-     *  v0.34：日记正文始终排在图片上方，多图在正文下方按 2/3 列并排。 */
+     *  v0.35：修复选择器误命中 .line 导致正文偏列/图片过小；正文在上，多图在下方按 2 列并排（5 张起 3 列）。 */
     public static String buildComposerEnhanceScript() {
-        String lineSel = "ul.posts-list>li>.line,ul.activities-list>li>.line";
         String fixCss = "html,body{overscroll-behavior-y:none !important;}"
-                + lineSel + "{display:flex !important;flex-direction:column !important;}"
-                + lineSel + ">*{order:5 !important;}"
-                + lineSel + ">.comment{order:1 !important;}"
-                + lineSel + ">.photos{order:2 !important;display:grid !important;"
-                + "grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px !important;align-items:start !important;}"
-                + lineSel + ">.photos.oo," + lineSel + ">.photos.ov," + lineSel + ">.photos:has(.photo-one:only-child){grid-template-columns:1fr !important;}"
-                + lineSel + ">.photos:has(.photo-one:nth-child(2)):not(:has(.photo-one:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr)) !important;}"
-                + lineSel + ">.photos:has(.photo-one:nth-child(4)):not(:has(.photo-one:nth-child(5))){grid-template-columns:repeat(2,minmax(0,1fr)) !important;}";
+                + "ul.posts-list>li>.line,ul.activities-list>li>.line{display:flex !important;flex-direction:column !important;align-items:stretch !important;width:100% !important;}"
+                + "ul.posts-list>li>.line>.comment,ul.activities-list>li>.line>.comment{order:1 !important;width:100% !important;box-sizing:border-box !important;}"
+                + "ul.posts-list>li>.line>.photos,ul.activities-list>li>.line>.photos{order:2 !important;width:100% !important;box-sizing:border-box !important;display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;align-items:start !important;padding:8px 0 4px 0 !important;}"
+                + "ul.posts-list>li>.line>.photos.oo,ul.activities-list>li>.line>.photos.oo,"
+                + "ul.posts-list>li>.line>.photos.ov,ul.activities-list>li>.line>.photos.ov,"
+                + "ul.posts-list>li>.line>.photos:has(.photo-one:only-child),ul.activities-list>li>.line>.photos:has(.photo-one:only-child){grid-template-columns:1fr !important;}"
+                + "ul.posts-list>li>.line>.photos:has(.photo-one:nth-child(5)),ul.activities-list>li>.line>.photos:has(.photo-one:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr)) !important;}";
         return "(function(){try{"
                 + "var id='icity-app-web-fix';"
                 + "var st=document.getElementById(id);"
