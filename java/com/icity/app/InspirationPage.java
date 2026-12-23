@@ -174,15 +174,24 @@ final class InspirationPage {
         edit.setOnClickListener(v -> {
             if (host != null) host.edit(d);
         });
+        TextView send = quickButton("发送", Glass.accent(activity), false);
+        send.setContentDescription("发送至日记");
+        send.setOnClickListener(v -> {
+            if (host != null) host.sendToDiary(d);
+        });
         TextView del = quickButton("删除", 0xFFC62828, true);
         del.setContentDescription("删除灵感");
         del.setOnClickListener(v -> confirmDelete(d));
-        rail.addView(edit, new LinearLayout.LayoutParams(Glass.dp(activity, 42), Glass.dp(activity, 34)));
-        LinearLayout.LayoutParams rdlp = new LinearLayout.LayoutParams(Glass.dp(activity, 42), Glass.dp(activity, 34));
+        int railW = Glass.dp(activity, 46);
+        rail.addView(edit, new LinearLayout.LayoutParams(railW, Glass.dp(activity, 34)));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(railW, Glass.dp(activity, 34));
+        slp.topMargin = Glass.dp(activity, 6);
+        rail.addView(send, slp);
+        LinearLayout.LayoutParams rdlp = new LinearLayout.LayoutParams(railW, Glass.dp(activity, 34));
         rdlp.topMargin = Glass.dp(activity, 6);
         rail.addView(del, rdlp);
         LinearLayout.LayoutParams railLp = new LinearLayout.LayoutParams(
-                Glass.dp(activity, 42), ViewGroup.LayoutParams.WRAP_CONTENT);
+                railW, ViewGroup.LayoutParams.WRAP_CONTENT);
         railLp.leftMargin = Glass.dp(activity, 8);
         row.addView(rail, railLp);
 
@@ -301,17 +310,6 @@ final class InspirationPage {
         more.setGravity(Gravity.END);
         footer.addView(more, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        // 「发送至日记」：灵感本来就是预编辑日记，一键发布到 icity.ly
-        TextView send = quickButton("发送至日记", accent, false);
-        send.setTextSize(12);
-        send.setPadding(Glass.dp(activity, 12), Glass.dp(activity, 6),
-                Glass.dp(activity, 12), Glass.dp(activity, 6));
-        send.setContentDescription("发送至日记");
-        send.setOnClickListener(v -> {
-            if (host != null) host.sendToDiary(d);
-        });
-        footer.addView(send);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         flp.topMargin = Glass.dp(activity, 10);

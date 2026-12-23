@@ -276,7 +276,7 @@ public class MainActivity extends NavActivity {
         composerLayer = new FrameLayout(this);
         composerScrim = new View(this);
         composerScrim.setBackgroundColor(0x14FFFFFF);
-        composerScrim.setOnClickListener(v -> closeComposer());
+        composerScrim.setOnClickListener(v -> requestCancelComposer(null));
         composerLayer.addView(composerScrim, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         modePanel = buildModePanel();
@@ -627,7 +627,14 @@ public class MainActivity extends NavActivity {
     }
 
     private void onNavBarSlot(int slot) {
-        if (composerOpen) closeComposer();
+        if (composerOpen) {
+            requestCancelComposer(() -> openNavSlot(slot));
+            return;
+        }
+        openNavSlot(slot);
+    }
+
+    private void openNavSlot(int slot) {
         if (slot == NAV_DIARY) {
             onNavClick(ActionConfig.DIARY);
         } else if (slot == NAV_SETTINGS) {
@@ -716,7 +723,7 @@ public class MainActivity extends NavActivity {
         close.setTextColor(0xFF44474E);
         close.setGravity(Gravity.CENTER);
         close.setContentDescription("收起面板");
-        close.setOnClickListener(v -> closeComposer());
+        close.setOnClickListener(v -> requestCancelComposer(null));
         return close;
     }
 
@@ -890,7 +897,7 @@ public class MainActivity extends NavActivity {
     /** 加号点击：已打开则收起，否则弹出第一阶段选择面板。 */
     private void onClickPlus() {
         if (composerOpen) {
-            closeComposer();
+            requestCancelComposer(null);
             return;
         }
         if (composerLayer == null) return;
@@ -987,6 +994,43 @@ public class MainActivity extends NavActivity {
 
     private boolean savedComposer = false;
 
+    /** 发日记对话框里是否已有未发布内容（文字或图片/视频）。 */
+    private boolean composerHasDirectDraft() {
+        if (!composerOpen || composerMode != 1) return false;
+        if (composerPanel == null || composerPanel.getVisibility() != View.VISIBLE) return false;
+        String text = composerInput == null ? "" : composerInput.getText().toString().trim();
+        return !text.isEmpty() || !composerMedia.isEmpty();
+    }
+
+    /**
+     * 取消编辑统一入口：直接发日记里已有内容时先弹窗询问——放弃编辑 / 保存编辑到灵感 / 继续编辑。
+     * afterDiscard 仅在选择「放弃编辑」关闭面板后执行（例如随后切到用户点击的底部标签）。
+     */
+    private void requestCancelComposer(Runnable afterDiscard) {
+        if (!composerOpen) {
+            if (afterDiscard != null) afterDiscard.run();
+            return;
+        }
+        if (!composerHasDirectDraft()) {
+            closeComposer();
+            if (afterDiscard != null) afterDiscard.run();
+            return;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("放弃编辑？")
+                .setMessage("这条日记还没发布。要放弃编辑，还是先保存到灵感？")
+                .setPositiveButton("保存到灵感", (d, w) -> {
+                    String t = composerInput == null ? "" : composerInput.getText().toString().trim();
+                    saveInspiration(t);
+                })
+                .setNegativeButton("放弃编辑", (d, w) -> {
+                    closeComposer();
+                    if (afterDiscard != null) afterDiscard.run();
+                })
+                .setNeutralButton("继续编辑", null)
+                .show();
+    }
+
     private void closeComposer() {
         if (!composerOpen || composerLayer == null) return;
         composerOpen = false;
@@ -1067,6 +1111,14 @@ public class MainActivity extends NavActivity {
                     fos.flush();
                     fos.close();
                     in.close();
+                    if (!video && out.length() > ImageCompressor.MAX_UPLOAD_BYTES) {
+                        File compressed = ImageCompressor.compressFileIfNeeded(out);
+                        if (compressed != null && compressed != out && compressed.isFile()
+                                && compressed.length() <= ImageCompressor.MAX_UPLOAD_BYTES) {
+                            InspirationStore.deleteQuietly(out.getAbsolutePath());
+                            out = compressed;
+                        }
+                    }
                     added.add(new MediaItem(out.getAbsolutePath(), video));
                 } catch (Exception ignored) {
                 }
@@ -1895,7 +1947,7 @@ public class MainActivity extends NavActivity {
             @Override
             public void onBack() {
                 if (composerOpen) {
-                    closeComposer();
+                    requestCancelComposer(null);
                 } else if (customView != null) {
                     hideCustomView();
                 } else if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS

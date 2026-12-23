@@ -21,20 +21,11 @@
             android:paddingTop="26dp">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="4dp"
-                android:text="灵感"
-                android:textColor="?attr/icityTextPrimary"
-                android:textSize="30sp"
-                android:textStyle="bold" />
-
-            <TextView
                 android:id="@+id/inspiration_status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="4dp"
-                android:layout_marginTop="4dp"
+                android:paddingTop="4dp"
                 android:text="还没有灵感，点中间 + 保存一个吧"
                 android:textColor="?attr/icityTextSecondary"
                 android:textSize="13sp" />

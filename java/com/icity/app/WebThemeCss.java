@@ -180,12 +180,14 @@ public final class WebThemeCss {
             + ".post-composer.dropdown .photos-queue .photo-one{background:#EDEDF4 !important;border-radius:12px !important;overflow:hidden !important;}\n"
             + ".post-composer.dropdown .actions{padding:0 12px 12px 12px !important;}\n"
             + ".post-composer.dropdown .actions a.action,.post-composer.dropdown .actions a.btn{border-radius:999px !important;padding:0 18px !important;line-height:40px !important;margin:0 6px !important;font-size:14px !important;font-weight:600 !important;box-shadow:none !important;text-shadow:none !important;background-image:none !important;}\n"
-            + ".post-composer.reply{padding:6px 14px 14px 44px !important;}\n"
+            + ".post-composer.reply{padding:0 0 16px 38px !important;}\n"
             + ".post-composer.reply .avatar img{border-radius:50% !important;}\n"
-            + ".post-composer.reply .content-cntr{border:1px solid #C4C6D0 !important;border-radius:999px !important;background:#FFFFFF !important;box-shadow:none !important;}\n"
-            + ".post-composer.reply input.content,.post-composer.reply textarea.content{border:0 !important;background:transparent !important;border-radius:999px !important;box-shadow:none !important;padding:4px 62px 2px 16px !important;height:36px !important;line-height:30px !important;}\n"
+            + ".post-composer.reply .content-cntr{position:relative !important;width:100% !important;border:1px solid #C4C6D0 !important;border-radius:22px !important;background:#FFFFFF !important;box-shadow:none !important;}\n"
+            + ".post-composer.reply input.content,.post-composer.reply textarea.content{display:block !important;box-sizing:border-box !important;width:100% !important;min-height:40px !important;border:0 !important;background:transparent !important;border-radius:20px !important;box-shadow:none !important;padding:9px 72px 9px 16px !important;line-height:22px !important;resize:none !important;}\n"
+            + ".post-composer.reply input.content{height:40px !important;}\n"
+            + ".post-composer.reply textarea.content{height:auto !important;max-height:120px !important;}\n"
             + ".post-composer.reply.focused .content-cntr{border-color:#415F91 !important;box-shadow:0 0 0 1px #415F91 !important;}\n"
-            + ".post-composer.reply .content-cntr a.btn.submit{border-radius:999px !important;}\n"
+            + ".post-composer.reply .content-cntr a.btn.submit,.post-composer.reply .content-cntr .btn.submit{position:absolute !important;top:50% !important;right:5px !important;bottom:auto !important;margin:0 !important;padding:0 14px !important;height:32px !important;line-height:32px !important;border:0 !important;border-radius:16px !important;font-size:14px !important;font-weight:600 !important;transform:translateY(-50%) !important;}\n"
 
             // ---------- 按钮：M3 filled / tonal / 文字胶囊 ----------
             + ".btn{background-image:none !important;border:0 !important;border-radius:999px !important;box-shadow:none !important;text-shadow:none !important;font-weight:600 !important;padding:9px 18px !important;font-size:14px !important;}\n"

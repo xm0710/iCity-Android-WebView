@@ -24,6 +24,8 @@ final class UpdateCheckerTest {
                 UpdateChecker.parseVersion("v0.31") > UpdateChecker.parseVersion("v1.30"));
         Assert.eq("parseVersion v0.32 > v0.31", true,
                 UpdateChecker.parseVersion("v0.32") > UpdateChecker.parseVersion("v0.31"));
+        Assert.eq("parseVersion v0.32 也高于旧版桥接 v1.31", true,
+                UpdateChecker.parseVersion("v0.32") > UpdateChecker.parseVersion("v1.31"));
 
         // ---- cleanNotes ----
         String body = "# iCity v1.2\n\n- 更新一\n- 更新二\n\n<!-- APK SHA-256: " + hex64('a') + " -->\n";
