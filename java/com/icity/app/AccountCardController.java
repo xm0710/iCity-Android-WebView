@@ -627,7 +627,7 @@ public class AccountCardController {
 
         // 标题行：日记（顶部不再重复显示昵称）
         TextView title = new TextView(activity);
-        title.setText("日记");
+        title.setText(WidgetProvider.WIDGET_TITLE);
         title.setTextSize(12);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(wAccent);

@@ -97,7 +97,7 @@ public class SaveImageActivity extends Activity {
         }
 
         TextView title = root.findViewById(R.id.widget_title);
-        title.setText("日记");
+        title.setText(WidgetProvider.WIDGET_TITLE);
         title.setTextColor(primary);
 
         TextView nickView = root.findViewById(R.id.widget_nickname);

@@ -123,6 +123,8 @@ public class MainActivity extends NavActivity {
     private boolean pendingDirectPost = false;
     private String pendingDirectText = "";
     private List<String> pendingDirectImages = new ArrayList<>();
+    // 非空表示本次发布来自「灵感 → 发送至日记」，成功后移除该灵感，失败则原样保留
+    private String pendingInspirationId = "";
     private TextView pinButton;
     private String appliedTheme = "";
     private static final class MediaItem {
@@ -170,7 +172,17 @@ public class MainActivity extends NavActivity {
                     return diaryPage.view();
                 }
                 if (tab == TAB_INSPIRATION) {
-                    inspirationPage = new InspirationPage(MainActivity.this, item -> openInspirationComposer(item));
+                    inspirationPage = new InspirationPage(MainActivity.this, new InspirationPage.Host() {
+                        @Override
+                        public void edit(Inspiration item) {
+                            openInspirationComposer(item);
+                        }
+
+                        @Override
+                        public void sendToDiary(Inspiration item) {
+                            sendInspirationToDiary(item);
+                        }
+                    });
                     inspirationPage.setBottomInset(navContentBottomInset());
                     return inspirationPage.view();
                 }
@@ -1232,13 +1244,54 @@ public class MainActivity extends NavActivity {
             Toast.makeText(this, "请先到首页登录 icity.ly 再发日记", Toast.LENGTH_LONG).show();
             return;
         }
+        pendingInspirationId = "";
         pendingDirectText = text;
         pendingDirectImages = images;
         pendingDirectPost = true;
         savedComposer = true; // 附件暂不删除，等上传完成后再清理
         closeComposer();
+        dispatchPendingDirectPost();
+    }
+
+    /** 灵感 → 发送至日记：灵感就是预编辑好的日记，直接复用站点发布流程把文字与图片发到 icity.ly。 */
+    private void sendInspirationToDiary(Inspiration item) {
+        if (item == null) return;
+        if (pendingDirectPost) {
+            Toast.makeText(this, "还有一条日记正在发布，请稍候", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (item.isVideo()) {
+            Toast.makeText(this, "icity.ly 发日记暂只支持图片，这条灵感含视频，请先编辑移除视频", Toast.LENGTH_LONG).show();
+            return;
+        }
+        List<String> images = new ArrayList<>();
+        if (item.images != null) {
+            for (String p : item.images) {
+                if (p != null && !p.trim().isEmpty()) images.add(p);
+            }
+        }
+        String text = item.content == null ? "" : item.content.trim();
+        if (text.isEmpty() && images.isEmpty()) {
+            Toast.makeText(this, "这条灵感没有可发送的内容", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!LoginState.isLoggedIn(this)) {
+            Toast.makeText(this, "请先到首页登录 icity.ly 再发日记", Toast.LENGTH_LONG).show();
+            return;
+        }
+        pendingInspirationId = item.id == null ? "" : item.id;
+        pendingDirectText = text;
+        pendingDirectImages = images;
+        pendingDirectPost = true;
+        if (composerOpen) closeComposer();
+        dispatchPendingDirectPost();
+        Toast.makeText(this, "正在发送到日记…", Toast.LENGTH_SHORT).show();
+    }
+
+    private void dispatchPendingDirectPost() {
         if (tabs != null) tabs.selectTab(TAB_HOME, true);
-        String url = webView == null ? null : webView.getUrl();
+        if (webView == null) return;
+        String url = webView.getUrl();
         if (isCityUrl(url) && ActionConfig.actionForUrl(url) == ActionConfig.HOME) {
             performDirectPost();
         } else {
@@ -1276,14 +1329,23 @@ public class MainActivity extends NavActivity {
                 }
                 final String text = pendingDirectText;
                 final List<String> imgs = new ArrayList<>(pendingDirectImages);
+                final String sourceInspirationId = pendingInspirationId == null ? "" : pendingInspirationId;
                 pendingDirectPost = false;
+                pendingInspirationId = "";
                 pendingDirectText = "";
                 pendingDirectImages = new ArrayList<>();
                 String cookie = CookieManager.getInstance().getCookie("https://icity.ly");
                 Toast.makeText(this, "正在发布日记…", Toast.LENGTH_SHORT).show();
                 ICityPoster.post(cookie, csrf, submit, photo, text, imgs, (ok, msg) -> runOnUiThread(() -> {
                     Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
-                    for (String p : imgs) InspirationStore.deleteQuietly(p);
+                    if (!sourceInspirationId.isEmpty()) {
+                        if (ok) {
+                            InspirationStore.delete(MainActivity.this, sourceInspirationId);
+                            if (inspirationPage != null) inspirationPage.refresh();
+                        }
+                    } else {
+                        for (String p : imgs) InspirationStore.deleteQuietly(p);
+                    }
                     if (ok) {
                         if (tabs != null) tabs.selectTab(TAB_HOME, true);
                         webView.loadUrl(HOME_URL);
@@ -1297,7 +1359,12 @@ public class MainActivity extends NavActivity {
 
     private void failPendingDirect(String msg) {
         pendingDirectPost = false;
-        for (String p : pendingDirectImages) InspirationStore.deleteQuietly(p);
+        boolean fromInspiration = pendingInspirationId != null && !pendingInspirationId.isEmpty();
+        pendingInspirationId = "";
+        // 灵感发日记失败时保留本机灵感与附件，方便重试或继续编辑；只有发日记的临时附件才清理
+        if (!fromInspiration) {
+            for (String p : pendingDirectImages) InspirationStore.deleteQuietly(p);
+        }
         pendingDirectImages = new ArrayList<>();
         pendingDirectText = "";
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
@@ -1330,6 +1397,7 @@ public class MainActivity extends NavActivity {
      */
     private boolean readIntent(Intent intent) {
         if (intent == null) return false;
+        String sendId = intent.getStringExtra("send_inspiration_id");
         boolean openEdit = intent.getBooleanExtra("open_profile_edit", false);
         String openUrl = intent.getStringExtra("open_url");
         String action = intent.getStringExtra(WidgetProvider.EXTRA_ACTION);
@@ -1344,6 +1412,13 @@ public class MainActivity extends NavActivity {
             if (tabs != null) tabs.selectTab(TAB_HOME, true);
             webView.loadUrl(openUrl);
             loaded = true;
+        } else if (sendId != null && !sendId.isEmpty()) {
+            Inspiration toSend = InspirationStore.find(this, sendId);
+            if (toSend != null) {
+                if (tabs != null) tabs.selectTab(TAB_HOME, true);
+                sendInspirationToDiary(toSend);
+                loaded = true;
+            }
         }
         if ("like".equals(action)) {
             Toast.makeText(this, "请在网页内点「喜欢」完成点赞", Toast.LENGTH_LONG).show();
@@ -1358,6 +1433,7 @@ public class MainActivity extends NavActivity {
         if (intent == null) return;
         intent.removeExtra("open_profile_edit");
         intent.removeExtra("open_url");
+        intent.removeExtra("send_inspiration_id");
         intent.removeExtra(WidgetProvider.EXTRA_ACTION);
     }
 

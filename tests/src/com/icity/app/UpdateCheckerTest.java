@@ -20,6 +20,10 @@ final class UpdateCheckerTest {
         Assert.eq("parseVersion null = -1", -1, UpdateChecker.parseVersion(null));
         Assert.eq("parseVersion 非数字 = -1", -1, UpdateChecker.parseVersion("vabc"));
         Assert.eq("parseVersion 全零 = -1", -1, UpdateChecker.parseVersion("v0.0"));
+        Assert.eq("parseVersion v0.31 接续在历史 v1.30 之后", true,
+                UpdateChecker.parseVersion("v0.31") > UpdateChecker.parseVersion("v1.30"));
+        Assert.eq("parseVersion v0.32 > v0.31", true,
+                UpdateChecker.parseVersion("v0.32") > UpdateChecker.parseVersion("v0.31"));
 
         // ---- cleanNotes ----
         String body = "# iCity v1.2\n\n- 更新一\n- 更新二\n\n<!-- APK SHA-256: " + hex64('a') + " -->\n";

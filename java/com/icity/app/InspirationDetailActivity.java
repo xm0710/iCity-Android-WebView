@@ -99,9 +99,23 @@ public class InspirationDetailActivity extends NavActivity {
         }
         renderMedia(d);
 
+        TextView sendDiary = findViewById(R.id.btn_send_diary);
+        sendDiary.setVisibility(View.VISIBLE);
+        sendDiary.setText("发送至日记");
+        sendDiary.setBackground(Glass.button(this));
+        M3.tap(sendDiary);
+        sendDiary.setOnClickListener(v -> {
+            Intent i = new Intent(this, MainActivity.class);
+            i.putExtra("send_inspiration_id", d.id);
+            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(i);
+            finish();
+        });
+
         if (d.isVideo()) {
             openPost.setText("播放视频");
             openPost.setVisibility(View.VISIBLE);
+            openPost.setBackground(Glass.ghostButton(this));
             openPost.setOnClickListener(v -> playVideo(d.videoPath));
         } else {
             openPost.setVisibility(View.GONE);

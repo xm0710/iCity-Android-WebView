@@ -35,6 +35,8 @@ public class WidgetProvider extends AppWidgetProvider {
     public static final String THEME_GXT = "gxt";       // 谷歌·推特风（Material You）
     public static final String THEME_M3 = "m3";         // Material 3（v1.13 新主题）
     public static final String EXTRA_ACTION = "widget_action";
+    /** 小部件额头标题（所有主题 / 预览 / 存图统一）。 */
+    public static final String WIDGET_TITLE = "icity·我的日记";
 
     // 抓取时用于标记图片位置的占位符
     private static final String IMG_TOKEN = "\u3010IMG\u3011"; // 【IMG】
@@ -132,7 +134,7 @@ public class WidgetProvider extends AppWidgetProvider {
 
         // 文本
         views.setTextViewText(R.id.widget_nickname, nickname);
-        views.setTextViewText(R.id.widget_title, "日记");
+        views.setTextViewText(R.id.widget_title, WIDGET_TITLE);
         views.setTextViewText(R.id.widget_account, account);
         // 地区/天气为选填：留空就整行隐藏，不再硬塞默认城市
         boolean hasWeather = weather != null && !weather.trim().isEmpty();

@@ -87,7 +87,7 @@ public final class UpdateChecker {
         public String sha = "";
     }
 
-    /** 版本串归一化为可比较整数：1.1 → 10100，1.2 → 10200，2.0 → 20000；解析失败 -1。 */
+    /** 版本串归一化为可比较整数：1.1 → 10100，1.2 → 10200，2.0 → 20000；0.x（新编号）排在 1.x 历史版本之后；解析失败 -1。 */
     public static int parseVersion(String tag) {
         if (tag == null) return -1;
         String clean = tag.trim();
@@ -99,6 +99,8 @@ public final class UpdateChecker {
             int minor = m.group(2) != null ? Integer.parseInt(m.group(2)) : 0;
             int patch = m.group(3) != null ? Integer.parseInt(m.group(3)) : 0;
             if (major == 0 && minor == 0 && patch == 0) return -1;
+            // v0.xx 起启用新编号：视为接续在历史 v1.x 之后，避免更新检查把旧 v1.30 当成最新版
+            if (major == 0) return 1000000 + minor * 100 + patch;
             return major * 10000 + minor * 100 + patch;
         } catch (Exception e) {
             return -1;

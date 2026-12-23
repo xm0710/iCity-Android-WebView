@@ -6,13 +6,11 @@ import android.animation.ArgbEvaluator;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -271,7 +269,7 @@ public final class BottomNavBar extends FrameLayout {
         };
         for (int i = 0; i < SLOT_COUNT; i++) {
             if (items[i] == null) continue;
-            items[i].setBackground(itemRipple(dark, active));
+            items[i].setBackground(null); // 点击只做回弹缩放，不要灰黑色按压阴影/水波纹
             icons[i].setImageResource(iconRes[i]);
             labels[i].setText(CATEGORY_LABELS[i]);
         }
@@ -343,15 +341,11 @@ public final class BottomNavBar extends FrameLayout {
     }
 
     private void stylePlus(boolean dark) {
-        int ripple = dark ? 0x40FFFFFF : 0x38FFFFFF;
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(0xFF000000);
-        GradientDrawable mask = new GradientDrawable();
-        mask.setShape(GradientDrawable.OVAL);
-        mask.setColor(0xFFFFFFFF);
-        RippleDrawable bg = new RippleDrawable(ColorStateList.valueOf(ripple), circle, mask);
-        plusButton.setBackground(bg);
+        // 不加按压水波纹：点按时只做缩放回弹，避免纯黑圆上蒙一层灰影
+        plusButton.setBackground(circle);
         plusButton.setTextColor(0xFFFFFFFF);
         plusButton.setElevation(0f);
         plusButton.setTranslationZ(0f);
@@ -575,15 +569,6 @@ public final class BottomNavBar extends FrameLayout {
         g.setColor(color);
         g.setStroke(Math.max(1, dip(1)), dark ? 0x26FFFFFF : 0x66FFFFFF);
         return g;
-    }
-
-    private Drawable itemRipple(boolean dark, int active) {
-        int ripple = withAlpha(active, dark ? 0x33 : 0x24);
-        GradientDrawable mask = new GradientDrawable();
-        mask.setShape(GradientDrawable.RECTANGLE);
-        mask.setCornerRadius(dip(999));
-        mask.setColor(0xFFFFFFFF);
-        return new RippleDrawable(ColorStateList.valueOf(ripple), null, mask);
     }
 
     private static int withAlpha(int color, int alpha) {
