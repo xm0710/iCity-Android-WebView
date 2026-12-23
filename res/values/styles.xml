@@ -238,4 +238,10 @@
         <item name="icityOnSecondaryContainer">#F8D8DF</item>
         <item name="icityTertiaryContainer">#35284A</item>
         <item name="icityOnTertiaryContainer">#E9DDFF</item>
-    </style></resources>
+    </style>
+    <!-- 灵感卡片弹出菜单：从右侧箭头旁柔和展开 / 收起 -->
+    <style name="InspirationPopupAnim">
+        <item name="android:windowEnterAnimation">@anim/insp_pop_in</item>
+        <item name="android:windowExitAnimation">@anim/insp_pop_out</item>
+    </style>
+</resources>

@@ -3,6 +3,7 @@ package com.icity.app;
 import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -24,8 +25,8 @@ import java.util.List;
 
 /**
  * 日记次级页（v1.13 重做图文详情）：把单篇日记像朋友圈单独点开一样完整展示——
- * 账号名称 / 时间 / 全文 / 图片网格（1 张单列、2 张起统一两列并排，网格缩至 86% 宽居中，圆角裁切、缓存加载、
- * 点图全屏查看）/ 视频标签；不显示头像。可「查看原帖」回到首页 WebView。
+ * 账号名称 / 时间 / 全文 / 图片网格（1 张单列、2 张起统一两列并排，网格缩至 80% 宽居中、12dp 圆角、
+ * 单图最高 400dp、顶部对齐裁切、缓存加载、点图全屏查看）/ 视频标签；不显示头像。可「查看原帖」回到首页 WebView。
  * M3 主题下：字阶（headlineSmall / titleLarge / bodyLarge / labelMedium）、大圆角图片，
  * 图片加载完成时弹性放大淡入（M3 Expressive，加载完成反馈，减弱动态下关闭）。
  */
@@ -168,16 +169,16 @@ public class DiaryDetailActivity extends NavActivity {
         mediaView.setVisibility(View.VISIBLE);
     }
 
-    /** 朋友圈式网格：1 张单列，2 张起统一两列并排；整体缩到 86% 宽居中，圆角裁切占位 + 加载完成后淡入。 */
+    /** 朋友圈式网格：1 张单列，2 张起统一两列并排；整体缩到 80% 宽居中，12dp 圆角、顶部对齐裁切 + 加载完成后淡入。 */
     private void buildGrid(LinearLayout box, final List<String> urls, int cols, int availW) {
         box.removeAllViews();
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        final int gap = Glass.dp(this, 5);
-        final int gridW = Math.max(1, Math.round(availW * 0.86f));
+        final int gap = Glass.dp(this, 8);
+        final int gridW = Math.max(1, Math.round(availW * 0.80f));
         final int cellW = cols == 1 ? gridW : (gridW - gap * (cols - 1)) / cols;
-        final int radius = Glass.dp(this, cols == 1 ? (m3 ? 20 : 16) : (m3 ? 12 : 10));
+        final int radius = Glass.dp(this, 12);
         final int cellH = cols == 1
-                ? Math.min(Math.round(cellW * 0.72f), Glass.dp(this, 340))
+                ? Math.min(Math.round(cellW * 0.80f), Glass.dp(this, 400))
                 : cellW;
         final int placeholder = Glass.attr(this, R.attr.icitySurfaceContainerHighest,
                 m3 ? 0xFFE1E2E9 : 0xFFE8EEF5);
@@ -201,7 +202,7 @@ public class DiaryDetailActivity extends NavActivity {
                 }
                 final String url = urls.get(idx);
                 final ImageView iv = new ImageView(this);
-                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iv.setScaleType(ImageView.ScaleType.MATRIX);
                 iv.setLayoutParams(clp);
                 iv.setBackground(roundedFill(placeholder, radius));
                 iv.setClipToOutline(true);
@@ -210,6 +211,7 @@ public class DiaryDetailActivity extends NavActivity {
                 final int fw = cellW, fh = cellH;
                 ImageLoader.load(this, iv, url, fw, fh, (bm, fromCache) -> {
                     if (bm == null) return;
+                    iv.setImageMatrix(topCropMatrix(bm, fw, fh));
                     if (fromCache) return;
                     if (m3 && !reduce) {
                         // 加载完成：弹性放大淡入（M3 Expressive 反馈）
@@ -235,6 +237,17 @@ public class DiaryDetailActivity extends NavActivity {
             }
             box.addView(row, rlp);
         }
+    }
+
+    /** 图片顶部对齐裁切：宽度铺满、水平居中，纵向从顶部开始显示，长图不会截掉开头。 */
+    private static Matrix topCropMatrix(Bitmap bm, int vw, int vh) {
+        Matrix m = new Matrix();
+        if (bm == null || bm.getWidth() <= 0 || bm.getHeight() <= 0) return m;
+        float scale = Math.max((float) vw / bm.getWidth(), (float) vh / bm.getHeight());
+        float dx = (vw - bm.getWidth() * scale) / 2f;
+        m.setScale(scale, scale);
+        m.postTranslate(dx, 0f);
+        return m;
     }
 
     /** 点图全屏查看（黑底、fitCenter，点一下关闭）。 */

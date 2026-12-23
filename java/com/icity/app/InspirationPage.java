@@ -5,18 +5,23 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.TextUtils;
-import android.util.TypedValue;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -149,7 +154,7 @@ final class InspirationPage {
         return card;
     }
 
-    /** 单条灵感：卡片尺寸与日记卡片一致，右侧悬浮向左箭头（最高图层），点击弹出编辑 / 发送 / 删除。 */
+    /** 单条灵感：卡片尺寸与日记卡片一致，右缘内侧悬浮毛玻璃左箭头（最高图层），点击向左弹出卡片菜单。 */
     private View buildItem(final Inspiration d) {
         FrameLayout holder = new FrameLayout(activity);
         holder.setClipChildren(false);
@@ -163,12 +168,13 @@ final class InspirationPage {
         card.setOrientation(LinearLayout.VERTICAL);
         int hPad = Glass.dp(activity, 16);
         int vPad = Glass.dp(activity, 14);
-        card.setPadding(hPad, vPad, Glass.dp(activity, 30), vPad);
+        card.setPadding(hPad, vPad, Glass.dp(activity, 46), vPad);
         card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), Glass.card(activity), null));
         card.setClickable(true);
         holder.addView(card, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        final boolean dark = Glass.isGxt(activity);
         int accent = Glass.accent(activity);
         final ImageView arrow = new ImageView(activity);
         arrow.setImageResource(R.drawable.ic_insp_arrow_left);
@@ -177,23 +183,48 @@ final class InspirationPage {
         arrow.setScaleType(ImageView.ScaleType.CENTER);
         arrow.setPadding(Glass.dp(activity, 10), Glass.dp(activity, 10),
                 Glass.dp(activity, 10), Glass.dp(activity, 10));
-        int arrowColor = Glass.attr(activity, R.attr.icitySurfaceContainer,
-                Glass.isM3(activity) ? 0xFFEDEDF4 : 0xFFF1F5FB);
-        GradientDrawable arrowBg = new GradientDrawable();
-        arrowBg.setShape(GradientDrawable.OVAL);
-        arrowBg.setColor(arrowColor);
-        arrowBg.setStroke(Math.max(1, Glass.dp(activity, 1)),
-                Glass.attr(activity, R.attr.icityDivider, 0xFFE1E2E9));
-        arrow.setBackground(arrowBg);
-        arrow.setElevation(Glass.dp(activity, 10));
-        arrow.setTranslationZ(Glass.dp(activity, 10));
+        // 毛玻璃 trigger：半透明白/浅灰渐变 + 极细半透明描边 + 柔和投影，完全嵌入卡片右缘内侧
+        GradientDrawable glassBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                dark ? new int[]{0xE6304152, 0xCC1F2C3A} : new int[]{0xE8FFFFFF, 0xCCF1F5FA});
+        glassBg.setShape(GradientDrawable.OVAL);
+        glassBg.setStroke(Math.max(1, Glass.dp(activity, 1)), dark ? 0x55FFFFFF : 0x66FFFFFF);
+        arrow.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(dark ? 0x33FFFFFF : 0x22000000), glassBg, null));
+        arrow.setElevation(Glass.dp(activity, 8));
+        arrow.setTranslationZ(Glass.dp(activity, 8));
         arrow.setClickable(true);
         arrow.setFocusable(true);
-        arrow.setTranslationX(Glass.dp(activity, 12));
-        M3.tap(arrow);
-        int arrowSize = Glass.dp(activity, 40);
+        final int nudge = Glass.dp(activity, 2);
+        arrow.setOnHoverListener((v, ev) -> {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_HOVER_ENTER) {
+                v.animate().cancel();
+                v.animate().scaleX(0.94f).scaleY(0.94f).alpha(0.84f)
+                        .translationX(-nudge).setDuration(120).start();
+            } else if (action == MotionEvent.ACTION_HOVER_EXIT) {
+                v.animate().cancel();
+                v.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                        .translationX(0f).setDuration(160).start();
+            }
+            return false;
+        });
+        arrow.setOnTouchListener((v, ev) -> {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                v.animate().cancel();
+                v.animate().scaleX(0.90f).scaleY(0.90f).alpha(0.82f)
+                        .translationX(-nudge).setDuration(110).start();
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                v.animate().cancel();
+                v.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                        .translationX(0f).setDuration(160).start();
+            }
+            return false;
+        });
+        int arrowSize = Glass.dp(activity, 36);
         FrameLayout.LayoutParams arrowLp = new FrameLayout.LayoutParams(
                 arrowSize, arrowSize, Gravity.END | Gravity.CENTER_VERTICAL);
+        arrowLp.rightMargin = Glass.dp(activity, 4);
         arrow.setOnClickListener(v -> showInspirationMenu(v, d));
         holder.addView(arrow, arrowLp);
         arrow.bringToFront();
@@ -325,30 +356,99 @@ final class InspirationPage {
         return holder;
     }
 
-    /** 点击卡片右侧悬浮箭头：弹出 编辑 / 发送 / 删除 三项操作菜单。 */
-    private void showInspirationMenu(View anchor, final Inspiration d) {
-        android.widget.PopupMenu popup = new android.widget.PopupMenu(activity, anchor);
-        android.view.Menu menu = popup.getMenu();
-        menu.add(0, 1, 0, "编辑");
-        menu.add(0, 2, 1, "发送");
-        menu.add(0, 3, 2, "删除");
-        popup.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-            if (id == 1) {
-                if (host != null) host.edit(d);
-                return true;
-            }
-            if (id == 2) {
-                if (host != null) host.sendToDiary(d);
-                return true;
-            }
-            if (id == 3) {
-                confirmDelete(d);
-                return true;
-            }
+    /** 点击卡片右缘毛玻璃箭头：在箭头左侧平滑弹出卡片式菜单（编辑 / 发送 / 删除）。 */
+    private void showInspirationMenu(final View anchor, final Inspiration d) {
+        final boolean dark = Glass.isGxt(activity);
+        int textColor = Glass.textPrimary(activity);
+        int deleteColor = dark ? 0xFFFF8A80 : 0xFFD93025;
+        final LinearLayout menu = new LinearLayout(activity);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        int pad = Glass.dp(activity, 6);
+        menu.setPadding(pad, pad, pad, pad);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(Glass.dp(activity, 12));
+        bg.setColor(dark ? 0xF222303F : 0xF7FFFFFF);
+        bg.setStroke(Math.max(1, Glass.dp(activity, 1)), dark ? 0x33FFFFFF : 0x26000000);
+        menu.setBackground(bg);
+        menu.setElevation(Glass.dp(activity, 12));
+        int menuW = Glass.dp(activity, 164);
+        addMenuRow(menu, "编辑", textColor);
+        addMenuRow(menu, "发送", textColor);
+        addMenuRow(menu, "删除", deleteColor);
+
+        final PopupWindow popup = new PopupWindow(menu, menuW,
+                ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        popup.setOutsideTouchable(true);
+        popup.setElevation(Glass.dp(activity, 12));
+        popup.setAnimationStyle(R.style.InspirationPopupAnim);
+        menu.measure(View.MeasureSpec.makeMeasureSpec(menuW, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int mh = menu.getMeasuredHeight();
+        DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+        int[] loc = new int[2];
+        anchor.getLocationOnScreen(loc);
+        int gap = Glass.dp(activity, 8);
+        int x = loc[0] - menuW - gap;
+        if (x < Glass.dp(activity, 10)) x = Glass.dp(activity, 10);
+        int y = loc[1] + (anchor.getHeight() - mh) / 2;
+        int minY = Glass.dp(activity, 48);
+        int maxY = dm.heightPixels - mh - Glass.dp(activity, 48);
+        if (maxY < minY) maxY = minY;
+        if (y < minY) y = minY;
+        if (y > maxY) y = maxY;
+        for (int i = 0; i < menu.getChildCount(); i++) {
+            View row = menu.getChildAt(i);
+            row.setTag(i + 1);
+            row.setOnClickListener(v -> {
+                popup.dismiss();
+                int action = (Integer) v.getTag();
+                if (action == 1) {
+                    if (host != null) host.edit(d);
+                } else if (action == 2) {
+                    if (host != null) host.sendToDiary(d);
+                } else {
+                    confirmDelete(d);
+                }
+            });
+        }
+        popup.showAtLocation(anchor, Gravity.TOP | Gravity.START, Math.max(0, x), Math.max(0, y));
+    }
+
+    private void addMenuRow(LinearLayout menu, String label, int color) {
+        TextView row = new TextView(activity);
+        row.setText(label);
+        row.setTextSize(15);
+        row.setTextColor(color);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setIncludeFontPadding(false);
+        row.setPadding(Glass.dp(activity, 16), 0, Glass.dp(activity, 16), 0);
+        row.setClickable(true);
+        row.setFocusable(true);
+        boolean dark = Glass.isGxt(activity);
+        GradientDrawable normal = new GradientDrawable();
+        normal.setCornerRadius(Glass.dp(activity, 8));
+        normal.setColor(Color.TRANSPARENT);
+        GradientDrawable hovered = new GradientDrawable();
+        hovered.setCornerRadius(Glass.dp(activity, 8));
+        hovered.setColor(dark ? 0x22FFFFFF : 0x12000000);
+        GradientDrawable pressed = new GradientDrawable();
+        pressed.setCornerRadius(Glass.dp(activity, 8));
+        pressed.setColor(dark ? 0x33FFFFFF : 0x1F000000);
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        states.addState(new int[]{android.R.attr.state_hovered}, hovered);
+        states.addState(new int[]{android.R.attr.state_activated}, hovered);
+        states.addState(new int[]{}, normal);
+        row.setBackground(states);
+        row.setOnHoverListener((v, ev) -> {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_HOVER_ENTER) v.setActivated(true);
+            else if (action == MotionEvent.ACTION_HOVER_EXIT) v.setActivated(false);
             return false;
         });
-        popup.show();
+        menu.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Glass.dp(activity, 44)));
     }
 
     private void confirmDelete(final Inspiration d) {
