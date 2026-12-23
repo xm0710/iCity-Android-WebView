@@ -46,8 +46,6 @@ final class DiaryPage {
 
     interface Host {
         void openHomeTab();
-
-        void openPost(String url);
     }
 
     private static final String TAG = "iCityDiary";
@@ -513,7 +511,7 @@ final class DiaryPage {
             footer.addView(chip);
         }
         TextView more = new TextView(activity);
-        more.setText("查看原帖 ›");
+        more.setText("查看详情 ›");
         more.setTextSize(12);
         more.setTextColor(hint);
         M3.type(activity, more, M3.LABEL_MEDIUM);
@@ -526,10 +524,7 @@ final class DiaryPage {
         card.addView(footer, flp);
 
         card.setOnClickListener(v -> {
-            if (d.url != null && !d.url.isEmpty() && host != null) {
-                host.openPost(d.url);
-                return;
-            }
+            // v0.40：一律进原生详情页，避免「先闪到首页再打开详情」与返回回首页
             Intent i = new Intent(activity, DiaryDetailActivity.class);
             i.putExtra(DiaryDetailActivity.EXTRA_KEY, d.key());
             NavTransitions.push(activity, i);

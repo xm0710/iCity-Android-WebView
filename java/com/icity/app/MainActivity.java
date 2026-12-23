@@ -130,6 +130,8 @@ public class MainActivity extends NavActivity {
     private TextView pinButton;
     // 二级页（日记详情/原帖）浮层返回按钮：进入详情页时隐藏底栏并显示左上角返回
     private TextView webBackButton;
+    // 二级页浮层状态缓存：仅在进入/离开详情页时触发一次淡入淡出，避免每次历史变化都重播动画
+    private boolean chromeDetailState = false;
     private String appliedTheme = "";
     private static final class MediaItem {
         String path;
@@ -170,13 +172,6 @@ public class MainActivity extends NavActivity {
                         @Override
                         public void openHomeTab() {
                             tabs.selectTab(TAB_HOME, true);
-                        }
-
-                        @Override
-                        public void openPost(String url) {
-                            if (url == null || url.isEmpty()) return;
-                            if (tabs != null) tabs.selectTab(TAB_HOME, true);
-                            if (webView != null && isCityUrl(url)) webView.loadUrl(url);
                         }
                     });
                     diaryPage.setBottomInset(navContentBottomInset());
@@ -262,23 +257,23 @@ public class MainActivity extends NavActivity {
         root.addView(pinButton, pp);
         pinButton.setOnClickListener(v -> captureDiaryToWidget());
 
-        // 二级页（原帖/日记详情）左上角返回按钮：进入详情页时隐藏底栏并显示，点击返回上一级或首页
+        // 二级页（原帖/日记详情）左上角返回按钮：隐藏式半透明小圆键，进入详情页时淡入，点击返回上一级
         webBackButton = new TextView(this);
         webBackButton.setText("‹");
-        webBackButton.setTextSize(26);
+        webBackButton.setTextSize(22);
         webBackButton.setGravity(Gravity.CENTER);
         webBackButton.setIncludeFontPadding(false);
         webBackButton.setTextColor(Glass.textPrimary(this));
+        webBackButton.setAlpha(0.82f);
         boolean gxtBack = Glass.isGxt(this);
         GradientDrawable backBg = new GradientDrawable();
         backBg.setShape(GradientDrawable.OVAL);
-        backBg.setColor(gxtBack ? 0xE6222E38 : 0xE6FFFFFF);
-        backBg.setStroke(Math.max(1, dip(1)), gxtBack ? 0x33FFFFFF : 0x1F000000);
+        backBg.setColor(gxtBack ? 0x88222E38 : 0x88FFFFFF);
         webBackButton.setBackground(backBg);
-        webBackButton.setElevation(10f);
+        webBackButton.setElevation(3f);
         FrameLayout.LayoutParams bbp = new FrameLayout.LayoutParams(
-                dip(40), dip(40), Gravity.TOP | Gravity.START);
-        bbp.setMargins(dip(10), dip(10), 0, 0);
+                dip(32), dip(32), Gravity.TOP | Gravity.START);
+        bbp.setMargins(dip(8), dip(8), 0, 0);
         root.addView(webBackButton, bbp);
         webBackButton.setVisibility(View.GONE);
         webBackButton.setOnClickListener(v -> {
@@ -742,12 +737,33 @@ public class MainActivity extends NavActivity {
     private void updateDetailChrome() {
         boolean detail = tabs != null && tabs.getCurrentTab() == TAB_HOME
                 && isPostDetailUrl(webView != null ? webView.getUrl() : null);
-        if (navBar != null) navBar.setVisibility(detail ? View.GONE : View.VISIBLE);
-        if (pinButton != null) {
-            pinButton.setVisibility(detail ? View.GONE
-                    : (tabs != null && tabs.getCurrentTab() == TAB_HOME ? View.VISIBLE : View.GONE));
+        if (detail == chromeDetailState) return; // 状态未变，不重复动画
+        chromeDetailState = detail;
+        boolean homeTab = tabs != null && tabs.getCurrentTab() == TAB_HOME;
+        fadeTo(navBar, detail ? View.GONE : View.VISIBLE, 180);
+        fadeTo(pinButton, detail ? View.GONE : (homeTab ? View.VISIBLE : View.GONE), 180);
+        fadeTo(webBackButton, detail ? View.VISIBLE : View.GONE, 180);
+    }
+
+    /** 淡入/淡出切换控件显隐，结束后恢复透明度，避免叠加动画与状态残留。 */
+    private void fadeTo(View v, int visibility, int durationMs) {
+        if (v == null) return;
+        if (visibility == View.VISIBLE) {
+            if (v.getVisibility() == View.VISIBLE && v.getAlpha() >= 1f) return;
+            v.animate().cancel();
+            v.setAlpha(0f);
+            v.setVisibility(View.VISIBLE);
+            v.animate().alpha(1f).setDuration(durationMs).setListener(null).start();
+        } else {
+            if (v.getVisibility() != View.VISIBLE) return;
+            v.animate().cancel();
+            v.animate().alpha(0f).setDuration(durationMs).setListener(new android.animation.AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(android.animation.Animator animation) {
+                    v.setVisibility(View.GONE);
+                    v.setAlpha(1f);
+                }
+            }).start();
         }
-        if (webBackButton != null) webBackButton.setVisibility(detail ? View.VISIBLE : View.GONE);
     }
 
     /** 是否 icity.ly 日记详情（原帖）链接：/a/<id>。 */
