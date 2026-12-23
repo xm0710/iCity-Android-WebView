@@ -121,6 +121,16 @@ final class DiaryTest {
         Assert.eq("merge 其余新抓取条目紧随其后", "3", merged.get(1).id);
         Assert.eq("merge 旧缓存未重复的保留在尾部", "1", merged.get(2).id);
 
+        // 全量对账：新列表里不存在的旧日记要同步删除；同 key 的用新内容
+        List<Diary> reconciled = Diary.reconcile(Arrays.asList(a, bAgain), Arrays.asList(a, b, c));
+        Assert.eq("reconcile 按站点全量列表裁剪，已删除的 c 不再保留", 2, reconciled.size());
+        String secondContent = "";
+        for (Diary d : reconciled) if ("2".equals(d.id)) secondContent = d.content;
+        Assert.eq("reconcile 重复条目取新内容", "第二条（更新后）", secondContent);
+        Assert.eq("reconcile 新列表里的条目都在", "1", reconciled.get(0).id);
+        List<Diary> cleared = Diary.reconcile(null, Arrays.asList(a, b));
+        Assert.eq("reconcile 空列表代表全部删除", 0, cleared.size());
+
         // 无链接无 id 时按正文哈希去重
         Diary x1 = diary("", "", "相同正文");
         Diary x2 = diary("", "", "相同正文");

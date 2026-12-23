@@ -35,5 +35,35 @@ public final class WebTheme {
             webView.evaluateJavascript(js, null);
         } catch (Throwable ignored) {
         }
+        // v0.33：所有主题都注入基础修补（禁回弹 + 回复框伸缩），M3 样式单独套用
+        try {
+            webView.evaluateJavascript(buildComposerEnhanceScript(), null);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** v0.33：网页通用修补——禁止回弹/过滚，回复框随输入自动伸缩且避免抖动与发虚。 */
+    public static String buildComposerEnhanceScript() {
+        return "(function(){try{"
+                + "var id='icity-app-web-fix';"
+                + "var st=document.getElementById(id);"
+                + "if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}"
+                + "st.textContent='html,body{overscroll-behavior-y:none !important;}';"
+                + "if(window.jQuery){try{window.jQuery(document).off('keyup.ic.post-composer-reply','.post-composer.reply .content');}catch(e0){}}"
+                + "if(window.__icityReplyGrow){return 'ok';}window.__icityReplyGrow=true;"
+                + "function grow(el){"
+                + "if(!el||el.tagName!=='TEXTAREA'||!el.closest||!el.closest('.post-composer.reply'))return;"
+                + "var maxH=160;el.style.height='auto';var h=el.scrollHeight;if(h<40)h=40;"
+                + "el.style.height=(h>maxH?maxH:h)+'px';"
+                + "el.style.overflowY=h>maxH?'auto':'hidden';"
+                + "}"
+                + "function onEv(e){var t=e.target;if(t&&t.tagName==='TEXTAREA')grow(t);}"
+                + "document.addEventListener('input',onEv,true);"
+                + "document.addEventListener('focusin',onEv,true);"
+                + "document.addEventListener('keyup',onEv,true);"
+                + "function init(){var a=document.querySelectorAll('.post-composer.reply textarea.content');for(var i=0;i<a.length;i++)grow(a[i]);}"
+                + "document.addEventListener('turbolinks:load',function(){setTimeout(init,60);},true);"
+                + "setTimeout(init,60);return 'ok';"
+                + "}catch(e){return 'error:'+e;}})()";
     }
 }

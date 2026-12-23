@@ -272,6 +272,25 @@ public class Diary {
     }
 
     /**
+     * 全量同步对账（v0.33）：以本次成功抓取的列表为准，站点上已删除的日记同步移除；
+     * 同一条目缺少时间戳/图片时沿用旧缓存补全。仅在抓取确认完整（无 warning）时调用。
+     */
+    public static List<Diary> reconcile(List<Diary> fresh, List<Diary> cached) {
+        List<Diary> out = new ArrayList<Diary>();
+        Set<String> seen = new HashSet<String>();
+        if (fresh != null) {
+            for (Diary d : fresh) {
+                if (d != null && d.isUsable() && seen.add(d.key())) {
+                    enrichFromExisting(d, cached);
+                    out.add(d);
+                }
+            }
+        }
+        sortNewestFirst(out);
+        return out;
+    }
+
+    /**
      * 合并旧缓存与新抓取结果：incoming 在前（保持「最新在前」的列表顺序），
      * existing 中未重复的条目保留在后（翻页失败或停更时也不丢往期记录）。
      */

@@ -46,6 +46,8 @@ final class DiaryPage {
 
     interface Host {
         void openHomeTab();
+
+        void openPost(String url);
     }
 
     private static final String TAG = "iCityDiary";
@@ -281,12 +283,24 @@ final class DiaryPage {
             return;
         }
         if (r.items.isEmpty()) {
-            finishSync(all.isEmpty()
-                    ? "还没有读到往期日记：请确认已登录 icity.ly，且该账号发过日记"
-                    : "未读到新的往期日记，显示上次记录");
+            boolean complete = r.warning == null || r.warning.isEmpty();
+            if (!complete) {
+                finishSync(all.isEmpty()
+                        ? "还没有读到往期日记，请稍后点「同步」重试"
+                        : "同步中断，显示上次记录");
+                return;
+            }
+            if (!all.isEmpty()) {
+                all.clear();
+                DiaryStore.save(activity, all);
+                renderList();
+            }
+            finishSync("该账号目前没有往期日记");
             return;
         }
-        List<Diary> merged = Diary.merge(r.items, all);
+        boolean complete = r.warning == null || r.warning.isEmpty();
+        // 完整同步以站点为准（已删除的日记同步移除）；中途失败则保留旧缓存，避免误删
+        List<Diary> merged = complete ? Diary.reconcile(r.items, all) : Diary.merge(all, r.items);
         Diary.sortNewestFirst(merged);
         all.clear();
         all.addAll(merged);
@@ -499,7 +513,7 @@ final class DiaryPage {
             footer.addView(chip);
         }
         TextView more = new TextView(activity);
-        more.setText("查看全文 ›");
+        more.setText("查看原帖 ›");
         more.setTextSize(12);
         more.setTextColor(hint);
         M3.type(activity, more, M3.LABEL_MEDIUM);
@@ -512,6 +526,10 @@ final class DiaryPage {
         card.addView(footer, flp);
 
         card.setOnClickListener(v -> {
+            if (d.url != null && !d.url.isEmpty() && host != null) {
+                host.openPost(d.url);
+                return;
+            }
             Intent i = new Intent(activity, DiaryDetailActivity.class);
             i.putExtra(DiaryDetailActivity.EXTRA_KEY, d.key());
             NavTransitions.push(activity, i);

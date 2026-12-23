@@ -28,6 +28,7 @@ public final class DiaryScraper {
     public static final class Result {
         public boolean needLogin;
         public String error = "";
+        public String warning = "";
         public final List<Diary> items = new ArrayList<Diary>();
     }
 
@@ -471,6 +472,7 @@ public final class DiaryScraper {
             JSONObject o = new JSONObject(json.trim());
             r.needLogin = o.optBoolean("needLogin", false);
             r.error = o.optString("error", "");
+            r.warning = o.optString("warning", "");
             JSONArray arr = o.optJSONArray("items");
             if (arr != null) {
                 for (int i = 0; i < arr.length(); i++) {

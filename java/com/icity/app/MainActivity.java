@@ -167,6 +167,13 @@ public class MainActivity extends NavActivity {
                         public void openHomeTab() {
                             tabs.selectTab(TAB_HOME, true);
                         }
+
+                        @Override
+                        public void openPost(String url) {
+                            if (url == null || url.isEmpty()) return;
+                            if (tabs != null) tabs.selectTab(TAB_HOME, true);
+                            if (webView != null && isCityUrl(url)) webView.loadUrl(url);
+                        }
                     });
                     diaryPage.setBottomInset(navContentBottomInset());
                     return diaryPage.view();
@@ -1016,7 +1023,7 @@ public class MainActivity extends NavActivity {
             if (afterDiscard != null) afterDiscard.run();
             return;
         }
-        new android.app.AlertDialog.Builder(this)
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
                 .setTitle("放弃编辑？")
                 .setMessage("这条日记还没发布。要放弃编辑，还是先保存到灵感？")
                 .setPositiveButton("保存到灵感", (d, w) -> {
@@ -1028,7 +1035,69 @@ public class MainActivity extends NavActivity {
                     if (afterDiscard != null) afterDiscard.run();
                 })
                 .setNeutralButton("继续编辑", null)
-                .show();
+                .create();
+        dialog.setOnShowListener(d -> styleDiscardDialog(dialog));
+        dialog.show();
+    }
+
+    /** 美化「放弃编辑」弹窗：大圆角白底 + M3 胶囊按钮（主操作实心 / 次操作浅底 / 危险操作浅红）。 */
+    private void styleDiscardDialog(android.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        if (dialog.getWindow() != null) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFFFFFFFF);
+            bg.setCornerRadius(dip(28));
+            dialog.getWindow().setBackgroundDrawable(bg);
+            dialog.getWindow().setDimAmount(0.32f);
+            int width = getResources().getDisplayMetrics().widthPixels - dip(44);
+            dialog.getWindow().setLayout(Math.max(dip(260), width), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        int titleId = getResources().getIdentifier("alertTitle", "id", "android");
+        TextView title = titleId != 0 ? dialog.findViewById(titleId) : null;
+        if (title != null) {
+            title.setTextColor(0xFF191C20);
+            title.setTextSize(20);
+            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        }
+        TextView msg = dialog.findViewById(android.R.id.message);
+        if (msg != null) {
+            msg.setTextColor(0xFF44474E);
+            msg.setTextSize(14);
+            msg.setLineSpacing(dip(3), 1f);
+        }
+        styleDialogButton(dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE),
+                0xFF415F91, 0xFFFFFFFF, false);
+        styleDialogButton(dialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL),
+                0xFFDAE2F9, 0xFF001B3E, false);
+        styleDialogButton(dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE),
+                0xFFFFDAD6, 0xFF410002, false);
+    }
+
+    private void styleDialogButton(android.widget.Button button, int bgColor, int textColor, boolean outline) {
+        if (button == null) return;
+        button.setAllCaps(false);
+        button.setTextSize(13.5f);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        button.setTextColor(textColor);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(bgColor);
+        bg.setCornerRadius(dip(20));
+        if (outline) bg.setStroke(Math.max(1, dip(1)), 0xFFC4C6D0);
+        button.setBackground(bg);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(dip(38));
+        button.setMinimumHeight(dip(38));
+        button.setPadding(dip(6), 0, dip(6), 0);
+        ViewGroup.LayoutParams raw = button.getLayoutParams();
+        if (raw instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) raw;
+            lp.leftMargin = dip(3);
+            lp.rightMargin = dip(3);
+            lp.width = 0;
+            lp.weight = 1f;
+            button.setLayoutParams(lp);
+        }
     }
 
     private void closeComposer() {
@@ -1584,6 +1653,11 @@ public class MainActivity extends NavActivity {
         s.setUseWideViewPort(true);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
+        s.setSupportZoom(false);
+        s.setTextZoom(100);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setNestedScrollingEnabled(false);
+        webView.setScrollbarFadingEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
