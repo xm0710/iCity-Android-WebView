@@ -363,7 +363,7 @@
                         android:id="@+id/update_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="当前版本 0.35"
+                        android:text="当前版本 0.36"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
                     <TextView
@@ -471,7 +471,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:text="iCity 0.35 · 个人封装版"
+                android:text="iCity 0.36 · 个人封装版"
                 android:textSize="12sp"
                 android:textColor="?attr/icityTextHint"
                 android:layout_marginTop="8dp" />
