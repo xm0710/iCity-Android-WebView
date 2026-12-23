@@ -48,7 +48,10 @@ public final class WebTheme {
      *  v0.37：日记详情图片缩小并居中，始终两列并排（单图 1 列）。
      *  v0.38：详情图片 80% 宽圆角限高居中、字阶与评论区排版、底部吸底回复栏、点击看大图。
      *  v0.39：多图三列方图居中裁切；吸底回复栏与顶栏隐藏仅在详情页（.icity-detail）生效。
-     *  v0.40：回复区排版收窄到详情页、多图方图改绝对定位居中裁切、光箱显式定位、面包屑左避让、回复栏去毛玻璃。 */
+     *  v0.40：回复区排版收窄到详情页、多图方图改绝对定位居中裁切、光箱显式定位、面包屑左避让、回复栏去毛玻璃。
+     *  v0.41：展开评论点赞回正、淡入动画、顶部「收起」箭头（v0.41 因 CSS 单引号未转义整体失效，v0.42 修复）。
+     *  v0.42：注入脚本对样式文本做 JS 转义；点赞回正覆盖 .meta / .meta-top / .meta-bottom。
+     *  v0.43：展开评论隐藏点赞者名单行（.expand .likes），「收起」箭头改为左对齐。 */
     public static String buildComposerEnhanceScript() {
         String fixCss = "html,body{overscroll-behavior-y:none !important;}"
                 + "body.icty{font-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"Noto Sans SC\",\"Microsoft YaHei\",sans-serif !important;}"
@@ -102,7 +105,8 @@ public final class WebTheme {
                 + "ul.replies-list>li.expanded>.meta a.like,ul.replies-list>li.expanded>.meta-top a.like,ul.replies-list>li.expanded>.meta-bottom a.like{position:static !important;left:auto !important;top:auto !important;}"
                 + "ul.posts-list>li .expand:not(:empty),ul.activities-list>li .expand:not(:empty){animation:icityExpandIn .22s ease !important;}"
                 + "@keyframes icityExpandIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}"
-                + ".icity-collapse{display:flex !important;align-items:center !important;justify-content:center !important;width:100% !important;border:0 !important;background:transparent !important;color:#999999 !important;font-size:12px !important;line-height:1.4 !important;padding:4px 0 10px !important;margin:0 !important;cursor:pointer !important;box-shadow:none !important;}"
+                + "ul.posts-list>li.expanded .expand .likes,ul.activities-list>li.expanded .expand .likes,ul.replies-list>li.expanded .expand .likes{display:none !important;}"
+                + ".icity-collapse{display:flex !important;align-items:center !important;justify-content:flex-start !important;width:100% !important;border:0 !important;background:transparent !important;color:#999999 !important;font-size:12px !important;line-height:1.4 !important;padding:4px 0 10px 26px !important;margin:0 !important;cursor:pointer !important;box-shadow:none !important;}"
                 + ".icity-collapse:before{content:\"\\2039\" !important;display:inline-block !important;transform:rotate(90deg) !important;margin-right:5px !important;font-size:13px !important;line-height:1 !important;}";
         String fixCssJs = fixCss.replace("\\", "\\\\").replace("'", "\\'");
         return "(function(){try{"
