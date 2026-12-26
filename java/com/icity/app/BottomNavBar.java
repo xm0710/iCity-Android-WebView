@@ -106,6 +106,7 @@ public final class BottomNavBar extends FrameLayout {
     private final TextView[] labels = new TextView[SLOT_COUNT];
     public final TextView plusButton;
     private final FrameLayout plusWrap;
+    private final ImageView plusIcon;
 
     private int selected = SLOT_HOME;
     private int lastSelected = -1;
@@ -214,6 +215,11 @@ public final class BottomNavBar extends FrameLayout {
         // 中间发布按钮：52dp 纯黑圆形，悬浮于胶囊之上，中心与胶囊内其他图标区对齐
         plusWrap = new FrameLayout(context);
         plusWrap.setClipChildren(false);
+        plusIcon = new ImageView(context);
+        plusIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        plusIcon.setClickable(false);
+        plusIcon.setFocusable(false);
+        plusIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         plusButton = new TextView(context);
         plusButton.setText("+");
         plusButton.setTextSize(28);
@@ -227,6 +233,9 @@ public final class BottomNavBar extends FrameLayout {
         plusButton.setFocusable(true);
         plusWrap.addView(plusButton, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // v0.49.5：加号用独立 ImageView 精确居中，避免 TextView compound drawable 在空文本时靠左绘制
+        plusIcon.setImageResource(R.drawable.ic_v2_plus);
+        plusWrap.addView(plusIcon, new FrameLayout.LayoutParams(dip(22), dip(22), Gravity.CENTER));
         int capTop = dip(TOTAL_HEIGHT_DP - CAPSULE_HEIGHT_DP);
         int plusTop = capTop + (dip(CAPSULE_HEIGHT_DP) - dip(PLUS_SIZE_DP)) / 2 - dip(2);
         LayoutParams plusLp = new LayoutParams(
@@ -244,10 +253,15 @@ public final class BottomNavBar extends FrameLayout {
             if (NavTransitions.isReducedMotion(getContext())) return false;
             if (action == MotionEvent.ACTION_DOWN) {
                 plusButton.animate().cancel();
+                plusIcon.animate().cancel();
                 plusButton.animate().scaleX(0.84f).scaleY(0.84f)
+                        .setDuration(90).setInterpolator(M3.emphasized()).start();
+                plusIcon.animate().scaleX(0.84f).scaleY(0.84f)
                         .setDuration(90).setInterpolator(M3.emphasized()).start();
             } else {
                 plusButton.animate().scaleX(1f).scaleY(1f)
+                        .setDuration(500).setInterpolator(M3.spring()).start();
+                plusIcon.animate().scaleX(1f).scaleY(1f)
                         .setDuration(500).setInterpolator(M3.spring()).start();
             }
             return false;
@@ -397,6 +411,9 @@ public final class BottomNavBar extends FrameLayout {
         plusButton.setTextColor(UiStyle.plusFg(c));
         // v0.48：加号由文字符号换成圆角矢量图标（展开时整块旋转 45° 收成 ×）
         AppIcons.setIconOnly(plusButton, R.drawable.ic_v2_plus, UiStyle.plusFg(c), 22);
+        plusButton.setCompoundDrawables(null, null, null, null);
+        plusIcon.setImageResource(R.drawable.ic_v2_plus);
+        plusIcon.setColorFilter(UiStyle.plusFg(c), PorterDuff.Mode.SRC_IN);
         plusButton.setElevation(0f);
         plusButton.setTranslationZ(0f);
     }

@@ -439,7 +439,7 @@ public final class DiaryScraper {
             "(function(){"
                     + "try{"
                     + JS_HELPERS
-                    + "var node=document.querySelector('li.epd.expanded')||document.querySelector('ul.posts-list > li.epd')||document.querySelector('li.epd');"
+                    + "var node=(window.__icityPinPost&&document.documentElement&&document.documentElement.contains(window.__icityPinPost))?window.__icityPinPost:(document.querySelector('li.epd.expanded')||document.querySelector('ul.posts-list > li.epd')||document.querySelector('li.epd'));"
                     + "var item=node?icParseLi(node):null;"
                     + "var title='',account='',content='',avatar='';"
                     + "if(item){"

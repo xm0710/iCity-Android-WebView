@@ -1,6 +1,7 @@
 package com.icity.app;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ClipData;
@@ -141,12 +142,15 @@ public class MainActivity extends NavActivity {
     private int inlineLeftPx = 0, inlineTopPx = 0, inlineWidthPx = 0;
     private int inlineScrollAtSync = 0;
     private int inlineLastContentH = 0;
+    private int inlineHostStartPx = 0;
+    private boolean inlineRectReady = false;
+    private boolean inlineAnimating = false;
+    private ValueAnimator inlineExpandAnim;
     private View composerHeaderRow;
     // v0.49：提交时暂存给网页原发布框读取的图片路径（JS 桥按索引读取 Base64）
     private volatile List<String> webStagePhotos = java.util.Collections.emptyList();
     // 非空表示本次发布来自「灵感 → 发送至日记」，成功后移除该灵感，失败则原样保留
     private String pendingInspirationId = "";
-    private TextView pinButton;
     // 二级页（日记详情/原帖）浮层返回按钮：进入详情页时隐藏底栏并显示左上角返回
     private TextView webBackButton;
     // 二级页浮层状态缓存：仅在进入/离开详情页时触发一次淡入淡出，避免每次历史变化都重播动画
@@ -275,22 +279,6 @@ public class MainActivity extends NavActivity {
         navLp.setMargins(dip(BottomNavBar.MARGIN_DP), 0, dip(BottomNavBar.MARGIN_DP),
                 dip(BottomNavBar.MARGIN_DP));
         root.addView(navBar, navLp);
-
-        // 悬浮"存到小部件"按钮（首页显示，位于页面右下角、悬浮底栏上方）
-        pinButton = new TextView(this);
-        pinButton.setText("存到小部件");
-        pinButton.setTextSize(13);
-        pinButton.setTextColor(0xFFFFFFFF);
-        pinButton.setPadding(dip(18), dip(11), dip(18), dip(11));
-        pinButton.setIncludeFontPadding(false);
-        AppIcons.setStartIcon(pinButton, R.drawable.ic_v2_pin, 0xFFFFFFFF, dip(6));
-        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.END);
-        pp.setMargins(0, 0, dip(16), dip(96));
-        pinButton.setElevation(8f);
-        root.addView(pinButton, pp);
-        pinButton.setOnClickListener(v -> captureDiaryToWidget());
 
         // 二级页（原帖/日记详情）左上角返回按钮：隐藏式半透明小圆键，进入详情页时淡入，点击返回上一级
         webBackButton = new TextView(this);
@@ -666,15 +654,6 @@ public class MainActivity extends NavActivity {
                 navBar.setLayoutParams(lp);
             }
         }
-        if (pinButton != null) {
-            ViewGroup.LayoutParams raw = pinButton.getLayoutParams();
-            if (raw instanceof FrameLayout.LayoutParams) {
-                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
-                lp.bottomMargin = dip(100) + navBottomInsetPx;
-                lp.rightMargin = dip(16) + Math.max(0, navSideInsetPx - dip(BottomNavBar.MARGIN_DP));
-                pinButton.setLayoutParams(lp);
-            }
-        }
         int panelBottom = dip(94) + navBottomInsetPx;
         if (modePanel != null) {
             ViewGroup.LayoutParams raw = modePanel.getLayoutParams();
@@ -790,7 +769,7 @@ public class MainActivity extends NavActivity {
         updateDetailChrome();
     }
 
-    /** 首页 WebView 处于日记详情（原帖 /a/xxx）时，隐藏底栏与「存到小部件」，改显左上角返回按钮。 */
+    /** 首页 WebView 处于日记详情（原帖 /a/xxx）时，隐藏底栏，改显左上角返回按钮。 */
     private void updateDetailChrome() {
         boolean detail = tabs != null && tabs.getCurrentTab() == TAB_HOME
                 && isPostDetailUrl(webView != null ? webView.getUrl() : null);
@@ -798,7 +777,6 @@ public class MainActivity extends NavActivity {
         chromeDetailState = detail;
         boolean homeTab = tabs != null && tabs.getCurrentTab() == TAB_HOME;
         fadeTo(navBar, detail ? View.GONE : View.VISIBLE, 180);
-        fadeTo(pinButton, detail ? View.GONE : (homeTab ? View.VISIBLE : View.GONE), 180);
         fadeTo(webBackButton, detail ? View.VISIBLE : View.GONE, 180);
     }
 
@@ -1161,6 +1139,15 @@ public class MainActivity extends NavActivity {
         public void composerResult(final int ok, final String msg) {
             runOnUiThread(() -> handleWebComposerResult(ok == 1, msg));
         }
+
+        @JavascriptInterface
+        public void saveToWidget() {
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                if (!isCityUrl(webView.getUrl())) return;
+                captureDiaryToWidget();
+            });
+        }
     }
 
     /**
@@ -1185,7 +1172,6 @@ public class MainActivity extends NavActivity {
         composerMedia.clear();
         selectedMediaIndex = -1;
         savedComposer = false;
-        if (pinButton != null) pinButton.setVisibility(View.GONE);
         if (composerScrim != null) composerScrim.setVisibility(View.GONE);
         applyBackdropBlur(false);
         composerLayer.setVisibility(View.VISIBLE);
@@ -1200,8 +1186,8 @@ public class MainActivity extends NavActivity {
         }
         if (composerScroll != null) {
             composerScroll.animate().cancel();
-            composerScroll.setVisibility(View.VISIBLE);
-            composerScroll.setAlpha(1f);
+            composerScroll.setVisibility(View.INVISIBLE);
+            composerScroll.setAlpha(0f);
             composerScroll.setTranslationY(0f);
             composerScroll.setScaleX(1f);
             composerScroll.setScaleY(1f);
@@ -1212,14 +1198,21 @@ public class MainActivity extends NavActivity {
         if (composerTitleInput != null) composerTitleInput.setText("");
         if (composerInput != null) composerInput.setText("");
         inlineLastContentH = 0;
+        inlineHostStartPx = 0;
+        inlineRectReady = false;
+        inlineAnimating = false;
+        if (inlineExpandAnim != null) {
+            inlineExpandAnim.cancel();
+            inlineExpandAnim = null;
+        }
         rebuildMediaPreview();
-        // 先激活网页宿主（沿用网页原高度），拿到原发布框位置；布局后再按原生面板高度占位
+        // 先激活网页宿主（沿用网页原高度），拿到原发布框位置；就绪后在原位从原框高度展开
         if (webView != null) {
             webView.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.setActive(true,0)",
                     value -> {
                         if (!inlineComposer) return;
                         applyInlineRect(value);
-                        if (composerPanel != null) composerPanel.post(this::syncInlineComposerHeight);
+                        startInlineExpand();
                     });
         }
         composerInput.requestFocus();
@@ -1241,6 +1234,9 @@ public class MainActivity extends NavActivity {
             float density = getResources().getDisplayMetrics().density;
             inlineLeftPx = Math.round((float) o.optDouble("left", 0) * density);
             inlineWidthPx = Math.round((float) o.optDouble("width", 0) * density);
+            if (!inlineRectReady) {
+                inlineHostStartPx = Math.round((float) o.optDouble("height", 0) * density);
+            }
             int topInWeb = Math.round((float) o.optDouble("top", 0) * density);
             int[] wl = new int[2], rl = new int[2];
             webView.getLocationInWindow(wl);
@@ -1252,10 +1248,74 @@ public class MainActivity extends NavActivity {
         }
     }
 
+    /** 从网页原发布框的尺寸原位展开到原生编辑器完整高度，避免先闪在底部再跳位的位移感。 */
+    private void startInlineExpand() {
+        if (!inlineComposer || composerScroll == null || composerPanel == null || root == null) return;
+        if (inlineExpandAnim != null) {
+            inlineExpandAnim.cancel();
+            inlineExpandAnim = null;
+        }
+        composerPanel.setVisibility(View.VISIBLE);
+        int width = inlineWidthPx > 0 ? inlineWidthPx : Math.max(0, root.getWidth() - dip(28));
+        if (width <= 0) width = Math.max(dip(240), root.getWidth());
+        composerPanel.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int targetH = composerPanel.getMeasuredHeight();
+        if (targetH <= 0) targetH = dip(250);
+        if (root.getHeight() > 0) {
+            int maxH = Math.max(dip(160), root.getHeight() - Math.max(0, inlineTopPx) - dip(12));
+            targetH = Math.min(targetH, maxH);
+        }
+        int startH = inlineHostStartPx > 0 ? inlineHostStartPx : dip(50);
+        startH = Math.max(dip(44), Math.min(startH, targetH));
+        inlineRectReady = true;
+        inlineAnimating = true;
+        inlineLastContentH = 0;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(width, startH, Gravity.TOP | Gravity.START);
+        lp.leftMargin = inlineLeftPx;
+        lp.topMargin = inlineTopPx;
+        composerScroll.setLayoutParams(lp);
+        composerScroll.setVisibility(View.VISIBLE);
+        composerScroll.setAlpha(0f);
+        composerScroll.animate().cancel();
+        composerScroll.animate().alpha(1f).setDuration(140).start();
+        // 网页占位高度同步过渡（CSS transition），页面内容随面板一起平滑让位
+        syncInlineComposerHeight();
+        ValueAnimator anim = ValueAnimator.ofInt(startH, targetH);
+        anim.setDuration(280);
+        anim.setInterpolator(M3.emphasized());
+        anim.addUpdateListener(a -> {
+            if (!inlineComposer || composerScroll == null) return;
+            ViewGroup.LayoutParams raw = composerScroll.getLayoutParams();
+            if (!(raw instanceof FrameLayout.LayoutParams)) return;
+            FrameLayout.LayoutParams cur = (FrameLayout.LayoutParams) raw;
+            cur.height = (int) a.getAnimatedValue();
+            composerScroll.setLayoutParams(cur);
+        });
+        anim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (inlineExpandAnim != animation) return;
+                inlineExpandAnim = null;
+                inlineAnimating = false;
+                if (inlineComposer) updateInlineComposerPosition();
+            }
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator animation) {
+                if (inlineExpandAnim == animation) inlineExpandAnim = null;
+            }
+        });
+        inlineExpandAnim = anim;
+        anim.start();
+    }
+
     /** 按原生面板实际高度同步网页占位高度，并立刻重排原生面板位置。 */
     private void syncInlineComposerHeight() {
-        if (!inlineComposer || composerPanel == null || webView == null) return;
+        if (!inlineComposer || !inlineRectReady || composerPanel == null || webView == null) return;
         int h = composerPanel.getHeight();
+        if (inlineAnimating && composerPanel.getMeasuredHeight() > 0) h = composerPanel.getMeasuredHeight();
         if (h <= 0) h = composerPanel.getMeasuredHeight();
         if (h <= 0 || h == inlineLastContentH) return;
         inlineLastContentH = h;
@@ -1269,7 +1329,7 @@ public class MainActivity extends NavActivity {
 
     /** 让原生内联面板贴着网页原发布框的位置走（随 WebView 滚动、键盘弹出与内容增高实时重排）。 */
     private void updateInlineComposerPosition() {
-        if (!inlineComposer || composerScroll == null || webView == null || root == null) return;
+        if (!inlineComposer || !inlineRectReady || composerScroll == null || webView == null || root == null) return;
         int scrollDelta = webView.getScrollY() - inlineScrollAtSync;
         int top = inlineTopPx - scrollDelta;
         int maxH = Math.max(dip(200), root.getHeight() - Math.max(0, top) - dip(12));
@@ -1279,6 +1339,8 @@ public class MainActivity extends NavActivity {
         ViewGroup.LayoutParams raw = composerScroll.getLayoutParams();
         if (!(raw instanceof FrameLayout.LayoutParams)) return;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
+        // 展开动画进行中保持当前帧高度，不因同步回调或键盘布局变化提前跳满
+        if (inlineAnimating) desiredH = lp.height;
         int wantGravity = Gravity.TOP | Gravity.START;
         if (lp.gravity != wantGravity || lp.leftMargin != inlineLeftPx || lp.topMargin != top
                 || lp.rightMargin != 0 || lp.bottomMargin != 0 || lp.width != inlineWidthPx
@@ -1351,7 +1413,6 @@ public class MainActivity extends NavActivity {
         composerMedia.clear();
         selectedMediaIndex = -1;
         savedComposer = false;
-        if (pinButton != null) pinButton.setVisibility(View.GONE);
         applyBackdropBlur(true);
         composerLayer.setVisibility(View.VISIBLE);
         composerPanel.setVisibility(View.GONE);
@@ -1417,7 +1478,6 @@ public class MainActivity extends NavActivity {
             }
         }
         savedComposer = false;
-        if (pinButton != null) pinButton.setVisibility(View.GONE);
         applyBackdropBlur(true);
         composerLayer.setVisibility(View.VISIBLE);
         modePanel.setVisibility(View.GONE);
@@ -1609,14 +1669,18 @@ public class MainActivity extends NavActivity {
         composerMode = 0;
         selectedMediaIndex = -1;
         inlineLastContentH = 0;
+        inlineHostStartPx = 0;
+        inlineRectReady = false;
+        inlineAnimating = false;
+        if (inlineExpandAnim != null) {
+            inlineExpandAnim.cancel();
+            inlineExpandAnim = null;
+        }
         if (composerInput != null) composerInput.setText("");
         if (composerTitleInput != null) composerTitleInput.setText("");
         if (modePanel != null) modePanel.setVisibility(View.GONE);
         if (composerPanel != null) composerPanel.setVisibility(View.GONE);
         if (composerScroll != null) composerScroll.setVisibility(View.GONE);
-        if (pinButton != null && tabs != null) {
-            pinButton.setVisibility(tabs.getCurrentTab() == TAB_HOME ? View.VISIBLE : View.GONE);
-        }
     }
 
     // ===== 附件选择（照片 / 视频，本地复制到 filesDir/inspiration_media） =====
@@ -1848,7 +1912,6 @@ public class MainActivity extends NavActivity {
     private void applyBackdropBlur(boolean on) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Api31Blur.apply(pageHost, on);
-            Api31Blur.apply(pinButton, on);
         } else if (composerScrim != null) {
             composerScrim.setBackgroundColor(on ? 0x55FFFFFF : 0x14FFFFFF);
         }
@@ -2166,48 +2229,6 @@ public class MainActivity extends NavActivity {
             decor.setSystemUiVisibility(flags);
         }
         if (root != null) root.setBackground(Glass.page(this));
-        if (pinButton != null) {
-            int fg = 0xFFFFFFFF;
-            if (UiStyle.isIcity(this)) {
-                // iCity 原版：天蓝实色圆角按钮
-                pinButton.setBackground(M3.shape(this, Glass.accent(this), 10f));
-                pinButton.setElevation(3f);
-            } else if (UiStyle.isEditorial(this)) {
-                // 杂志：墨黑小圆角纸片按钮
-                pinButton.setBackground(M3.shape(this, 0xFF1B1A17, 4f));
-                pinButton.setElevation(2f);
-            } else if (UiStyle.isJournal(this)) {
-                // 手账：暖棕胶囊
-                pinButton.setBackground(M3.shape(this, Glass.accent(this), 999f));
-                pinButton.setElevation(4f);
-            } else if (UiStyle.isBento(this)) {
-                // Bento：皇家蓝 18dp 圆角便当块
-                pinButton.setBackground(M3.shape(this, Glass.accent(this), 18f));
-                pinButton.setElevation(4f);
-            } else if (UiStyle.isExpressive(this)) {
-                // Expressive：primaryContainer 大圆角 FAB，onPrimaryContainer 图标文字
-                pinButton.setBackground(M3.shape(this,
-                        Glass.attr(this, R.attr.icityPrimaryContainer, 0xFFDCE1FF), 18f));
-                fg = Glass.attr(this, R.attr.icityOnPrimaryContainer, 0xFF0B1A56);
-                pinButton.setElevation(3f);
-            } else if (Glass.isM3(this)) {
-                // 玻璃 + M3 叠加
-                pinButton.setBackground(M3.shape(this,
-                        Glass.attr(this, R.attr.icityPrimaryContainer, 0xFFD6E3FF), 16f));
-                fg = Glass.attr(this, R.attr.icityOnPrimaryContainer, 0xFF001B3E);
-                pinButton.setElevation(3f);
-            } else {
-                // 玻璃态圆角背景：跟随强调色（原生风默认 #1976D2，推特风默认 #1D9BF0）
-                GradientDrawable g = new GradientDrawable();
-                g.setCornerRadius(22f);
-                g.setColor(Glass.accent(this));
-                pinButton.setBackground(g);
-                pinButton.setElevation(8f);
-            }
-            pinButton.setTextColor(fg);
-            // 图标跟随文字颜色（「存到小部件」左侧圆角星形方块图标）
-            AppIcons.setStartIcon(pinButton, R.drawable.ic_v2_pin, fg, dip(6));
-        }
     }
 
     private void setupWebView() {
@@ -2422,9 +2443,13 @@ public class MainActivity extends NavActivity {
     private void captureDiaryToWidget() {
         String js = DiaryScraper.CAPTURE_JS;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            webView.evaluateJavascript(js, value -> handleCaptured(value));
+            webView.evaluateJavascript(js, value -> {
+                handleCaptured(value);
+                if (webView != null) webView.evaluateJavascript("window.__icityPinPost=null", null);
+            });
         } else {
             webView.loadUrl("javascript:" + js);
+            if (webView != null) webView.loadUrl("javascript:window.__icityPinPost=null");
         }
     }
 
