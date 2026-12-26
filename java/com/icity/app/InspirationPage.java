@@ -232,9 +232,9 @@ final class InspirationPage {
         header.setGravity(Gravity.CENTER_VERTICAL);
 
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
-        String account = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
-        account = account == null ? "我" : account.replace("\n", " ").trim();
-        if (account.isEmpty()) account = "我";
+        String account = LoginState.isLoggedIn(activity) ? sp.getString(WidgetProvider.KEY_NICKNAME, "") : "";
+        account = account == null ? "" : account.replace("\n", " ").trim();
+        if (account.isEmpty() || "未登录".equals(account)) account = "我";
 
         TextView name = new TextView(activity);
         name.setText(account);

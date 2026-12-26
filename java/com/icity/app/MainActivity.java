@@ -309,7 +309,11 @@ public class MainActivity extends NavActivity {
                     lastHomeScrollY = 0;
                 }
                 // 独立底栏只更新选中状态（不随页面切换滑动）
-                if (tab == TAB_SETTINGS && settingsPage != null) settingsPage.onShown();
+                if (tab == TAB_SETTINGS && settingsPage != null) {
+                    settingsPage.onShown();
+                    // 登录后若账号信息尚未写入缓存，切到设置时主动补一次探测，避免顶部卡片长时间空白
+                    if (LoginState.isLoggedIn(MainActivity.this)) syncWebAccount(webView);
+                }
                 if (tab != TAB_SETTINGS && settingsPage != null) settingsPage.onHidden();
                 if (tab == TAB_INSPIRATION && inspirationPage != null) inspirationPage.refresh();
                 refreshNavSelection();
@@ -965,7 +969,7 @@ public class MainActivity extends NavActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView sub = new TextView(this);
-        sub.setText("「直接发日记」会发布到 icity.ly；「保存灵感」只留在本机，随时可改可删。");
+        sub.setText("「直接发日记」会发布到 iCity 日记；「保存灵感」只留在本机，随时可改可删。");
         sub.setTextSize(12);
         sub.setTextColor(Glass.textSecondary(this));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
@@ -973,7 +977,7 @@ public class MainActivity extends NavActivity {
         slp.topMargin = dip(4);
         panel.addView(sub, slp);
 
-        panel.addView(modeOption("直接发日记", "填写文字和照片，发布到 icity.ly 日记", true,
+        panel.addView(modeOption("直接发日记", "填写文字和照片，发布到 iCity 日记", true,
                 v -> beginComposer(1)), modeOptionLp(dip(14)));
         panel.addView(modeOption("保存灵感", "还没打算发出去？先记在本机，样式与日记一致", false,
                 v -> beginComposer(2)), modeOptionLp(dip(10)));
@@ -1770,7 +1774,7 @@ public class MainActivity extends NavActivity {
         setPrivacyLevel(1);
         applyComposerModeChrome();
         resetComposerFillLayout();
-        composerInput.setHint("写下这一刻，发布到 icity.ly…");
+        composerInput.setHint("写下这一刻，发布到 iCity…");
         if (composerTitleInput != null) composerTitleInput.setText("");
         if (composerInput != null) composerInput.setText("");
         inlineLastContentH = 0;
@@ -2025,6 +2029,21 @@ public class MainActivity extends NavActivity {
     /** 第二阶段：打开填写面板（mode 1=直接发日记，2=保存灵感）。 */
     private void beginComposer(int mode) {
         if (!composerOpen) return;
+        // v0.51：未登录时不再让朋友写完才被拦下，先在入口友好引导登录或改存灵感
+        if (mode == 1 && !LoginState.isLoggedIn(this)) {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("登录后才能发布日记")
+                    .setMessage("发布日记需要登录 iCity 账号。\n也可以先保存到「灵感」，登录后再发送。")
+                    .setPositiveButton("去登录", (d, w) -> {
+                        closeComposer();
+                        if (tabs != null) tabs.selectTab(TAB_HOME, true);
+                        Toast.makeText(this, "在首页登录 iCity 账号后，就可以发布日记了", Toast.LENGTH_SHORT).show();
+                    })
+                    .setNegativeButton("保存到灵感", (d, w) -> beginComposer(2))
+                    .setNeutralButton("取消", null)
+                    .show();
+            return;
+        }
         composerMode = mode;
         modePanel.setVisibility(View.GONE);
         composerPanel.setVisibility(View.VISIBLE);
@@ -2037,7 +2056,7 @@ public class MainActivity extends NavActivity {
         if (mode == 1) setPrivacyLevel(1);
         applyComposerModeChrome();
         resetComposerFillLayout();
-        composerInput.setHint(mode == 1 ? "写下这一刻，发布到 icity.ly…" : "记下此刻的灵感，只保存在本机…");
+        composerInput.setHint(mode == 1 ? "写下这一刻，发布到 iCity…" : "记下此刻的灵感，只保存在本机…");
         if (composerTitleInput != null) composerTitleInput.setText("");
         selectedMediaIndex = composerMedia.isEmpty() ? -1 : 0;
         rebuildMediaPreview();
@@ -2662,7 +2681,7 @@ public class MainActivity extends NavActivity {
         List<String> images = new ArrayList<>();
         for (MediaItem m : composerMedia) {
             if (m.video) {
-                Toast.makeText(this, "icity.ly 发日记暂只支持图片，视频请改用「保存灵感」", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "发日记暂只支持图片，视频可以先保存到「灵感」", Toast.LENGTH_LONG).show();
                 return;
             }
             images.add(m.path);
@@ -2672,7 +2691,7 @@ public class MainActivity extends NavActivity {
             return;
         }
         if (!LoginState.isLoggedIn(this)) {
-            Toast.makeText(this, "请先到首页登录 icity.ly 再发日记", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "请先在首页登录 iCity 账号，再发布日记", Toast.LENGTH_LONG).show();
             return;
         }
         pendingInspirationId = "";
@@ -2694,7 +2713,7 @@ public class MainActivity extends NavActivity {
             return;
         }
         if (item.isVideo()) {
-            Toast.makeText(this, "icity.ly 发日记暂只支持图片，这条灵感含视频，请先编辑移除视频", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "发日记暂只支持图片，这条灵感里含有视频，请先编辑移除视频", Toast.LENGTH_LONG).show();
             return;
         }
         List<String> images = new ArrayList<>();
@@ -2709,7 +2728,7 @@ public class MainActivity extends NavActivity {
             return;
         }
         if (!LoginState.isLoggedIn(this)) {
-            Toast.makeText(this, "请先到首页登录 icity.ly 再发日记", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "请先在首页登录 iCity 账号，再发布日记", Toast.LENGTH_LONG).show();
             return;
         }
         pendingInspirationId = item.id == null ? "" : item.id;

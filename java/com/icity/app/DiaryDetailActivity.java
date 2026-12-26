@@ -72,8 +72,11 @@ public class DiaryDetailActivity extends NavActivity {
         mediaView = findViewById(R.id.detail_media);
 
         String account = !diary.account.isEmpty() ? diary.account
-                : getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
-                .getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
+                : (LoginState.isLoggedIn(this)
+                ? getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
+                .getString(WidgetProvider.KEY_NICKNAME, "") : "");
+        account = account == null ? "" : account.trim();
+        if (account.isEmpty() || "未登录".equals(account)) account = "我";
         accountView.setText(account);
         M3.type(this, titleView, M3.HEADLINE_SMALL);
         // v1.15 顶部账号区：账号名统一 18sp 加粗（去掉 M3 下 22sp 偏大覆盖），时间/日期收敛为 12sp / 11sp

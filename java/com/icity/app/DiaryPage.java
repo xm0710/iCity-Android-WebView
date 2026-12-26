@@ -229,7 +229,7 @@ final class DiaryPage {
         all.clear();
         emptyNeedLogin = false;
         if (!LoginState.isLoggedIn(activity)) {
-            finishSync("尚未登录 icity.ly：请先到首页登录，再回来点「同步」");
+            finishNeedLogin();
             return;
         }
         emptyMsg = "正在同步往期日记…";
@@ -250,8 +250,7 @@ final class DiaryPage {
         String user = account.startsWith("@") ? account.substring(1) : account;
         if (user.isEmpty() || !LoginState.isLoggedIn(activity)) {
             all.clear();
-            emptyNeedLogin = true;
-            finishSync("尚未登录 icity.ly：请先到首页登录，再回来点「同步」");
+            finishNeedLogin();
             return;
         }
 
@@ -313,10 +312,7 @@ final class DiaryPage {
             return;
         }
         if (r.needLogin) {
-            emptyNeedLogin = true;
-            finishSync(all.isEmpty()
-                    ? "尚未登录 icity.ly：请先到首页登录，再回来点「同步」"
-                    : "尚未登录 icity.ly，显示上次记录");
+            finishNeedLogin();
             return;
         }
         if (r.items.isEmpty()) {
@@ -354,13 +350,21 @@ final class DiaryPage {
         if (fetchWeb != null) fetchWeb.stopLoading();
         syncButton.setEnabled(true);
         syncButton.setAlpha(1f);
-        if (all.isEmpty()) emptyMsg = msg;
+        if (all.isEmpty()) {
+            emptyMsg = emptyNeedLogin ? "登录 iCity 账号后，往期日记会自动同步到这里" : msg;
+        }
         statusMsg = msg;
         statusView.setText(msg);
         if (!all.isEmpty()) DiaryStore.save(activity, all);
         renderList();
         // M3 Expressive：同步/加载完成时状态文案弹性出现（仅状态反馈，不动列表）
         M3.pop(statusView);
+    }
+
+    /** v0.51：未登录 / 登录失效统一使用朋友也能看懂的说明，不再出现站点域名和「点同步」这类操作提示。 */
+    private void finishNeedLogin() {
+        emptyNeedLogin = true;
+        finishSync(all.isEmpty() ? "未登录 iCity 账号" : "登录状态已失效，当前显示上次记录");
     }
 
     // ===== 列表渲染 =====
@@ -444,8 +448,9 @@ final class DiaryPage {
 
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
         String account = (d.account != null && !d.account.isEmpty()) ? d.account
-                : sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
-        account = account.replace("\n", " ").trim();
+                : (LoginState.isLoggedIn(activity) ? sp.getString(WidgetProvider.KEY_NICKNAME, "") : "");
+        account = account == null ? "" : account.replace("\n", " ").trim();
+        if (account.isEmpty() || "未登录".equals(account)) account = "我";
 
         TextView name = new TextView(activity);
         name.setText(account);

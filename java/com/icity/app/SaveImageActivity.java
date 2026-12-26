@@ -45,10 +45,10 @@ public class SaveImageActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         SharedPreferences sp = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE);
-        String nickname = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
-        String account = sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]);
-        String content = sp.getString(WidgetProvider.KEY_CONTENT, WidgetProvider.DEFAULTS[2]);
-        String weather = sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]);
+        String nickname = WidgetProvider.displayNickname(this, sp);
+        String account = WidgetProvider.displayAccount(this, sp);
+        String content = WidgetProvider.displayContent(this, sp);
+        String weather = WidgetProvider.displayWeather(this, sp);
         boolean night = isNight();
         String theme = sp.getString(WidgetProvider.KEY_THEME, WidgetProvider.THEME_NATIVE);
         boolean gxt = WidgetProvider.THEME_GXT.equals(theme);

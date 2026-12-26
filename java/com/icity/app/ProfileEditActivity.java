@@ -72,7 +72,7 @@ public class ProfileEditActivity extends NavActivity {
         super.onCreate(savedInstanceState);
         // v1.13：未登录 icity.ly 禁止编辑个人资料（入口已拦截，这里再兜底）
         if (!LoginState.isLoggedIn(this)) {
-            Toast.makeText(this, "请先在首页登录 icity.ly，登录后才能编辑个人资料",
+            Toast.makeText(this, "请先在首页登录 iCity 账号，再编辑个人资料",
                     Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -175,7 +175,7 @@ public class ProfileEditActivity extends NavActivity {
                     avatarChanged = true;
                     loadAvatar();
                     refreshWidgets();
-                    Toast.makeText(this, "头像已更新，点「保存修改」可同步到 icity.ly 账号",
+                    Toast.makeText(this, "头像已更新，点「保存修改」可同步到 iCity 账号",
                             Toast.LENGTH_SHORT).show();
                 } else {
                     Toast.makeText(this, "头像读取失败，换一张试试", Toast.LENGTH_SHORT).show();
@@ -187,7 +187,7 @@ public class ProfileEditActivity extends NavActivity {
     private void saveProfile() {
         if (syncRunning) return;
         if (!LoginState.isLoggedIn(this)) {
-            Toast.makeText(this, "请先在首页登录 icity.ly，登录后才能保存个人资料",
+            Toast.makeText(this, "请先在首页登录 iCity 账号，再保存个人资料",
                     Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -249,7 +249,7 @@ public class ProfileEditActivity extends NavActivity {
         saveButton.setAlpha(0.6f);
         saveButton.setText("正在同步账号…");
         syncStatus.setVisibility(View.VISIBLE);
-        syncStatus.setText("正在同步昵称/头像到 icity.ly 账号…");
+        syncStatus.setText("正在同步昵称/头像到 iCity 账号…");
         ensureSyncWeb();
         loadSyncPage();
     }
@@ -378,9 +378,9 @@ public class ProfileEditActivity extends NavActivity {
 
         if (status == 0) {
             ProfileSync.markAccountDirty();
-            Toast.makeText(this, "已保存并同步到 icity.ly 账号", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "已保存并同步到 iCity 账号", Toast.LENGTH_SHORT).show();
         } else if (status == 2) {
-            Toast.makeText(this, "已保存到本机；未登录 icity.ly，账号资料未同步（可点下方网页版编辑登录后修改）",
+            Toast.makeText(this, "已保存到本机；未登录 iCity 账号，资料暂未同步，可点下方「网页版编辑」登录后重试",
                     Toast.LENGTH_LONG).show();
         } else {
             Toast.makeText(this, "已保存到本机；同步账号失败（" + reasonText() + "），可在网页版编辑里修改",

@@ -56,8 +56,51 @@ public class WidgetProvider extends AppWidgetProvider {
 
     // v0.49.11：移除写死的个人账号/昵称默认值，避免未登录或换账号时串号显示他人日记
     public static final String DEFAULTS[] = {
-        "未登录", "", "记录此刻的想法", "天气选填"
+        "未登录", "", "记录此刻的想法", ""
     };
+
+    // v0.51：未登录时的小部件 / 存图 / 预览统一文案（朋友首次打开也能看懂下一步）
+    public static final String UNLOGGED_NICK = "未登录";
+    public static final String UNLOGGED_ACCOUNT = "点一下，登录 iCity 账号";
+    public static final String UNLOGGED_CONTENT = "登录后，这里会显示你的最新日记与记录";
+
+    /** 小部件昵称：未登录给引导；已登录但账号资料尚未同步回来时给兜底，不再出现空白。 */
+    public static String displayNickname(Context c, SharedPreferences sp) {
+        boolean loggedIn = LoginState.isLoggedIn(c);
+        String nick = sp == null ? "" : sp.getString(KEY_NICKNAME, "").trim();
+        if (!loggedIn) return UNLOGGED_NICK;
+        if (!nick.isEmpty() && !"未登录".equals(nick)) return nick;
+        String acc = sp == null ? "" : sp.getString(KEY_ACCOUNT, "").trim();
+        if (!acc.isEmpty()) return acc.startsWith("@") ? acc.substring(1) : acc;
+        return "iCity 用户";
+    }
+
+    /** 小部件账号行：未登录时提示点按登录；已登录但账号未同步时显示正在同步。 */
+    public static String displayAccount(Context c, SharedPreferences sp) {
+        boolean loggedIn = LoginState.isLoggedIn(c);
+        String acc = sp == null ? "" : sp.getString(KEY_ACCOUNT, "").trim();
+        if (!loggedIn) return UNLOGGED_ACCOUNT;
+        if (!acc.isEmpty()) return acc;
+        String nick = sp == null ? "" : sp.getString(KEY_NICKNAME, "").trim();
+        return (nick.isEmpty() || "未登录".equals(nick)) ? "正在同步账号信息…" : "已登录 iCity 账号";
+    }
+
+    /** 小部件正文：未登录时说明登录后会显示日记；已登录但资料与日记都没回来时显示正在同步。 */
+    public static String displayContent(Context c, SharedPreferences sp) {
+        boolean loggedIn = LoginState.isLoggedIn(c);
+        String content = sp == null ? "" : sp.getString(KEY_CONTENT, "").trim();
+        if (!loggedIn) return UNLOGGED_CONTENT;
+        if (!content.isEmpty()) return content;
+        boolean noProfile = sp == null
+                || (sp.getString(KEY_NICKNAME, "").trim().isEmpty() && sp.getString(KEY_ACCOUNT, "").trim().isEmpty());
+        return noProfile ? "正在同步你的日记…" : DEFAULTS[2];
+    }
+
+    /** 小部件天气：未登录不显示，避免首次打开出现「天气选填」占位。 */
+    public static String displayWeather(Context c, SharedPreferences sp) {
+        if (!LoginState.isLoggedIn(c) || sp == null) return "";
+        return sp.getString(KEY_WEATHER, "").trim();
+    }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
@@ -108,10 +151,10 @@ public class WidgetProvider extends AppWidgetProvider {
 
     public static void updateWidget(Context context, AppWidgetManager mgr, int widgetId) {
         SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String nickname = sp.getString(KEY_NICKNAME, DEFAULTS[0]);
-        String account = sp.getString(KEY_ACCOUNT, DEFAULTS[1]);
-        String content = sp.getString(KEY_CONTENT, DEFAULTS[2]);
-        String weather = sp.getString(KEY_WEATHER, DEFAULTS[3]);
+        String nickname = displayNickname(context, sp);
+        String account = displayAccount(context, sp);
+        String content = displayContent(context, sp);
+        String weather = displayWeather(context, sp);
         // v0.48：底部显示所存日记的发布日记日期（不是当前时间）；手动编辑未带日期时回退为今天
         String diaryDate = sp.getString(KEY_DIARY_DATE, "");
         if (diaryDate == null || diaryDate.trim().isEmpty()) {
@@ -134,7 +177,7 @@ public class WidgetProvider extends AppWidgetProvider {
         // 头像：优先用本地缓存 / 默认图，统一预裁成圆形位图（RemoteViews 不能做圆角裁剪，
         // 否则方形位图会在圆形描边环外露出四个角）
         java.io.File avatarFile = new java.io.File(context.getFilesDir(), "widget_avatar_local.png");
-        Bitmap avatar = avatarFile.exists()
+        Bitmap avatar = (avatarFile.exists() && LoginState.isLoggedIn(context))
                 ? BitmapFactory.decodeFile(avatarFile.getAbsolutePath()) : null;
         if (avatar == null) {
             avatar = BitmapFactory.decodeResource(context.getResources(), R.drawable.widget_avatar);

@@ -65,10 +65,12 @@ public class InspirationDetailActivity extends NavActivity {
         titleView.setText("灵感详情");
         M3.type(this, titleView, M3.HEADLINE_SMALL);
 
-        String account = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
-                .getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
-        if (account == null || account.trim().isEmpty()) account = "我";
-        accountView.setText(account.trim());
+        String account = LoginState.isLoggedIn(this)
+                ? getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
+                .getString(WidgetProvider.KEY_NICKNAME, "") : "";
+        account = account == null ? "" : account.trim();
+        if (account.isEmpty() || "未登录".equals(account)) account = "我";
+        accountView.setText(account);
         accountView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
         accountView.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);

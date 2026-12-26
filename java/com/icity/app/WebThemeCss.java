@@ -273,14 +273,27 @@ public final class WebThemeCss {
         b.append(".login-box{background:").append(card).append(" !important;border:1px solid ").append(border).append(" !important;border-radius:").append(radius).append(" !important;padding:24px !important;box-shadow:none !important;max-width:340px !important;}\n");
         b.append(".login-box .btn{font-size:15px !important;width:100% !important;padding:12px 18px !important;}\n");
         b.append("#user-header .nickname{color:").append(text).append(" !important;font-weight:700 !important;}\n#user-header .username,#user-header .bio,#user-header>ul.tps,#user-header>ul.tps a{color:").append(sub).append(" !important;}\n.foot,.foot a{color:").append(hint).append(" !important;}\n");
-        b.append(":root{--ic-brand-accent:").append(accent).append(";}\n");
+        b.append(":root{--ic-brand-accent:").append(accent).append(";")
+                .append("--ic-welcome-card:").append(card).append(";")
+                .append("--ic-welcome-input:").append(bg2).append(";")
+                .append("--ic-welcome-border:").append(border).append(";")
+                .append("--ic-welcome-text:").append(text).append(";")
+                .append("--ic-welcome-sub:").append(sub).append(";")
+                .append("--ic-welcome-hint:").append(hint).append(";")
+                .append("--ic-welcome-soft:").append(accentSoft).append(";")
+                .append("--ic-welcome-on-soft:").append(accentText).append(";")
+                .append("--ic-welcome-radius:").append(radius).append(";")
+                .append("--ic-welcome-ctrl:").append(ctrlRadius).append(";}\n");
         b.append(extra).append("\n");
         return b.toString();
     }
 
     private static final String CSS =
             // ---------- 基础：M3 surface / onSurface / 字体 ----------
-            ":root{--ic-brand-accent:#415F91;}\n"
+            ":root{--ic-brand-accent:#415F91;--ic-welcome-card:#FFFFFF;--ic-welcome-input:#F3F4FA;"
+            + "--ic-welcome-border:#E1E2E9;--ic-welcome-text:#191C20;--ic-welcome-sub:#44474E;"
+            + "--ic-welcome-hint:#74777F;--ic-welcome-soft:#D6E3FF;--ic-welcome-on-soft:#001B3E;"
+            + "--ic-welcome-radius:24px;--ic-welcome-ctrl:16px;}\n"
             + "html{color-scheme:light;}\n"
             + "html,body,body.icty{background:#F9F9FF !important;color:#191C20 !important;}\n"
             + "body,body.icty{font-family:system-ui,-apple-system,\"MiSans\",\"MiSans VF\",\"MiSans Normal\",\"HarmonyOS Sans SC\",\"Noto Sans CJK SC\",\"Noto Sans SC\",\"Source Han Sans SC\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif !important;font-size:15px !important;line-height:1.6 !important;-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important;}\n"

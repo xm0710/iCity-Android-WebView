@@ -71,7 +71,7 @@ public class AccountCardController {
     private float targetProgress = 0f;
     private boolean expanded = false;
 
-    private TextView nickView, accView;
+    private TextView nickView, accView, hintView;
     private ImageView avatarView;
     private int radiusCollapsed, radiusExpanded;
 
@@ -96,6 +96,34 @@ public class AccountCardController {
 
     private boolean isM3() {
         return Glass.isM3(activity);
+    }
+
+    private SharedPreferences prefs() {
+        return activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** v0.51：收起态 / 展开态共用的账号显示兜底：未登录给登录引导，已登录但资料尚未同步回来时不显示空白卡片。 */
+    private String cardNickname() {
+        if (!LoginState.isLoggedIn(activity)) return "未登录";
+        SharedPreferences sp = prefs();
+        String nick = sp.getString(WidgetProvider.KEY_NICKNAME, "").trim();
+        String acc = sp.getString(WidgetProvider.KEY_ACCOUNT, "").trim();
+        if (!nick.isEmpty() && !"未登录".equals(nick)) return nick;
+        if (!acc.isEmpty()) return acc.startsWith("@") ? acc.substring(1) : acc;
+        return "iCity 用户";
+    }
+
+    private String cardAccount() {
+        if (!LoginState.isLoggedIn(activity)) return "登录 iCity 账号，同步日记与头像";
+        SharedPreferences sp = prefs();
+        String nick = sp.getString(WidgetProvider.KEY_NICKNAME, "").trim();
+        String acc = sp.getString(WidgetProvider.KEY_ACCOUNT, "").trim();
+        if (!acc.isEmpty()) return acc;
+        return (nick.isEmpty() || "未登录".equals(nick)) ? "正在同步账号信息…" : "已登录 iCity 账号";
+    }
+
+    private String cardHint() {
+        return LoginState.isLoggedIn(activity) ? "点击查看个人信息" : "点击查看与登录";
     }
 
     private GradientDrawable cardGradient() {
@@ -144,12 +172,8 @@ public class AccountCardController {
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(dp(14), 0, 0, 0);
 
-        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
-        String nick = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
-        String acc = sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]);
-
         nickView = new TextView(activity);
-        nickView.setText(nick);
+        nickView.setText(cardNickname());
         nickView.setTextSize(17);
         nickView.setTypeface(Typeface.DEFAULT_BOLD);
         nickView.setTextColor(Color.WHITE);
@@ -157,19 +181,19 @@ public class AccountCardController {
         texts.addView(nickView);
 
         accView = new TextView(activity);
-        accView.setText(acc);
+        accView.setText(cardAccount());
         accView.setTextSize(13);
         accView.setTextColor(0xDDFFFFFF);
         accView.setSingleLine(true);
         texts.addView(accView);
 
-        TextView hint = new TextView(activity);
-        hint.setText("点击查看个人信息");
-        hint.setTextSize(11);
-        hint.setTextColor(0xAAFFFFFF);
-        hint.setPadding(0, dp(6), 0, 0);
-        AppIcons.setEndIcon(hint, R.drawable.ic_v2_chevron_right, 0xAAFFFFFF, dp(2));
-        texts.addView(hint);
+        hintView = new TextView(activity);
+        hintView.setText(cardHint());
+        hintView.setTextSize(11);
+        hintView.setTextColor(0xAAFFFFFF);
+        hintView.setPadding(0, dp(6), 0, 0);
+        AppIcons.setEndIcon(hintView, R.drawable.ic_v2_chevron_right, 0xAAFFFFFF, dp(2));
+        texts.addView(hintView);
 
         inner.addView(texts, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -197,9 +221,9 @@ public class AccountCardController {
         // 从个人信息编辑返回时若卡片仍处于展开态，先无动画复位，避免详情层残留旧昵称/旧签名
         if (overlay != null) cleanupCollapsed();
         if (card == null || nickView == null) return;
-        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
-        nickView.setText(sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]));
-        accView.setText(sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]));
+        nickView.setText(cardNickname());
+        accView.setText(cardAccount());
+        if (hintView != null) hintView.setText(cardHint());
         // 从「个人信息编辑」换头像返回设置页时，收起态卡片同步换成新头像
         applyAvatar(avatarView);
     }
@@ -298,13 +322,12 @@ public class AccountCardController {
         s.setPadding(dp(18), dp(16), dp(18), dp(14));
         s.setBackground(cardGradient());
         TextView n = new TextView(activity);
-        SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
-        n.setText(sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]));
+        n.setText(cardNickname());
         n.setTextSize(17); n.setTypeface(Typeface.DEFAULT_BOLD);
         n.setTextColor(Color.WHITE); n.setSingleLine(true);
         s.addView(n);
         TextView a = new TextView(activity);
-        a.setText(sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]));
+        a.setText(cardAccount());
         a.setTextSize(13); a.setTextColor(0xDDFFFFFF);
         s.addView(a);
         return s;
@@ -317,11 +340,14 @@ public class AccountCardController {
         int dividerColor = m3 ? 0xFFC4C6D0 : (gxt ? 0xFF2F3B48 : 0xFFECECEC);
 
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
-        String nick = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
-        String acc = sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]);
-        String weather = sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]);
-        String bio = sp.getString(WidgetProvider.KEY_BIO, "").trim();
-        Bitmap avatarBm = loadAvatar();
+        final boolean loggedIn = LoginState.isLoggedIn(activity);
+        String nick = cardNickname();
+        String acc = cardAccount();
+        String weather = WidgetProvider.displayWeather(activity, sp);
+        String bio = loggedIn ? sp.getString(WidgetProvider.KEY_BIO, "").trim() : "";
+        Bitmap avatarBm = loggedIn ? loadAvatar() : null;
+        String rawNick = sp.getString(WidgetProvider.KEY_NICKNAME, "").trim();
+        String rawAcc = sp.getString(WidgetProvider.KEY_ACCOUNT, "").trim();
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
@@ -393,9 +419,8 @@ public class AccountCardController {
         nameRow.addView(nickTv, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        final boolean loggedIn = LoginState.isLoggedIn(activity);
         TextView edit = new TextView(activity);
-        edit.setText(loggedIn ? "个人信息编辑" : "登录后编辑");
+        edit.setText(loggedIn ? "个人信息编辑" : "去登录");
         edit.setTextSize(13);
         edit.setTextColor(Color.WHITE);
         edit.setGravity(Gravity.CENTER);
@@ -407,10 +432,10 @@ public class AccountCardController {
         edit.setBackground(eb);
         M3.type(activity, edit, M3.LABEL_LARGE);
         edit.setOnClickListener(v -> {
-            // v1.13：未登录 icity.ly 不允许编辑个人资料，提示后回首页登录
+            // v0.51：未登录时给出直白友好的登录引导，并回首页登录
             if (!LoginState.isLoggedIn(activity)) {
-                Toast.makeText(activity, "请先在首页登录 icity.ly，登录后才能编辑个人资料",
-                        Toast.LENGTH_LONG).show();
+                Toast.makeText(activity, "请先在首页登录 iCity 账号",
+                        Toast.LENGTH_SHORT).show();
                 collapse();
                 if (host != null) host.openHomeTab();
                 return;
@@ -439,7 +464,7 @@ public class AccountCardController {
         boolean hasBio = !bio.isEmpty();
         bioTv.setText(hasBio ? bio : (loggedIn
                 ? "还没有个性签名，点「个人信息编辑」写一句吧"
-                : "尚未登录 icity.ly，请先到首页登录后再编辑个人资料"));
+                : "登录 iCity 账号后，可以在这里设置头像、昵称和个性签名"));
         bioTv.setTextSize(13);
         bioTv.setTextColor(hasBio ? second : (second & 0x00FFFFFF) | 0x99000000);
         M3.type(activity, bioTv, M3.BODY_MEDIUM);
@@ -492,7 +517,9 @@ public class AccountCardController {
         box.addView(buildWidgetPreview(gxt, m3), prevLp);
 
         TextView prevHint = new TextView(activity);
-        prevHint.setText("预览使用当前小部件内容（昵称 / 日记 / 天气），可在 设置 → 编辑内容 修改");
+        prevHint.setText(loggedIn
+                ? "预览使用当前小部件内容（昵称 / 日记 / 天气），可在 设置 → 编辑内容 修改"
+                : "登录 iCity 账号后，小部件会显示你的昵称、最新日记与天气");
         prevHint.setTextSize(11);
         prevHint.setTextColor(second);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
@@ -504,17 +531,21 @@ public class AccountCardController {
         addSectionTitle(box, "数据概览", second);
         int diaryCount = DiaryStore.count(activity);
         int filled = 0;
-        if (!nick.trim().isEmpty()) filled++;
-        if (!acc.trim().isEmpty()) filled++;
+        if (!rawNick.isEmpty() && !"未登录".equals(rawNick)) filled++;
+        if (!rawAcc.isEmpty()) filled++;
         if (!bio.isEmpty()) filled++;
         if (avatarBm != null) filled++;
 
         LinearLayout stats = new LinearLayout(activity);
         stats.setOrientation(LinearLayout.HORIZONTAL);
-        stats.addView(statTile(String.valueOf(diaryCount), "往期日记 · 篇", accent, second, gxt),
-                statLp(0, 10));
-        stats.addView(statTile(filled + "/4（天气选填）", "资料完整度", accent, second, gxt),
-                statLp(0, 10));
+        if (loggedIn) {
+            stats.addView(statTile(String.valueOf(diaryCount), "往期日记 · 篇", accent, second, gxt),
+                    statLp(0, 10));
+            stats.addView(statTile(filled + "/4（天气选填）", "资料完整度", accent, second, gxt),
+                    statLp(0, 10));
+        } else {
+            stats.addView(statTile("未登录", "账号状态", accent, second, gxt), statLp(0, 10));
+        }
         stats.addView(statTile("v" + Updater.currentVersionName(activity), "当前版本", accent, second, gxt),
                 statLp(0, 0));
         LinearLayout.LayoutParams statsLp = new LinearLayout.LayoutParams(
@@ -543,10 +574,10 @@ public class AccountCardController {
     /** C：小部件预览卡——按当前主题与当前小部件内容渲染的迷你卡片。 */
     private View buildWidgetPreview(boolean gxt, boolean m3) {
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
-        String nick = sp.getString(WidgetProvider.KEY_NICKNAME, WidgetProvider.DEFAULTS[0]);
-        String acc = sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]);
-        String weather = sp.getString(WidgetProvider.KEY_WEATHER, WidgetProvider.DEFAULTS[3]);
-        String content = sp.getString(WidgetProvider.KEY_CONTENT, WidgetProvider.DEFAULTS[2]);
+        String nick = WidgetProvider.displayNickname(activity, sp);
+        String acc = WidgetProvider.displayAccount(activity, sp);
+        String weather = WidgetProvider.displayWeather(activity, sp);
+        String content = WidgetProvider.displayContent(activity, sp);
 
         int wPrimary = m3 ? 0xFF191C20 : (gxt ? 0xFFE7E9EA : 0xFF1A1A1A);
         int wSecond = m3 ? 0xFF44474E : (gxt ? 0xFF8B98A5 : 0xFF6B7280);
