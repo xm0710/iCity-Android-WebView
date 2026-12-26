@@ -79,7 +79,7 @@ public class AccountCardController {
         this.activity = activity;
         this.root = root;
         this.host = host;
-        radiusCollapsed = dp(isM3() ? 20 : 18);
+        radiusCollapsed = dp(Glass.RADIUS_CARD_DP);
         radiusExpanded = dp(0); // 展开到全屏，圆角归零
     }
 
@@ -559,17 +559,17 @@ public class AccountCardController {
         if (m3) {
             bg = new GradientDrawable();
             bg.setColor(0xFFF3F3FA);
-            bg.setCornerRadius(dp(16));
+            bg.setCornerRadius(dp(Glass.RADIUS_CARD_DP));
             bg.setStroke(Math.max(1, dp(1)), 0xFFC4C6D0);
         } else if (gxt) {
             bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     new int[]{0xFF1E2C3A, 0xFF16222E});
-            bg.setCornerRadius(dp(16));
+            bg.setCornerRadius(dp(Glass.RADIUS_CARD_DP));
             bg.setStroke(Math.max(1, dp(1)), 0xFF2F3B48);
         } else {
             bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     new int[]{0xFFFFFFFF, 0xFFF2F7FF});
-            bg.setCornerRadius(dp(16));
+            bg.setCornerRadius(dp(Glass.RADIUS_CARD_DP));
             bg.setStroke(Math.max(1, dp(1)), 0xFFE1EAF5);
         }
         card.setBackground(bg);

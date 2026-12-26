@@ -54,8 +54,9 @@ public class WidgetProvider extends AppWidgetProvider {
     private static final int DAY_BODY = 0xFF1A1A1A;        // 浅色模式正文（黑）
     private static final int DAY_SECOND = 0xFF9E9E9E;      // 浅色模式次要文字（灰）
 
+    // v0.49.11：移除写死的个人账号/昵称默认值，避免未登录或换账号时串号显示他人日记
     public static final String DEFAULTS[] = {
-        "希望永远自由", "@YuleBest", "我再也不要再当舔狗了", "肇庆市 25°C"
+        "未登录", "", "记录此刻的想法", "天气选填"
     };
 
     @Override

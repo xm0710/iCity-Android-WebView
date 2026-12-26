@@ -145,6 +145,19 @@ public class MainActivity extends NavActivity {
     private int homeSkeletonEpoch = 0;
     private boolean pullArmed = false;
     private float pullDownX = 0f, pullDownY = 0f;
+    // v0.49.11：太阳下拉刷新 + 极克制阴影 + 输入面板收起/键盘检测
+    private SunRefreshView sunRefresh;
+    private boolean pullTracking = false;
+    private boolean pullActive = false;
+    private boolean pullRefreshing = false;
+    private float pullDistancePx = 0f;
+    private int pullThresholdPx = 300, pullMaxPx = 480, pullRefreshOffsetPx = 168;
+    private long pullRefreshStartedAt = 0L;
+    private ValueAnimator pullAnim;
+    private ValueAnimator sunSpinAnim;
+    private ValueAnimator composerCloseAnim;
+    private boolean inlineClosing = false;
+    private int maxRootHeightPx = 0;
     private int lastHomeScrollY = 0;
     private boolean bottomNavCompact = false;
     private boolean topTabsCompact = false;
@@ -268,6 +281,11 @@ public class MainActivity extends NavActivity {
                     public void openHomeTab() {
                         if (tabs != null) tabs.selectTab(TAB_HOME, true);
                     }
+
+                    @Override
+                    public void onAccountCleared() {
+                        clearAccountScopedData(true);
+                    }
                 });
                 settingsPage.setBottomInset(navContentBottomInset());
                 return settingsPage.view();
@@ -278,6 +296,7 @@ public class MainActivity extends NavActivity {
                 // v0.49：离开首页时收起原生内联发布框并恢复网页原发布框（不弹窗）
                 if (tab != TAB_HOME) {
                     if (inlineComposer) closeComposer();
+                    cancelHomePullRefresh(false);
                     dismissHomeSkeletonImmediate();
                     setBottomNavCompact(false, false);
                     setTopTabsCompact(false, false);
@@ -302,6 +321,15 @@ public class MainActivity extends NavActivity {
         homeSkeleton.setVisibility(View.GONE);
         homeSkeleton.setAlpha(1f);
         root.addView(homeSkeleton, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // v0.49.11：下拉刷新太阳指示器（位于骨架屏之上、悬浮底栏之下）
+        pullThresholdPx = dip(100);
+        pullMaxPx = dip(160);
+        pullRefreshOffsetPx = dip(56);
+        sunRefresh = new SunRefreshView(this);
+        sunRefresh.setVisibility(View.GONE);
+        root.addView(sunRefresh, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // v1.24 按开发文档 §2.1：悬浮底栏叠在页面宿主之上（左右 12dp、底部 12dp + 系统安全区）
@@ -348,6 +376,8 @@ public class MainActivity extends NavActivity {
             int left, right, bottom;
             boolean ime = false;
             int imeBottom = 0;
+            int rh0 = root.getHeight();
+            if (!imeVisible && rh0 > maxRootHeightPx) maxRootHeightPx = rh0;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 android.graphics.Insets sb = insets.getInsets(
                         WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -355,7 +385,11 @@ public class MainActivity extends NavActivity {
                 right = sb.right;
                 bottom = sb.bottom;
                 ime = insets.isVisible(WindowInsets.Type.ime());
-                if (ime) imeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                // adjustResize 下部分 ROM 不派发 ime() 可见性：用根容器高度收缩兜底判断
+                boolean shrunk = rh0 > 0 && maxRootHeightPx > 0 && rh0 < maxRootHeightPx - dip(120);
+                ime = ime || shrunk;
+                if (ime) imeBottom = Math.max(insets.getInsets(WindowInsets.Type.ime()).bottom,
+                        shrunk ? Math.max(0, maxRootHeightPx - rh0) : 0);
             } else {
                 left = insets.getSystemWindowInsetLeft();
                 right = insets.getSystemWindowInsetRight();
@@ -403,6 +437,19 @@ public class MainActivity extends NavActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
+        // v0.49.11：部分 ROM 在 adjustResize 下只缩窗口不发 ime() insets，补一层全局布局兜底检测键盘
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            if (root == null) return;
+            int h = root.getHeight();
+            if (h <= 0) return;
+            if (!imeVisible && h > maxRootHeightPx) maxRootHeightPx = h;
+            boolean shrunk = maxRootHeightPx > 0 && h < maxRootHeightPx - dip(120);
+            if (shrunk && !imeVisible) {
+                onImeInsetsChanged(true, Math.max(0, maxRootHeightPx - h));
+            } else if (!shrunk && imeVisible) {
+                onImeInsetsChanged(false, 0);
+            }
+        });
         installMainBack();
         // v0.49：升级后立刻刷新已添加的小部件（否则桌面仍显示旧布局/旧日期），并跟随键盘/布局变化重排内联发布框
         refreshWidgets();
@@ -865,13 +912,15 @@ public class MainActivity extends NavActivity {
         panel.setPadding(dip(18), dip(16), dip(18), dip(16));
         // v0.48：面板表面跟随 UI 风格（Expressive 白瓷大圆角 / 杂志墨线纸片 / 手账虚线奶油 / Bento 白卡 / 玻璃半透明）
         panel.setBackground(Glass.sheet(this));
-        float elev;
-        if (UiStyle.isGlass(this)) elev = 14f;
-        else if (UiStyle.isBento(this)) elev = 10f;
-        else if (UiStyle.isJournal(this)) elev = 8f;
-        else if (UiStyle.isExpressive(this)) elev = 8f;
-        else elev = 4f;
-        panel.setElevation(dip((int) elev));
+        // v0.49.11：非常克制的轻微浮起（2dp 底部阴影，随主题圆角面板轮廓收敛，不扩散到两侧）
+        panel.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dip((int) Glass.RADIUS_SHEET_DP));
+                outline.setAlpha(0.55f);
+            }
+        });
+        panel.setElevation(dip(2));
         return panel;
     }
 
@@ -1099,14 +1148,16 @@ public class MainActivity extends NavActivity {
         prlp.gravity = Gravity.START;
         panel.addView(privacyRow, prlp);
 
-        // v0.49.9：添加照片 / 发布 同一行、等宽等高（各占 50%，发布按钮严格贴右）
+        // v0.49.11：添加照片 : 间距 : 发布 = 3 : 1 : 2（按内容区宽度比例分配，不写死 dp）
+        // 添加照片改浅棕细描边线框按钮；发布为跟随当前主题色的深色实心胶囊
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
         actionRow.setGravity(Gravity.CENTER_VERTICAL);
+        actionRow.setWeightSum(6f);
         attachButton = new TextView(this);
         attachButton.setText("添加照片 / 视频");
         attachButton.setTextSize(14);
-        attachButton.setTextColor(Glass.textPrimary(this));
+        attachButton.setTextColor(Glass.deepAccent(this));
         attachButton.setTypeface(UiStyle.typeface(this, false, true));
         attachButton.setGravity(Gravity.CENTER);
         attachButton.setIncludeFontPadding(false);
@@ -1115,11 +1166,14 @@ public class MainActivity extends NavActivity {
         attachButton.setPadding(dip(8), 0, dip(8), 0);
         attachButton.setClickable(true);
         attachButton.setFocusable(true);
-        AppIcons.setStartIcon(attachButton, R.drawable.ic_v2_photo_add, Glass.accent(this), dip(6));
-        attachButton.setBackground(Glass.ghostButton(this));
+        AppIcons.setStartIcon(attachButton, R.drawable.ic_v2_photo_add, Glass.deepAccent(this), dip(6));
+        attachButton.setBackground(Glass.outlineButton(this));
         attachButton.setOnClickListener(v -> openMediaPicker());
-        LinearLayout.LayoutParams attLp = new LinearLayout.LayoutParams(0, dip(46), 1f);
+        LinearLayout.LayoutParams attLp = new LinearLayout.LayoutParams(0, dip(46), 3f);
         actionRow.addView(attachButton, attLp);
+
+        View actionGap = new View(this);
+        actionRow.addView(actionGap, new LinearLayout.LayoutParams(0, 1, 1f));
 
         composerSubmit = new TextView(this);
         composerSubmit.setText("发布");
@@ -1131,15 +1185,14 @@ public class MainActivity extends NavActivity {
         composerSubmit.setMinHeight(0);
         composerSubmit.setMinimumHeight(0);
         composerSubmit.setPadding(dip(8), 0, dip(8), 0);
-        composerSubmit.setBackground(Glass.button(this));
+        composerSubmit.setBackground(Glass.solidButton(this));
         composerSubmit.setContentDescription("发布或保存");
         composerSubmit.setOnClickListener(v -> submitComposer());
-        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(0, dip(46), 1f);
-        subLp.leftMargin = dip(10);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(0, dip(46), 2f);
         actionRow.addView(composerSubmit, subLp);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        alp.topMargin = dip(8);
+        alp.topMargin = dip(10);
         panel.addView(actionRow, alp);
 
         // 预览条：已选照片/视频缩略图（左上角序号 = 发布后的展示顺序）+ 单个删除
@@ -1534,8 +1587,9 @@ public class MainActivity extends NavActivity {
      * 网页原框被宿主占位隐藏，页面在占位处留出与原生面板等高的空间；取消时恢复网页原框。
      */
     private void openInlineComposer() {
-        if (composerOpen) return;
+        if (composerOpen || inlineClosing) return;
         if (composerLayer == null) return;
+        cancelHomePullRefresh(false);
         if (tabs != null && tabs.getCurrentTab() != TAB_HOME) tabs.selectTab(TAB_HOME, true);
         if (customView != null) hideCustomView();
         if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS && settingsPage != null
@@ -2019,7 +2073,6 @@ public class MainActivity extends NavActivity {
         boolean wasInline = inlineComposer;
         inlineComposer = false;
         composerOpen = false;
-        resetComposerFillLayout();
         if (navBar != null) navBar.setPlusOpen(false);
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (imm != null && composerInput != null) imm.hideSoftInputFromWindow(composerInput.getWindowToken(), 0);
@@ -2027,25 +2080,56 @@ public class MainActivity extends NavActivity {
         if (composerTitleInput != null) composerTitleInput.clearFocus();
         applyBackdropBlur(false);
         if (wasInline) {
-            // v0.49：关闭原生内联编辑器，恢复网页原发布框并把面板恢复成底部弹层布局（供加号弹层复用）
-            if (webView != null) {
-                webView.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.setActive(false,0)", null);
-            }
-            if (composerScrim != null) composerScrim.setVisibility(View.VISIBLE);
-            if (composerHeaderRow != null) composerHeaderRow.setVisibility(View.VISIBLE);
-            if (composerScroll != null) {
+            // v0.49.11：内联发布面板收起动画（内容先淡出 ~110ms，高度 220ms 平滑收拢到折叠态高度，网页占位同步回落）
+            boolean canAnimate = composerScroll != null && composerScroll.getVisibility() == View.VISIBLE
+                    && composerScroll.getHeight() > dip(48) && !NavTransitions.isReducedMotion(this);
+            if (canAnimate) {
+                inlineClosing = true;
+                final int startH = composerScroll.getHeight();
+                int tail = inlineHostStartPx > 0 ? inlineHostStartPx : dip(54);
+                final int endH = Math.max(dip(46), Math.min(tail, startH));
+                if (webView != null && isCityUrl(webView.getUrl())) {
+                    float hCss = endH / getResources().getDisplayMetrics().density;
+                    webView.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.setHeight(" + hCss + ")", null);
+                }
+                if (inlineExpandAnim != null) {
+                    inlineExpandAnim.cancel();
+                    inlineExpandAnim = null;
+                }
+                if (composerCloseAnim != null) {
+                    composerCloseAnim.cancel();
+                    composerCloseAnim = null;
+                }
                 composerScroll.animate().cancel();
-                composerScroll.setAlpha(1f);
-                composerScroll.setTranslationY(0f);
-                composerScroll.setScaleX(1f);
-                composerScroll.setScaleY(1f);
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-                lp.setMargins(dip(14), 0, dip(14), dip(94));
-                composerScroll.setLayoutParams(lp);
+                composerScroll.animate().alpha(0f).setDuration(110L)
+                        .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
+                ValueAnimator anim = ValueAnimator.ofInt(startH, endH);
+                anim.setDuration(220L);
+                anim.setInterpolator(M3.emphasized());
+                anim.addUpdateListener(a -> {
+                    if (composerScroll == null || composerLayer == null) return;
+                    ViewGroup.LayoutParams raw = composerScroll.getLayoutParams();
+                    if (raw instanceof FrameLayout.LayoutParams) {
+                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
+                        lp.height = (Integer) a.getAnimatedValue();
+                        composerScroll.setLayoutParams(lp);
+                    }
+                });
+                final ValueAnimator thisAnim = anim;
+                anim.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(android.animation.Animator animation) {
+                        if (composerCloseAnim != thisAnim) return;
+                        composerCloseAnim = null;
+                        finishInlineComposerClose();
+                    }
+                });
+                composerCloseAnim = anim;
+                anim.start();
+                cleanupComposerDraftState();
+                return;
             }
-            composerLayer.setVisibility(View.GONE);
+            finishInlineComposerClose();
         } else {
             View hiding = modePanel != null && modePanel.getVisibility() == View.VISIBLE ? modePanel
                     : (composerScroll != null ? composerScroll : composerPanel);
@@ -2053,11 +2137,19 @@ public class MainActivity extends NavActivity {
                 hiding.animate().cancel();
                 hiding.animate().alpha(0f).translationY(dip(28)).setDuration(180).start();
             }
+            cleanupComposerDraftState();
+            if (modePanel != null) modePanel.setVisibility(View.GONE);
+            if (composerPanel != null) composerPanel.setVisibility(View.GONE);
+            if (composerScroll != null) composerScroll.setVisibility(View.GONE);
             composerLayer.postDelayed(() -> {
-                if (!composerOpen && composerLayer != null) composerLayer.setVisibility(View.GONE);
+                if (!composerOpen && composerLayer != null && !inlineClosing) composerLayer.setVisibility(View.GONE);
             }, 190);
+            finishComposerCommonReset();
         }
-        // 未保存的新增草稿文件清理（编辑已有灵感时只删本次新加的文件）
+    }
+
+    /** v0.49.11：清理本次未保存草稿与编辑状态（动画开始即可执行，不影响面板视觉）。 */
+    private void cleanupComposerDraftState() {
         if (!savedComposer) {
             for (MediaItem m : composerMedia) {
                 if (!editingOldFiles.contains(m.path)) InspirationStore.deleteQuietly(m.path);
@@ -2068,6 +2160,42 @@ public class MainActivity extends NavActivity {
         editingInspirationId = "";
         composerMode = 0;
         selectedMediaIndex = -1;
+        if (composerInput != null) composerInput.setText("");
+        if (composerTitleInput != null) composerTitleInput.setText("");
+    }
+
+    /** 内联面板收起动画结束：恢复网页原发布框、隐藏宿主层并复位布局。 */
+    private void finishInlineComposerClose() {
+        inlineClosing = false;
+        inlineComposer = false;
+        resetComposerFillLayout();
+        if (webView != null) {
+            webView.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.setActive(false,0)", null);
+        }
+        if (composerScrim != null) composerScrim.setVisibility(View.VISIBLE);
+        if (composerHeaderRow != null) composerHeaderRow.setVisibility(View.VISIBLE);
+        if (composerScroll != null) {
+            composerScroll.animate().cancel();
+            composerScroll.setAlpha(1f);
+            composerScroll.setTranslationY(0f);
+            composerScroll.setScaleX(1f);
+            composerScroll.setScaleY(1f);
+            if (composerScroll.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) composerScroll.getLayoutParams();
+                lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+                lp.setMargins(dip(14), 0, dip(14), dip(94) + navBottomInsetPx);
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            }
+            composerScroll.setVisibility(View.GONE);
+        }
+        if (modePanel != null) modePanel.setVisibility(View.GONE);
+        if (composerPanel != null) composerPanel.setVisibility(View.GONE);
+        if (composerLayer != null) composerLayer.setVisibility(View.GONE);
+        finishComposerCommonReset();
+    }
+
+    private void finishComposerCommonReset() {
         inlineLastContentH = 0;
         inlineHostStartPx = 0;
         inlineRectReady = false;
@@ -2076,11 +2204,6 @@ public class MainActivity extends NavActivity {
             inlineExpandAnim.cancel();
             inlineExpandAnim = null;
         }
-        if (composerInput != null) composerInput.setText("");
-        if (composerTitleInput != null) composerTitleInput.setText("");
-        if (modePanel != null) modePanel.setVisibility(View.GONE);
-        if (composerPanel != null) composerPanel.setVisibility(View.GONE);
-        if (composerScroll != null) composerScroll.setVisibility(View.GONE);
         setBottomNavCompact(false, false);
         setTopTabsCompact(false, false);
         if (!imeVisible && navBar != null && navBar.getVisibility() != View.VISIBLE) {
@@ -2738,44 +2861,264 @@ public class MainActivity extends NavActivity {
         });
     }
 
+    /** v0.49.11：下拉刷新不再叠加骨架屏（首次进入仍保留骨架屏），改为原地太阳动效 + reload。 */
     private void refreshHomeWithSkeleton() {
         if (webView == null) return;
         if (tabs != null && tabs.getCurrentTab() != TAB_HOME) return;
-        homeSkeletonPending = true;
-        showHomeSkeletonImmediate();
+        homeSkeletonPending = false;
         if (isHomeUrl(webView.getUrl())) webView.reload();
         else webView.loadUrl(HOME_URL);
     }
 
-    /** 首页内容在顶部继续下拉超过 72dp 时触发刷新：先淡入骨架屏再 reload。 */
+    private void applyPullDistance(float d) {
+        pullDistancePx = d;
+        float p = Math.min(1f, d / Math.max(1f, pullThresholdPx));
+        boolean ready = d >= pullThresholdPx;
+        if (webView != null) webView.setTranslationY(d);
+        if (sunRefresh != null) {
+            sunRefresh.setVisibility(View.VISIBLE);
+            float centerY = d * 0.42f + dip(14);
+            float scale = 0.52f + 0.48f * Math.min(1f, d / pullThresholdPx);
+            float pulse = ready ? 0.5f + 0.5f * (float) Math.sin(SystemClock.uptimeMillis() / 90.0) : 0f;
+            sunRefresh.update(centerY, scale, 0f, Math.min(1f, d / dip(36)), pulse, false);
+        }
+    }
+
+    private void startHomePullRefresh() {
+        if (pullRefreshing || webView == null) return;
+        pullRefreshing = true;
+        pullActive = false;
+        pullArmed = false;
+        pullRefreshStartedAt = SystemClock.uptimeMillis();
+        pullDistancePx = pullRefreshOffsetPx;
+        if (pullAnim != null) pullAnim.cancel();
+        // 松手后内容平滑停在 56dp 刷新区域、太阳固定在顶部并开始旋转/呼吸
+        ValueAnimator settle = ValueAnimator.ofFloat(webView.getTranslationY(), pullRefreshOffsetPx);
+        settle.setDuration(180L);
+        settle.setInterpolator(M3.emphasized());
+        settle.addUpdateListener(a -> {
+            if (webView == null) return;
+            float y = (Float) a.getAnimatedValue();
+            webView.setTranslationY(y);
+            float pulse = 0.5f + 0.5f * (float) Math.sin(SystemClock.uptimeMillis() / 140.0);
+            if (sunRefresh != null) {
+                sunRefresh.setVisibility(View.VISIBLE);
+                sunRefresh.update(pullRefreshOffsetPx * 0.50f, 1.0f + pulse * 0.05f, 0f, 1f, 0f, true);
+            }
+        });
+        pullAnim = settle;
+        settle.start();
+        startSunSpin();
+        if (isHomeUrl(webView.getUrl())) webView.reload();
+        else webView.loadUrl(HOME_URL);
+        // 兜底：极端情况下页面不回调 onPageFinished，6.5s 后自动结束刷新
+        if (root != null) root.postDelayed(() -> {
+            if (pullRefreshing && SystemClock.uptimeMillis() - pullRefreshStartedAt >= 6200L) finishHomePullRefresh();
+        }, 6500L);
+    }
+
+    private void startSunSpin() {
+        if (sunRefresh == null) return;
+        if (sunSpinAnim != null) sunSpinAnim.cancel();
+        final long startAt = SystemClock.uptimeMillis();
+        ValueAnimator spin = ValueAnimator.ofFloat(0f, 1f);
+        spin.setDuration(900L);
+        spin.setRepeatCount(ValueAnimator.INFINITE);
+        spin.setInterpolator(new android.view.animation.LinearInterpolator());
+        spin.addUpdateListener(a -> {
+            if (!pullRefreshing || sunRefresh == null || webView == null) return;
+            float t = (Float) a.getAnimatedValue(); // 0..1 循环
+            long now = SystemClock.uptimeMillis();
+            float breathe = 0.5f + 0.5f * (float) Math.sin((now - startAt) / 180.0 * Math.PI);
+            float rotation = t * 360f;
+            float y = webView.getTranslationY();
+            sunRefresh.setVisibility(View.VISIBLE);
+            sunRefresh.update(Math.max(dip(22), y * 0.50f), 0.94f + breathe * 0.08f, rotation, 1f, 0f, true);
+        });
+        sunSpinAnim = spin;
+        spin.start();
+    }
+
+    /** 页面加载完成（首页）时结束下拉刷新：太阳落入淡出，刷新区向上收起，内容复位。 */
+    private void onHomePullRefreshPageFinished() {
+        if (!pullRefreshing) return;
+        if (root != null) root.postDelayed(this::finishHomePullRefresh, 140L);
+    }
+
+    private void finishHomePullRefresh() {
+        if (!pullRefreshing) return;
+        pullRefreshing = false;
+        if (sunSpinAnim != null) {
+            sunSpinAnim.cancel();
+            sunSpinAnim = null;
+        }
+        if (webView == null) {
+            if (sunRefresh != null) sunRefresh.setVisibility(View.GONE);
+            return;
+        }
+        float fromY = webView.getTranslationY();
+        final float startRot = 0f;
+        ValueAnimator out = ValueAnimator.ofFloat(0f, 1f);
+        out.setDuration(300L);
+        out.setInterpolator(M3.emphasized());
+        out.addUpdateListener(a -> {
+            float f = (Float) a.getAnimatedValue();
+            if (webView != null) webView.setTranslationY(fromY * (1f - f));
+            if (sunRefresh != null && webView != null) {
+                float y = Math.max(dip(10), webView.getTranslationY() * 0.5f);
+                // 前 45% 轻落，后 55% 淡出
+                float drop = f < 0.45f ? (f / 0.45f) : 1f;
+                float alpha = f < 0.45f ? 1f : Math.max(0f, 1f - (f - 0.45f) / 0.55f);
+                sunRefresh.update(y + drop * dip(12), 0.92f - drop * 0.22f,
+                        startRot + f * 90f, alpha, 0f, false);
+            }
+        });
+        out.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (webView != null) webView.setTranslationY(0f);
+                if (sunRefresh != null) {
+                    sunRefresh.update(-dip(40), 0.5f, 0f, 0f, 0f, false);
+                    sunRefresh.setVisibility(View.GONE);
+                }
+                pullDistancePx = 0f;
+                pullActive = false;
+                pullArmed = false;
+            }
+        });
+        if (pullAnim != null) pullAnim.cancel();
+        pullAnim = out;
+        out.start();
+    }
+
+    /** 取消未达阈值的下拉/中途切换页：带阻尼平滑回弹，太阳回落淡出。 */
+    private void cancelHomePullRefresh(boolean animate) {
+        if (sunSpinAnim != null && !pullRefreshing) {
+            sunSpinAnim.cancel();
+            sunSpinAnim = null;
+        }
+        if (!animate) {
+            pullActive = false;
+            pullArmed = false;
+            pullTracking = false;
+            pullDistancePx = 0f;
+            if (webView != null) webView.setTranslationY(0f);
+            if (sunRefresh != null) {
+                sunRefresh.update(-dip(40), 0.5f, 0f, 0f, 0f, false);
+                sunRefresh.setVisibility(View.GONE);
+            }
+            return;
+        }
+        if (webView == null || webView.getTranslationY() <= 1f) {
+            cancelHomePullRefresh(false);
+            return;
+        }
+        pullActive = false;
+        pullArmed = false;
+        if (pullAnim != null) pullAnim.cancel();
+        final float from = webView.getTranslationY();
+        ValueAnimator back = ValueAnimator.ofFloat(from, 0f);
+        back.setDuration(280L);
+        back.setInterpolator(new android.view.animation.PathInterpolator(0.18f, 0.86f, 0.22f, 1f));
+        back.addUpdateListener(a -> {
+            if (webView == null) return;
+            float y = (Float) a.getAnimatedValue();
+            webView.setTranslationY(y);
+            if (sunRefresh != null) {
+                float f = from > 0 ? Math.max(0f, y / from) : 0f;
+                sunRefresh.update(Math.max(-dip(30), y * 0.42f + dip(14) * f), 0.52f + 0.32f * f, 0f, f, 0f, false);
+            }
+        });
+        back.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (webView != null) webView.setTranslationY(0f);
+                if (sunRefresh != null) {
+                    sunRefresh.update(-dip(40), 0.5f, 0f, 0f, 0f, false);
+                    sunRefresh.setVisibility(View.GONE);
+                }
+                pullDistancePx = 0f;
+            }
+        });
+        pullAnim = back;
+        back.start();
+    }
+
+    /** v0.49.11：首页顶部下拉刷新（100 CSS px 阈值、阻尼跟随、达阈值弹跳提示、刷新中太阳旋转+内容下移 56dp）。 */
     private void setupHomePullRefresh() {
         if (webView == null) return;
         webView.setOnTouchListener((v, ev) -> {
-            if (tabs == null || tabs.getCurrentTab() != TAB_HOME || composerOpen
-                    || imeVisible || homeSkeletonShowing) {
+            if (tabs == null || tabs.getCurrentTab() != TAB_HOME || composerOpen || inlineClosing
+                    || imeVisible || homeSkeletonShowing || pullRefreshing) {
+                pullTracking = false;
+                pullActive = false;
                 pullArmed = false;
                 return false;
             }
             int action = ev.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
+                pullActive = false;
                 pullArmed = false;
+                pullTracking = false;
                 pullDownX = ev.getX();
                 pullDownY = ev.getY();
+                pullDistancePx = 0f;
             } else if (action == MotionEvent.ACTION_MOVE) {
-                if (webView.canScrollVertically(-1) || webView.getScrollY() > dip(2)) {
-                    pullArmed = false;
-                } else {
-                    float dy = ev.getY() - pullDownY;
-                    float dx = ev.getX() - pullDownX;
-                    if (dy > dip(72) && Math.abs(dy) > Math.abs(dx) * 1.45f) pullArmed = true;
+                float dx = ev.getX() - pullDownX;
+                float dy = ev.getY() - pullDownY;
+                if (!pullActive) {
+                    boolean atTop = !webView.canScrollVertically(-1) && webView.getScrollY() <= dip(2);
+                    if (dy > dip(10) && Math.abs(dy) > Math.abs(dx) * 1.35f && atTop && webView.getTranslationY() <= 1f) {
+                        pullActive = true;
+                        pullTracking = true;
+                        pullArmed = false;
+                        if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                }
+                if (pullActive) {
+                    if (webView.canScrollVertically(-1) && dy <= pullDistancePx) {
+                        cancelHomePullRefresh(true);
+                        return true;
+                    }
+                    float raw = Math.max(0f, dy * 0.62f);
+                    float damped;
+                    if (raw <= pullThresholdPx) damped = raw;
+                    else {
+                        float extra = raw - pullThresholdPx;
+                        float room = Math.max(1f, pullMaxPx - pullThresholdPx);
+                        damped = pullThresholdPx + room * (1f - (float) Math.exp(-extra / room));
+                    }
+                    damped = Math.min(damped, pullMaxPx);
+                    boolean wasArmed = pullArmed;
+                    pullArmed = damped >= pullThresholdPx;
+                    if (pullArmed && !wasArmed) {
+                        // 达到阈值：轻微弹跳/闪烁提示可松手
+                        if (sunRefresh != null) {
+                            if (sunRefresh.animate() != null) sunRefresh.animate().cancel();
+                            sunRefresh.setScaleX(1.08f);
+                            sunRefresh.setScaleY(1.08f);
+                            sunRefresh.animate().scaleX(1f).scaleY(1f).setDuration(160L)
+                                    .setInterpolator(M3.emphasized()).start();
+                        }
+                    }
+                    applyPullDistance(damped);
+                    return true;
                 }
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                if (pullArmed && action == MotionEvent.ACTION_UP) {
-                    pullArmed = false;
-                    refreshHomeWithSkeleton();
-                } else {
-                    pullArmed = false;
+                if (pullActive) {
+                    boolean fire = pullArmed && action == MotionEvent.ACTION_UP && pullDistancePx >= pullThresholdPx;
+                    pullActive = false;
+                    pullTracking = false;
+                    if (fire) {
+                        startHomePullRefresh();
+                    } else {
+                        cancelHomePullRefresh(true);
+                    }
+                    return true;
                 }
+                pullActive = false;
+                pullArmed = false;
+                pullTracking = false;
             }
             return false;
         });
@@ -2876,6 +3219,8 @@ public class MainActivity extends NavActivity {
                     }
                     view.evaluateJavascript(LoginState.PROBE_JS,
                             value -> LoginState.onProbeResult(getApplicationContext(), value));
+                    // v0.49.11：以当前网页真实登录账号为准同步昵称/账号/头像，登录态变化时清理旧账号的本地日记缓存
+                    if (ActionConfig.actionForUrl(url) == ActionConfig.HOME) syncWebAccount(view);
                     // v1.19：若刚从其它标签页来发日记，首页加载完成后自动提交
                     if (pendingDirectPost && ActionConfig.actionForUrl(url) == ActionConfig.HOME) {
                         view.postDelayed(() -> performDirectPost(), 350);
@@ -2887,6 +3232,7 @@ public class MainActivity extends NavActivity {
                     }
                 }
                 if (homeSkeletonShowing) onHomePageLoadFinished(view, url);
+                if (pullRefreshing && isHomeUrl(url)) onHomePullRefreshPageFinished();
             }
 
             @Override
@@ -3236,5 +3582,129 @@ public class MainActivity extends NavActivity {
             webView.destroy();
         }
         super.onDestroy();
+    }
+
+
+    // ===== v0.49.11：网页真实登录账号同步 & 账号隔离清理 =====
+
+    private void syncWebAccount(final WebView view) {
+        if (view == null) return;
+        view.evaluateJavascript(LoginState.PROFILE_PROBE_JS, value -> applyWebAccountProbe(value));
+    }
+
+    private void applyWebAccountProbe(String value) {
+        String json = DiaryScraper.unquote(value);
+        if (json == null || json.isEmpty()) return;
+        try {
+            JSONObject o = new JSONObject(json);
+            boolean loggedIn = o.optBoolean("loggedIn", false);
+            String handle = o.optString("handle", "").trim();
+            String avatar = o.optString("avatar", "").trim();
+            SharedPreferences sp = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE);
+            String oldAcc = sp.getString(WidgetProvider.KEY_ACCOUNT, "");
+            String oldNick = sp.getString(WidgetProvider.KEY_NICKNAME, "");
+            LoginState.setLoggedIn(this, loggedIn);
+            if (!loggedIn || handle.isEmpty()) {
+                if (!loggedIn) clearAccountScopedData(false);
+                return;
+            }
+            String acc = "@" + handle;
+            boolean changed = !acc.equalsIgnoreCase(oldAcc);
+            SharedPreferences.Editor e = sp.edit();
+            e.putString(WidgetProvider.KEY_ACCOUNT, acc);
+            if (changed) {
+                // 账号变了：不沿用上一个账号的昵称、签名、头像与往期日记
+                e.remove(WidgetProvider.KEY_BIO);
+                e.remove(WidgetProvider.KEY_DIARY_DATE);
+                e.putString(WidgetProvider.KEY_NICKNAME, handle);
+                DiaryStore.clear(this);
+                deleteAvatarLocal();
+                if (diaryPage != null) diaryPage.onAccountChanged();
+            } else if (oldNick == null || oldNick.isEmpty()) {
+                e.putString(WidgetProvider.KEY_NICKNAME, handle);
+            }
+            e.apply();
+            if (changed && avatar != null && !avatar.isEmpty()) downloadAccountAvatar(avatar, acc);
+            refreshAccountCardOnly();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void deleteAvatarLocal() {
+        try {
+            File f = new File(getFilesDir(), "widget_avatar_local.png");
+            if (f.exists()) f.delete();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void downloadAccountAvatar(final String url, final String acc) {
+        new Thread(() -> {
+            InputStream in = null;
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(5000);
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 iCityApp");
+                in = conn.getInputStream();
+                final Bitmap bm = BitmapFactory.decodeStream(in);
+                if (bm == null) return;
+                runOnUiThread(() -> {
+                    String cur = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
+                            .getString(WidgetProvider.KEY_ACCOUNT, "");
+                    if (!acc.equalsIgnoreCase(cur)) return;
+                    try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "widget_avatar_local.png"))) {
+                        bm.compress(Bitmap.CompressFormat.PNG, 100, out);
+                    } catch (Throwable ignored) {
+                    }
+                    refreshAccountCardOnly();
+                });
+            } catch (Throwable ignored) {
+            } finally {
+                try { if (in != null) in.close(); } catch (Throwable ignored) {}
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
+    }
+
+    /** 清除账号态：登录 Cookie/网页存储（可选）、账号偏好、头像、签名与往期日记缓存。 */
+    private void clearAccountScopedData(boolean clearWebLogin) {
+        if (clearWebLogin) {
+            try {
+                CookieManager cm = CookieManager.getInstance();
+                cm.removeAllCookies(null);
+                cm.flush();
+                android.webkit.WebStorage.getInstance().deleteAllData();
+                clearCacheDir(getCacheDir());
+            } catch (Throwable ignored) {
+            }
+        }
+        LoginState.setLoggedIn(this, false);
+        SharedPreferences sp = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE);
+        sp.edit().remove(WidgetProvider.KEY_ACCOUNT).remove(WidgetProvider.KEY_NICKNAME)
+                .remove(WidgetProvider.KEY_BIO).remove(WidgetProvider.KEY_DIARY_DATE).apply();
+        deleteAvatarLocal();
+        DiaryStore.clear(this);
+        if (diaryPage != null) diaryPage.onAccountChanged();
+        refreshAccountCardOnly();
+        refreshWidgets();
+        if (clearWebLogin && webView != null) {
+            webView.loadUrl(HOME_URL);
+        }
+    }
+
+    private void clearCacheDir(File dir) {
+        if (dir == null || !dir.exists()) return;
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if (child.isDirectory()) clearCacheDir(child);
+            else child.delete();
+        }
+    }
+
+    private void refreshAccountCardOnly() {
+        if (settingsPage != null) settingsPage.refreshAccountCard();
     }
 }

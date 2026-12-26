@@ -48,6 +48,9 @@ final class SettingsPage {
         void openUpdatePage();
 
         void openHomeTab();
+
+        /** v0.49.11：清除网页缓存 / 登录态后同步清理账号资料、头像与往期日记缓存。 */
+        void onAccountCleared();
     }
 
     private final Activity activity;
@@ -150,6 +153,11 @@ final class SettingsPage {
     }
 
     // ===== 生命周期回调（由 MainActivity 转发） =====
+
+    /** v0.49.11：网页账号同步/清理后刷新顶部账号卡片。 */
+    void refreshAccountCard() {
+        if (accountCard != null) accountCard.refresh();
+    }
 
     /** 页面回到前台（从二级页返回 / 切到设置标签）：刷新主题文案、更新提示与账号卡片。 */
     void onShown() {
@@ -887,13 +895,22 @@ final class SettingsPage {
     private void confirmClearCache() {
         new AlertDialog.Builder(activity)
                 .setTitle("清除网页缓存")
-                .setMessage("将清除 iCity 网页缓存（不会删除登录状态）。继续？")
+                .setMessage("将清除 iCity 网页缓存并退出当前网页登录，同时清理本地保存的账号资料、头像与往期日记缓存。继续？")
                 .setPositiveButton("清除", (d, w) -> {
                     try {
-                        CookieManager.getInstance().flush();
+                        CookieManager cm = CookieManager.getInstance();
+                        cm.removeAllCookies(null);
+                        cm.flush();
                         WebStorage.getInstance().deleteAllData();
+                        try {
+                            android.webkit.WebViewDatabase wdb = android.webkit.WebViewDatabase.getInstance(activity);
+                            wdb.clearFormData();
+                            wdb.clearHttpAuthUsernamePassword();
+                        } catch (Throwable ignored) {
+                        }
                         clearCache(activity.getCacheDir());
-                        Toast.makeText(activity, "缓存已清除", Toast.LENGTH_SHORT).show();
+                        if (host != null) host.onAccountCleared();
+                        Toast.makeText(activity, "网页缓存与登录状态已清除", Toast.LENGTH_SHORT).show();
                     } catch (Exception e) {
                         Toast.makeText(activity, "清除失败", Toast.LENGTH_SHORT).show();
                     }

@@ -26,6 +26,12 @@ import android.widget.TextView;
  */
 public final class Glass {
 
+    /** v0.49.11：全 App 统一圆角梯度（小控件 12dp / 卡片 20dp / 面板 28dp / 胶囊圆形全圆角）。 */
+    public static final float RADIUS_SMALL_DP = 12f;
+    public static final float RADIUS_CARD_DP = 20f;
+    public static final float RADIUS_SHEET_DP = 28f;
+    public static final float RADIUS_CAPSULE_DP = 999f;
+
     private Glass() {
     }
 
@@ -151,68 +157,68 @@ public final class Glass {
     /** 卡片：各风格专属表面（Expressive 22dp 大圆角 / 杂志 6dp 墨线 / 手账虚线贴纸 / Bento 24dp / 玻璃 24dp 半透明）。 */
     public static Drawable card(Context c) {
         if (UiStyle.isEditorial(c)) {
-            return flat(c, 6f,
+            return flat(c, RADIUS_CARD_DP,
                     attr(c, R.attr.icityCardBg, 0xFFFFFDF8),
                     attr(c, R.attr.icityCardStroke, 0xFFD8CFBE));
         }
         if (UiStyle.isJournal(c)) {
-            return dashed(c, 20f,
+            return dashed(c, RADIUS_CARD_DP,
                     attr(c, R.attr.icityCardBg, 0xFFFFFDF7),
                     attr(c, R.attr.icityCardStroke, 0xFFE6D5B8), 1.2f, 6f, 4f);
         }
         if (UiStyle.isBento(c)) {
-            return flat(c, 24f,
+            return flat(c, RADIUS_CARD_DP,
                     attr(c, R.attr.icityCardBg, 0xFFFFFFFF),
                     attr(c, R.attr.icityCardStroke, 0xFFDEE4F0));
         }
         if (UiStyle.isExpressive(c)) {
-            return flat(c, 22f,
+            return flat(c, RADIUS_CARD_DP,
                     attr(c, R.attr.icityCardBg, 0xFFFFFFFF),
                     attr(c, R.attr.icityCardStroke, 0xFFD9DDEA));
         }
         if (UiStyle.isIcity(c)) {
             // 6 号 iCity 原版：白色实色卡片 + 细灰蓝描边（12dp 小圆角）
-            return flat(c, 12f,
+            return flat(c, RADIUS_CARD_DP,
                     attr(c, R.attr.icityCardBg, 0xFFFFFFFF),
                     attr(c, R.attr.icityCardStroke, 0xFFE4E8EF));
         }
         if (isM3(c)) {
-            return flat(c, 16f,
+            return flat(c, RADIUS_CARD_DP,
                     attr(c, R.attr.icityCardBg, 0xFFF3F3FA),
                     attr(c, R.attr.icityOutlineVariant, 0xFFC4C6D0));
         }
-        return surface(c, 24f, 0.90f, 0.62f);
+        return surface(c, RADIUS_CARD_DP, 0.90f, 0.62f);
     }
 
     /** 输入框 / 轻量表面：各风格圆角与填充不同；杂志为白底墨线，手账为奶油虚线。 */
     public static Drawable field(Context c) {
         if (UiStyle.isEditorial(c)) {
-            return flat(c, 4f, 0xFFFFFFFF, attr(c, R.attr.icityCardStroke, 0xFFD8CFBE));
+            return flat(c, RADIUS_SMALL_DP, 0xFFFFFFFF, attr(c, R.attr.icityCardStroke, 0xFFD8CFBE));
         }
         if (UiStyle.isJournal(c)) {
-            return dashed(c, 16f, 0xFFF7EDDB,
+            return dashed(c, RADIUS_SMALL_DP, 0xFFF7EDDB,
                     attr(c, R.attr.icityCardStroke, 0xFFE6D5B8), 1.1f, 5f, 3f);
         }
         if (UiStyle.isBento(c)) {
-            return flat(c, 16f, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFDEE3EF), 0);
+            return flat(c, RADIUS_SMALL_DP, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFDEE3EF), 0);
         }
         if (UiStyle.isExpressive(c)) {
-            return flat(c, 16f, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFE2E4F0), 0);
+            return flat(c, RADIUS_SMALL_DP, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFE2E4F0), 0);
         }
         if (UiStyle.isIcity(c)) {
             // 6 号 iCity 原版：浅灰输入框，8dp 圆角无描边
-            return flat(c, 8f, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFECEFF3), 0);
+            return flat(c, RADIUS_SMALL_DP, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFECEFF3), 0);
         }
         if (isM3(c)) {
-            return flat(c, 12f, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9), 0);
+            return flat(c, RADIUS_SMALL_DP, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9), 0);
         }
-        return surface(c, 18f, 0.78f, 0.46f);
+        return surface(c, RADIUS_SMALL_DP, 0.78f, 0.46f);
     }
 
     /** 胶囊（标签/次级按钮底）：Expressive / Bento 全圆角 tonal；杂志小圆角；手账虚线贴纸。 */
     public static Drawable pill(Context c) {
         if (UiStyle.isEditorial(c)) {
-            return flat(c, 3f, attr(c, R.attr.icitySecondaryContainer, 0xFFEFE9DC),
+            return flat(c, RADIUS_SMALL_DP, attr(c, R.attr.icitySecondaryContainer, 0xFFEFE9DC),
                     attr(c, R.attr.icityOutlineVariant, 0xFFDCD4C4));
         }
         if (UiStyle.isJournal(c)) {
@@ -227,7 +233,7 @@ public final class Glass {
         }
         if (UiStyle.isIcity(c)) {
             // 6 号 iCity 原版：淡天蓝小标签
-            return flat(c, 8f, attr(c, R.attr.icitySecondaryContainer, 0xFFEAF3FD), 0);
+            return flat(c, RADIUS_CAPSULE_DP, attr(c, R.attr.icitySecondaryContainer, 0xFFEAF3FD), 0);
         }
         if (isM3(c)) {
             return flat(c, 999f, attr(c, R.attr.icitySecondaryContainer, 0xFFDAE2F9), 0);
@@ -238,22 +244,22 @@ public final class Glass {
     /** 底部弹出的发布/选择面板表面（v0.48：随风格变化）。 */
     public static Drawable sheet(Context c) {
         if (UiStyle.isEditorial(c)) {
-            return flat(c, 8f, 0xFFFFFDF8, 0xFF1B1A17);
+            return flat(c, RADIUS_SHEET_DP, 0xFFFFFDF8, 0xFF1B1A17);
         }
         if (UiStyle.isJournal(c)) {
-            return dashed(c, 26f, 0xFFFFFBF1, 0xFFD9C3A0, 1.4f, 7f, 4f);
+            return dashed(c, RADIUS_SHEET_DP, 0xFFFFFBF1, 0xFFD9C3A0, 1.4f, 7f, 4f);
         }
         if (UiStyle.isBento(c)) {
-            return flat(c, 30f, 0xFFFFFFFF, attr(c, R.attr.icityOutlineVariant, 0xFFDCE2EE));
+            return flat(c, RADIUS_SHEET_DP, 0xFFFFFFFF, attr(c, R.attr.icityOutlineVariant, 0xFFDCE2EE));
         }
         if (UiStyle.isExpressive(c)) {
-            return flat(c, 30f, 0xFFFDFCFF, attr(c, R.attr.icityOutlineVariant, 0xFFD9DDEA));
+            return flat(c, RADIUS_SHEET_DP, 0xFFFDFCFF, attr(c, R.attr.icityOutlineVariant, 0xFFD9DDEA));
         }
         if (UiStyle.isIcity(c)) {
             // 6 号 iCity 原版：白色面板 + 细边 + 16dp 圆角
-            return flat(c, 16f, 0xFFFFFFFF, attr(c, R.attr.icityOutlineVariant, 0xFFE4E8EF));
+            return flat(c, RADIUS_SHEET_DP, 0xFFFFFFFF, attr(c, R.attr.icityOutlineVariant, 0xFFE4E8EF));
         }
-        return surface(c, 28f, 0.92f, 0.78f);
+        return surface(c, RADIUS_SHEET_DP, 0.92f, 0.78f);
     }
 
     private static GradientDrawable solid(int color) {
@@ -423,6 +429,37 @@ public final class Glass {
         }
         Drawable base = pill(c);
         return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), base, null);
+    }
+
+    /** v0.49.11：跟随当前主题色的深色实心主按钮（发布），白字，全圆角胶囊。 */
+    public static Drawable solidButton(Context c) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(deepAccent(c));
+        g.setCornerRadius(dp(c, RADIUS_CAPSULE_DP));
+        return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), g, null);
+    }
+
+    /** v0.49.11：线框按钮（添加照片）——透明或极浅底 + 浅棕细描边 + 全圆角胶囊。 */
+    public static Drawable outlineButton(Context c) {
+        int accent = accent(c);
+        int line = mix(attr(c, R.attr.icityCardStroke, 0xFFD9C3A0), 0xFFB79A73, 0.55f);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0x0FA47C4F);
+        g.setCornerRadius(dp(c, RADIUS_CAPSULE_DP));
+        g.setStroke(Math.max(1, dp(c, 1f)), (line & 0x00FFFFFF) | 0x99000000);
+        return new RippleDrawable(ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x22000000), g, null);
+    }
+
+    /** v0.49.11：主题强调色压深一档，保证白字对比度。 */
+    public static int deepAccent(Context c) {
+        int a = accent(c);
+        int lum = (Color.red(a) * 299 + Color.green(a) * 587 + Color.blue(a) * 114) / 1000;
+        return mix(a, 0xFF000000, lum > 170 ? 0.30f : (lum > 130 ? 0.20f : 0.10f));
+    }
+
+    /** v0.49.11：展开面板极克制的底部阴影色（随主题强调色微调）。 */
+    public static int softShadowColor(Context c) {
+        return (deepAccent(c) & 0x00FFFFFF) | 0x1F000000;
     }
 
     /** 两色线性混合（weight 为 toward 占比 0..1）。 */

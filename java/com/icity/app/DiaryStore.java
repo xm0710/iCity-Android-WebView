@@ -30,6 +30,16 @@ public final class DiaryStore {
         return new File(c.getFilesDir(), FILE_NAME);
     }
 
+    /** v0.49.11：换账号 / 退出登录 / 清理缓存时删除当前账号的往期日记本地缓存。 */
+    public static void clear(Context c) {
+        if (c == null) return;
+        try {
+            File f = file(c);
+            if (f.exists()) f.delete();
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static List<Diary> load(Context c) {
         List<Diary> out = new ArrayList<Diary>();
         File f = file(c);

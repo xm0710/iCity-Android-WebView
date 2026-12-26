@@ -212,12 +212,41 @@ final class DiaryPage {
         });
     }
 
+    /** v0.49.11：网页登录账号变化 / 清缓存后，清空当前账号列表并重新同步（绝不再回退到写死的账号）。 */
+    void onAccountChanged() {
+        if (destroyed) return;
+        ui.removeCallbacksAndMessages(null);
+        syncing = false;
+        pageHandled = false;
+        if (fetchWeb != null) fetchWeb.stopLoading();
+        all.clear();
+        emptyNeedLogin = false;
+        if (!LoginState.isLoggedIn(activity)) {
+            finishSync("尚未登录 icity.ly：请先到首页登录，再回来点「同步」");
+            return;
+        }
+        emptyMsg = "正在同步往期日记…";
+        statusMsg = "正在同步往期日记…";
+        if (statusView != null) statusView.setText(statusMsg);
+        if (syncButton != null) {
+            syncButton.setEnabled(true);
+            syncButton.setAlpha(1f);
+        }
+        renderList();
+        startSync(true);
+    }
+
     private void startSync(boolean silent) {
         if (destroyed || syncing) return;
         SharedPreferences sp = activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE);
-        String account = sp.getString(WidgetProvider.KEY_ACCOUNT, WidgetProvider.DEFAULTS[1]).trim();
+        String account = sp.getString(WidgetProvider.KEY_ACCOUNT, "").trim();
         String user = account.startsWith("@") ? account.substring(1) : account;
-        if (user.isEmpty()) user = WidgetProvider.DEFAULTS[1].substring(1);
+        if (user.isEmpty() || !LoginState.isLoggedIn(activity)) {
+            all.clear();
+            emptyNeedLogin = true;
+            finishSync("尚未登录 icity.ly：请先到首页登录，再回来点「同步」");
+            return;
+        }
 
         // 个人日记时间线：/u/<账号>/posts（第 1 页，之后的翻页由页面内抓取脚本按站点游标完成）
         baseUrl = "https://icity.ly/u/" + Uri.encode(user) + "/posts";

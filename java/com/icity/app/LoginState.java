@@ -33,6 +33,26 @@ public final class LoginState {
                     + "return '-1';"
                     + "}catch(e){return '-1';}})()";
 
+    /**
+     * v0.49.11：读取当前网页真实登录账号（不依赖任何写死的默认账号）。
+     * 返回 JSON 字符串：{loggedIn, handle, avatar}；未登录时 handle 为空。
+     */
+    public static final String PROFILE_PROBE_JS =
+            "(function(){try{var d=document;"
+                    + "if(d.querySelector('form[action*=\"/users/sign_in\"]')"
+                    + "||/开始使用网页版|登入用的密码/.test((d.body&&d.body.innerText)||''))"
+                    + "return JSON.stringify({loggedIn:false,handle:'',avatar:''});"
+                    + "var h='',av='',i;"
+                    + "var links=d.querySelectorAll('.navbar a[href^=\"/u/\"],.post-composer a.avatar[href^=\"/u/\"]');"
+                    + "for(i=0;i<links.length;i++){var href=links[i].getAttribute('href')||'';"
+                    + "var hh=href.indexOf('/u/')===0?href.substring(3):'';"
+                    + "if(hh!==''){h=hh.split('/')[0].split('?')[0].split('#')[0];try{h=decodeURIComponent(h);}catch(e1){}break;}}"
+                    + "var im=d.querySelector('.navbar img.avatar,.post-composer a.avatar img');"
+                    + "if(im&&im.src)av=String(im.src);"
+                    + "var so=d.querySelector('a[href*=\"sign_out\"],a[href*=\"/logout\"]');"
+                    + "return JSON.stringify({loggedIn:!!(h||so),handle:h,avatar:av});"
+                    + "}catch(e){return JSON.stringify({loggedIn:false,handle:'',avatar:''});}})()";
+
     public static boolean isLoggedIn(Context c) {
         if (c == null) return false;
         SharedPreferences sp = c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
