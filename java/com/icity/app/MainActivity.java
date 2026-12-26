@@ -3753,17 +3753,22 @@ public class MainActivity extends NavActivity {
         if (json == null || json.isEmpty()) return;
         try {
             JSONObject o = new JSONObject(json);
+            String state = o.optString("state", "unknown");
             boolean loggedIn = o.optBoolean("loggedIn", false);
             String handle = o.optString("handle", "").trim();
             String avatar = o.optString("avatar", "").trim();
             SharedPreferences sp = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE);
             String oldAcc = sp.getString(WidgetProvider.KEY_ACCOUNT, "");
             String oldNick = sp.getString(WidgetProvider.KEY_NICKNAME, "");
-            LoginState.setLoggedIn(this, loggedIn);
-            if (!loggedIn || handle.isEmpty()) {
-                if (!loggedIn) clearAccountScopedData(false);
+            // v0.49.13：页面未加载完/结构暂缺时返回 unknown，绝不清空已缓存账号，避免组件和日记闪「未登录」
+            if (!"in".equals(state) && !"out".equals(state)) return;
+            if ("out".equals(state) || !loggedIn || handle.isEmpty()) {
+                if ("out".equals(state) && (!oldAcc.isEmpty() || LoginState.isLoggedIn(this))) {
+                    clearAccountScopedData(false);
+                }
                 return;
             }
+            LoginState.setLoggedIn(this, true);
             String acc = "@" + handle;
             boolean changed = !acc.equalsIgnoreCase(oldAcc);
             SharedPreferences.Editor e = sp.edit();
@@ -3775,13 +3780,15 @@ public class MainActivity extends NavActivity {
                 e.putString(WidgetProvider.KEY_NICKNAME, handle);
                 DiaryStore.clear(this);
                 deleteAvatarLocal();
-                if (diaryPage != null) diaryPage.onAccountChanged();
             } else if (oldNick == null || oldNick.isEmpty()) {
                 e.putString(WidgetProvider.KEY_NICKNAME, handle);
             }
             e.apply();
+            if (changed || oldNick == null || oldNick.isEmpty()) refreshWidgets();
             if (changed && avatar != null && !avatar.isEmpty()) downloadAccountAvatar(avatar, acc);
             refreshAccountCardOnly();
+            // v0.49.13：即使账号没变，也通知日记页在「未登录」态自动恢复同步（不再需要手动点同步）
+            if (diaryPage != null) diaryPage.onAccountAvailable();
         } catch (Exception ignored) {
         }
     }

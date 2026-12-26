@@ -39,9 +39,11 @@ public final class LoginState {
      */
     public static final String PROFILE_PROBE_JS =
             "(function(){try{var d=document;"
+                    + "var p=(location&&location.pathname)||'';"
                     + "if(d.querySelector('form[action*=\"/users/sign_in\"]')"
-                    + "||/开始使用网页版|登入用的密码/.test((d.body&&d.body.innerText)||''))"
-                    + "return JSON.stringify({loggedIn:false,handle:'',avatar:''});"
+                    + "||d.querySelector('input[name=\"icty_user[login]\"],input[name=\"icty_user[password]\"]')"
+                    + "||p.indexOf('/users/sign_in')===0||p==='/welcome')"
+                    + "return JSON.stringify({loggedIn:false,state:'out',handle:'',avatar:''});"
                     + "var h='',av='',i;"
                     + "var links=d.querySelectorAll('.navbar a[href^=\"/u/\"],.post-composer a.avatar[href^=\"/u/\"]');"
                     + "for(i=0;i<links.length;i++){var href=links[i].getAttribute('href')||'';"
@@ -49,14 +51,18 @@ public final class LoginState {
                     + "if(hh!==''){h=hh.split('/')[0].split('?')[0].split('#')[0];try{h=decodeURIComponent(h);}catch(e1){}break;}}"
                     + "var im=d.querySelector('.navbar img.avatar,.post-composer a.avatar img');"
                     + "if(im&&im.src)av=String(im.src);"
-                    + "var so=d.querySelector('a[href*=\"sign_out\"],a[href*=\"/logout\"]');"
-                    + "return JSON.stringify({loggedIn:!!(h||so),handle:h,avatar:av});"
-                    + "}catch(e){return JSON.stringify({loggedIn:false,handle:'',avatar:''});}})()";
+                    + "var so=d.querySelector('a[href*=\"sign_out\"],a[href*=\"/logout\"],a[href*=\"/users/sign_out\"]');"
+                    + "var feed=d.querySelector('ul.posts-list>li,ul.activities-list>li,.comment,form[action*=\"/posts\"]');"
+                    + "if(!h&&!so&&!feed)return JSON.stringify({loggedIn:false,state:'unknown',handle:'',avatar:''});"
+                    + "return JSON.stringify({loggedIn:!!(h||so),state:(h||so)?'in':'unknown',handle:h,avatar:av});"
+                    + "}catch(e){return JSON.stringify({loggedIn:false,state:'unknown',handle:'',avatar:''});}})()";
 
     public static boolean isLoggedIn(Context c) {
         if (c == null) return false;
         SharedPreferences sp = c.getSharedPreferences(WidgetProvider.PREFS, Context.MODE_PRIVATE);
-        return sp.getBoolean(KEY_LOGGED_IN, false);
+        // v0.49.13：账号缓存仍在时视为已登录，避免首页探测瞬时抖动把日记页打成「未登录」
+        return sp.getBoolean(KEY_LOGGED_IN, false)
+                || !sp.getString(WidgetProvider.KEY_ACCOUNT, "").trim().isEmpty();
     }
 
     public static void setLoggedIn(Context c, boolean loggedIn) {

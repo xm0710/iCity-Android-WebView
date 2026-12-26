@@ -212,6 +212,13 @@ final class DiaryPage {
         });
     }
 
+    /** v0.49.13：首页账号探测成功后，如果日记页此前停在「未登录」，自动恢复同步。 */
+    void onAccountAvailable() {
+        if (destroyed || syncing) return;
+        if (!emptyNeedLogin) return;
+        onAccountChanged();
+    }
+
     /** v0.49.11：网页登录账号变化 / 清缓存后，清空当前账号列表并重新同步（绝不再回退到写死的账号）。 */
     void onAccountChanged() {
         if (destroyed) return;
@@ -444,7 +451,8 @@ final class DiaryPage {
         name.setText(account);
         // v0.49.12：账号名英文改常规字重，颜色改为不透明但更柔和的浅色，避免粗黑压住正文
         name.setTextSize(15);
-        name.setTypeface(UiStyle.typeface(activity, false, false));
+        // v0.49.13：只把日记名字加重为中等字重，@账号与其它英文保持轻量
+        name.setTypeface(UiStyle.typeface(activity, false, true));
         int softName = Glass.mix(primary, 0xFFFFFFFF, 0.42f);
         name.setTextColor((softName & 0x00FFFFFF) | 0xFF000000);
         name.setLetterSpacing(0.01f);
