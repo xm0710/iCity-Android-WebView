@@ -22,6 +22,10 @@ import android.text.TextUtils;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 public class WidgetProvider extends AppWidgetProvider {
 
     public static final String PREFS = "icity_widget_prefs";
@@ -30,6 +34,7 @@ public class WidgetProvider extends AppWidgetProvider {
     public static final String KEY_CONTENT = "content";
     public static final String KEY_WEATHER = "weather";
     public static final String KEY_BIO = "bio";         // 个性签名（个人信息编辑页维护）
+    public static final String KEY_DIARY_DATE = "diary_date"; // v0.48：小部件底部显示的发布日记日期（yyyy-MM-dd）
     public static final String KEY_THEME = "theme";
     public static final String THEME_NATIVE = "native"; // 原生浏览器风（KWGT 模板）
     public static final String THEME_GXT = "gxt";       // 谷歌·推特风（Material You）
@@ -106,6 +111,11 @@ public class WidgetProvider extends AppWidgetProvider {
         String account = sp.getString(KEY_ACCOUNT, DEFAULTS[1]);
         String content = sp.getString(KEY_CONTENT, DEFAULTS[2]);
         String weather = sp.getString(KEY_WEATHER, DEFAULTS[3]);
+        // v0.48：底部显示所存日记的发布日记日期（不是当前时间）；手动编辑未带日期时回退为今天
+        String diaryDate = sp.getString(KEY_DIARY_DATE, "");
+        if (diaryDate == null || diaryDate.trim().isEmpty()) {
+            diaryDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+        }
         String theme = sp.getString(KEY_THEME, THEME_NATIVE);
         boolean gxt = THEME_GXT.equals(theme);
         boolean m3 = THEME_M3.equals(theme);
@@ -142,6 +152,7 @@ public class WidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_weather, hasWeather ? weather.trim() : "");
         Spanned contentSpan = buildContentSpan(content, night, gxt);
         views.setTextViewText(R.id.widget_content, contentSpan);
+        views.setTextViewText(R.id.widget_time, diaryDate);
 
         // ===== 运行时强制设色（修复深色模式被强制反色成黑字）=====
         // 按主题选择配色；gxt 主题标题/导航为 Google 蓝；M3 主题用 M3 颜色角色（primary / onSurface / onSurfaceVariant）

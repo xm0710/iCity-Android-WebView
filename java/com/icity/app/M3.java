@@ -48,9 +48,9 @@ public final class M3 {
         return Glass.isM3(c);
     }
 
-    /** 仅在 M3 主题下套用 M3 字阶；其他主题保持原有字号/字重（不影响既有视觉）。 */
+    /** 套用字阶；v0.48 起 5 套 UI 风格都由同一字阶驱动，字体家族按风格切换（Expressive/Bento 粗黑、杂志衬线、手账暖衬线）。 */
     public static void type(Context c, TextView tv, int role) {
-        if (c == null || tv == null || !isM3(c)) return;
+        if (c == null || tv == null) return;
         float size;
         boolean medium = false;
         float spacing = 0f;
@@ -112,7 +112,9 @@ public final class M3 {
         }
         tv.setTextSize(size);
         tv.setLetterSpacing(spacing);
-        tv.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        boolean heading = role == DISPLAY_SMALL || role == HEADLINE_MEDIUM || role == HEADLINE_SMALL
+                || role == TITLE_LARGE || role == TITLE_MEDIUM || role == TITLE_SMALL;
+        tv.setTypeface(UiStyle.typeface(c, heading, medium));
     }
 
     /** M3 Expressive 弹性插值（结尾轻微回弹）。 */

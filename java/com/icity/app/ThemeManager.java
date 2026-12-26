@@ -41,30 +41,42 @@ public final class ThemeManager {
         return ThemeColors.isCustom(colorOf(c));
     }
 
-    /** 主题 + 颜色的变化签名（如 "m3:blue"；自定义含色值），用于判断是否需要重绘界面。 */
+    /** 主题 + 颜色的变化签名（如 "expressive:m3:blue"；自定义含色值），用于判断是否需要重绘界面。 */
     public static String signatureOf(Context c) {
         String color = colorOf(c);
+        String base = UiStyle.current(c) + ":" + themeOf(c) + ":" + color;
         if (ThemeColors.isCustom(color)) {
-            return themeOf(c) + ":" + color + ":" + Integer.toHexString(ThemeColors.customOf(color));
+            return base + ":" + Integer.toHexString(ThemeColors.customOf(color));
         }
-        return themeOf(c) + ":" + color;
+        return base;
     }
 
     public static boolean isGxt(Context c) {
-        return WidgetProvider.THEME_GXT.equals(themeOf(c));
+        return WidgetProvider.THEME_GXT.equals(themeOf(c)) && UiStyle.isGlass(c);
     }
 
-    /** v1.13：是否 Material 3 主题。 */
+    /** v1.13：是否 Material 3 主题（1 号 Expressive / 4 号 Bento 共用 M3 字阶与反馈；2 号玻璃可叠加 M3）。 */
     public static boolean isM3(Context c) {
-        return WidgetProvider.THEME_M3.equals(themeOf(c));
+        boolean m3Theme = WidgetProvider.THEME_M3.equals(themeOf(c));
+        if (UiStyle.isExpressive(c) || UiStyle.isBento(c)) return true;
+        if (UiStyle.isGlass(c)) return m3Theme;
+        return false;
     }
 
     /** 必须在 setContentView 之前调用（通常在 onCreate 最前面）；运行时再次调用可在重绘前换新主题/颜色。 */
     public static void apply(Activity activity) {
         String t = themeOf(activity);
-        boolean gxt = WidgetProvider.THEME_GXT.equals(t);
+        boolean gxt = WidgetProvider.THEME_GXT.equals(t) && UiStyle.isGlass(activity);
         int base;
-        if (gxt) {
+        if (UiStyle.isExpressive(activity)) {
+            base = R.style.AppTheme_Expressive;
+        } else if (UiStyle.isEditorial(activity)) {
+            base = R.style.AppTheme_Editorial;
+        } else if (UiStyle.isBento(activity)) {
+            base = R.style.AppTheme_Bento;
+        } else if (UiStyle.isJournal(activity)) {
+            base = R.style.AppTheme_Journal;
+        } else if (gxt) {
             base = R.style.AppTheme_Gxt;
         } else if (WidgetProvider.THEME_M3.equals(t)) {
             base = R.style.AppTheme_M3;

@@ -457,7 +457,12 @@ public final class DiaryScraper {
                     + "if(!title){title=icClean(document.title||'').replace(/\\s*[-·|].*$/,'');}"
                     + "if(content.length>1000){content=content.slice(0,1000);}"
                     + "if(!content){return JSON.stringify({error:'empty'});}"
-                    + "return JSON.stringify({title:title,account:account,content:content,avatar:avatar});"
+                    // v0.48：抓取当前日记的发布日期（供小部件底部显示「发布日记的日期」，不再显示当前时间）
+                    + "var date='';"
+                    + "if(item&&item.ts){date=icFmtMs(item.ts).substring(0,10);}"
+                    + "else if(item&&item.time){var dm=String(item.time).match(/(\\d{4})[\\-\\/.年](\\d{1,2})[\\-\\/.月](\\d{1,2})/);if(dm){date=dm[1]+'-'+icPad2(parseInt(dm[2],10))+'-'+icPad2(parseInt(dm[3],10));}}"
+                    + "if(!date){date=icFmtMs((new Date()).getTime()).substring(0,10);}"
+                    + "return JSON.stringify({title:title,account:account,content:content,avatar:avatar,date:date});"
                     + "}catch(e){return JSON.stringify({error:String((e&&e.message)||e)});}"
                     + "})()";
 

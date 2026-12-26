@@ -119,9 +119,14 @@ public class SaveImageActivity extends Activity {
         weatherView.setText(hasWeather ? weather.trim() : "");
         weatherView.setTextColor(second);
 
-        // 离屏 View 未挂到窗口，TextClock 不会自动刷新，这里直接写入当前时间文本
+        // v0.48：底部显示所存日记的发布日记日期（不是当前时间）
         TextView timeView = root.findViewById(R.id.widget_time);
-        timeView.setText(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date()));
+        String diaryDate = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE)
+                .getString(WidgetProvider.KEY_DIARY_DATE, "");
+        if (diaryDate == null || diaryDate.trim().isEmpty()) {
+            diaryDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+        }
+        timeView.setText(diaryDate);
         timeView.setTextColor(second);
 
         ((TextView) root.findViewById(R.id.widget_like_text)).setTextColor(second);

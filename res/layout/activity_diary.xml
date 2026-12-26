@@ -65,7 +65,7 @@
                     android:paddingRight="16dp"
                     android:paddingTop="9dp"
                     android:paddingBottom="9dp"
-                    android:text="⟳ 同步"
+                    android:text="同步"
                     android:textSize="13sp"
                     android:textColor="?attr/icityAccent" />
             </LinearLayout>

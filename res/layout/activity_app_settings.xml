@@ -65,14 +65,15 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <TextView
+                    <ImageView
+                        android:id="@+id/icon_theme"
                         android:layout_width="34dp"
                         android:layout_height="34dp"
                         android:background="@drawable/settings_icon_bg"
-                        android:gravity="center"
-                        android:text="★"
-                        android:textSize="18sp"
-                        android:textColor="#FFFFFF" />
+                        android:padding="7dp"
+                        android:src="@drawable/ic_v2_palette"
+                        android:tint="#FFFFFF"
+                        android:contentDescription="外观" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -88,13 +89,13 @@
                         android:text="主题 · 导航栏"
                         android:textSize="13sp"
                         android:textColor="?attr/icityAccent" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingLeft="4dp"
-                        android:text="›"
-                        android:textSize="22sp"
-                        android:textColor="?attr/icityTextHint" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginLeft="4dp"
+                        android:src="@drawable/ic_v2_chevron_right"
+                        android:tint="?attr/icityTextHint"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp"
@@ -108,14 +109,15 @@
                     android:gravity="center_vertical"
                     android:paddingTop="14dp"
                     android:paddingBottom="14dp">
-                    <TextView
+                    <ImageView
+                        android:id="@+id/icon_app_name"
                         android:layout_width="34dp"
                         android:layout_height="34dp"
                         android:background="@drawable/settings_icon_bg"
-                        android:gravity="center"
-                        android:text="◆"
-                        android:textSize="17sp"
-                        android:textColor="#FFFFFF" />
+                        android:padding="7dp"
+                        android:src="@drawable/ic_v2_edit"
+                        android:tint="#FFFFFF"
+                        android:contentDescription="应用名称" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -130,13 +132,13 @@
                         android:text="iCity"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingLeft="4dp"
-                        android:text="›"
-                        android:textSize="22sp"
-                        android:textColor="?attr/icityTextHint" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginLeft="4dp"
+                        android:src="@drawable/ic_v2_chevron_right"
+                        android:tint="?attr/icityTextHint"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp"
@@ -150,14 +152,15 @@
                     android:gravity="center_vertical"
                     android:paddingTop="14dp"
                     android:paddingBottom="14dp">
-                    <TextView
+                    <ImageView
+                        android:id="@+id/icon_language"
                         android:layout_width="34dp"
                         android:layout_height="34dp"
                         android:background="@drawable/settings_icon_bg"
-                        android:gravity="center"
-                        android:text="文"
-                        android:textSize="16sp"
-                        android:textColor="#FFFFFF" />
+                        android:padding="7dp"
+                        android:src="@drawable/ic_v2_globe"
+                        android:tint="#FFFFFF"
+                        android:contentDescription="语言" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -172,13 +175,13 @@
                         android:text="简体中文"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingLeft="4dp"
-                        android:text="›"
-                        android:textSize="22sp"
-                        android:textColor="?attr/icityTextHint" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginLeft="4dp"
+                        android:src="@drawable/ic_v2_chevron_right"
+                        android:tint="?attr/icityTextHint"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp"
@@ -196,14 +199,15 @@
                     android:background="@drawable/row_ripple"
                     android:clickable="true"
                     android:focusable="true">
-                    <TextView
+                    <ImageView
+                        android:id="@+id/icon_hide_nav"
                         android:layout_width="34dp"
                         android:layout_height="34dp"
                         android:background="@drawable/settings_icon_bg"
-                        android:gravity="center"
-                        android:text="◐"
-                        android:textSize="16sp"
-                        android:textColor="#FFFFFF" />
+                        android:padding="7dp"
+                        android:src="@drawable/ic_v2_hide_nav"
+                        android:tint="#FFFFFF"
+                        android:contentDescription="隐藏网页底部入口" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -244,14 +248,15 @@
                     android:background="@drawable/row_ripple"
                     android:clickable="true"
                     android:focusable="true">
-                    <TextView
+                    <ImageView
+                        android:id="@+id/icon_widget"
                         android:layout_width="34dp"
                         android:layout_height="34dp"
                         android:background="@drawable/settings_icon_bg"
-                        android:gravity="center"
-                        android:text="■"
-                        android:textSize="17sp"
-                        android:textColor="#FFFFFF" />
+                        android:padding="7dp"
+                        android:src="@drawable/ic_v2_widget"
+                        android:tint="#FFFFFF"
+                        android:contentDescription="小组件" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -266,13 +271,13 @@
                         android:text="编辑内容"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingLeft="4dp"
-                        android:text="›"
-                        android:textSize="22sp"
-                        android:textColor="?attr/icityTextHint" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginLeft="4dp"
+                        android:src="@drawable/ic_v2_chevron_right"
+                        android:tint="?attr/icityTextHint"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp"
@@ -289,14 +294,15 @@
                     android:background="@drawable/row_ripple"
                     android:clickable="true"
                     android:focusable="true">
-                    <TextView
+                    <ImageView
+                        android:id="@+id/icon_cache"
                         android:layout_width="34dp"
                         android:layout_height="34dp"
                         android:background="@drawable/settings_icon_bg"
-                        android:gravity="center"
-                        android:text="●"
-                        android:textSize="17sp"
-                        android:textColor="#FFFFFF" />
+                        android:padding="7dp"
+                        android:src="@drawable/ic_v2_cache"
+                        android:tint="#FFFFFF"
+                        android:contentDescription="数据" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -311,13 +317,13 @@
                         android:text="清除网页缓存"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingLeft="4dp"
-                        android:text="›"
-                        android:textSize="22sp"
-                        android:textColor="?attr/icityTextHint" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginLeft="4dp"
+                        android:src="@drawable/ic_v2_chevron_right"
+                        android:tint="?attr/icityTextHint"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
             </com.icity.app.GlassCard>
 
@@ -343,14 +349,15 @@
                     android:background="@drawable/row_ripple"
                     android:clickable="true"
                     android:focusable="true">
-                    <TextView
+                    <ImageView
+                        android:id="@+id/icon_update"
                         android:layout_width="34dp"
                         android:layout_height="34dp"
                         android:background="@drawable/settings_icon_bg"
-                        android:gravity="center"
-                        android:text="↑"
-                        android:textSize="18sp"
-                        android:textColor="#FFFFFF" />
+                        android:padding="7dp"
+                        android:src="@drawable/ic_v2_update"
+                        android:tint="#FFFFFF"
+                        android:contentDescription="软件更新" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -363,16 +370,16 @@
                         android:id="@+id/update_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="当前版本 0.47"
+                        android:text="当前版本 0.48"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingLeft="4dp"
-                        android:text="›"
-                        android:textSize="22sp"
-                        android:textColor="?attr/icityTextHint" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginLeft="4dp"
+                        android:src="@drawable/ic_v2_chevron_right"
+                        android:tint="?attr/icityTextHint"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp"
@@ -389,14 +396,15 @@
                     android:background="@drawable/row_ripple"
                     android:clickable="true"
                     android:focusable="true">
-                    <TextView
+                    <ImageView
+                        android:id="@+id/icon_info"
                         android:layout_width="34dp"
                         android:layout_height="34dp"
                         android:background="@drawable/settings_icon_bg"
-                        android:gravity="center"
-                        android:text="ⓘ"
-                        android:textSize="17sp"
-                        android:textColor="#FFFFFF" />
+                        android:padding="7dp"
+                        android:src="@drawable/ic_v2_info"
+                        android:tint="#FFFFFF"
+                        android:contentDescription="应用介绍" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -411,13 +419,13 @@
                         android:text="本应用说明"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingLeft="4dp"
-                        android:text="›"
-                        android:textSize="22sp"
-                        android:textColor="?attr/icityTextHint" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginLeft="4dp"
+                        android:src="@drawable/ic_v2_chevron_right"
+                        android:tint="?attr/icityTextHint"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp"
@@ -434,14 +442,15 @@
                     android:background="@drawable/row_ripple"
                     android:clickable="true"
                     android:focusable="true">
-                    <TextView
+                    <ImageView
+                        android:id="@+id/icon_license"
                         android:layout_width="34dp"
                         android:layout_height="34dp"
                         android:background="@drawable/settings_icon_bg"
-                        android:gravity="center"
-                        android:text="♥"
-                        android:textSize="17sp"
-                        android:textColor="#FFFFFF" />
+                        android:padding="7dp"
+                        android:src="@drawable/ic_v2_heart"
+                        android:tint="#FFFFFF"
+                        android:contentDescription="开源许可" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -456,13 +465,13 @@
                         android:text="Apache 2.0"
                         android:textSize="13sp"
                         android:textColor="?attr/icityTextSecondary" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingLeft="4dp"
-                        android:text="›"
-                        android:textSize="22sp"
-                        android:textColor="?attr/icityTextHint" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginLeft="4dp"
+                        android:src="@drawable/ic_v2_chevron_right"
+                        android:tint="?attr/icityTextHint"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
             </com.icity.app.GlassCard>
 
@@ -471,7 +480,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:text="iCity 0.47 · 个人封装版"
+                android:text="iCity 0.48 · 个人封装版"
                 android:textSize="12sp"
                 android:textColor="?attr/icityTextHint"
                 android:layout_marginTop="8dp" />

@@ -22,6 +22,7 @@ import android.webkit.CookieManager;
 import android.webkit.WebStorage;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -91,6 +92,13 @@ final class SettingsPage {
         pageRoot.setBackground(Glass.page(activity));
         // v1.16 自定义颜色：XML 里写死 ?attr/icityAccent 的文字/图标底/进度条就地换成动态色
         Glass.tintAccentTree(activity, content);
+        // v0.48：设置页行图标按当前 UI 风格套底块（便当彩色块 / 手账虚线贴纸 / 杂志无底色 / 玻璃半透明 / Expressive 主题容器）
+        int[] iconIds = {R.id.icon_theme, R.id.icon_app_name, R.id.icon_language, R.id.icon_hide_nav,
+                R.id.icon_widget, R.id.icon_cache, R.id.icon_update, R.id.icon_info, R.id.icon_license};
+        for (int i = 0; i < iconIds.length; i++) {
+            ImageView iv = content.findViewById(iconIds[i]);
+            UiStyle.styleIconTile(activity, iv, i);
+        }
 
         scroll = content.findViewById(R.id.settings_scroll);
         applyBottomInset();
@@ -187,8 +195,8 @@ final class SettingsPage {
         if (content == null) return;
         String theme = ThemeManager.themeOf(activity);
         if (themeValue != null) {
-            // v1.15：主题 + 颜色一起显示（如「Material 3 · 松绿」；v1.16 自定义显示「自定义 #RRGGBB」）
-            themeValue.setText(themeLabel(theme) + " · " + colorLabel(ThemeManager.colorOf(activity)));
+            // v0.48：显示「界面风格 · 颜色」（如「1号 Expressive · 松绿」）；风格内部已含主题基底
+            themeValue.setText(UiStyle.shortLabel(activity) + " · " + colorLabel(ThemeManager.colorOf(activity)));
         }
         TextView title = content.findViewById(R.id.settings_title);
         M3.type(activity, title, M3.HEADLINE_SMALL);
@@ -218,10 +226,71 @@ final class SettingsPage {
         box.setPadding(pad, Glass.dp(activity, 8), pad, Glass.dp(activity, 4));
         box.setMinimumWidth(Glass.dp(activity, 280));
 
-        box.addView(dialogSection("主题"), dialogLp(0));
+        // ===== v0.48：界面风格 1~5 号（动作接口不变，只换配色 / 形状 / 字体 / 图标容器 / 底栏材质）=====
+        box.addView(dialogSection("界面风格"), dialogLp(0));
+        int sAccent = Glass.accent(activity);
+        int sContainer = Glass.attr(activity, R.attr.icityPrimaryContainer, 0xFFD6E3FF);
+        int sOn = Glass.attr(activity, R.attr.icityOnPrimaryContainer, 0xFF001B3E);
+        int sOff = Glass.attr(activity, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9);
+        TextView[] styleChips = new TextView[UiStyle.IDS.length];
+        final Runnable[] refreshStyleChips = new Runnable[1];
+        refreshStyleChips[0] = () -> {
+            String cur = UiStyle.current(activity);
+            for (int i = 0; i < UiStyle.IDS.length; i++) {
+                TextView chip = styleChips[i];
+                if (chip == null) continue;
+                boolean sel = UiStyle.IDS[i].equals(cur);
+                chip.setTextColor(sel ? sOn : Glass.textSecondary(activity));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(Glass.dp(activity, 14));
+                bg.setColor(sel ? sContainer : sOff);
+                if (sel) bg.setStroke(Math.max(1, Glass.dp(activity, 1)), sAccent);
+                chip.setBackground(bg);
+            }
+        };
+        // 3 + 3 两行排列，保证每个名字都能读全（含 iCity 原版风）
+        int[][] rows = {{0, 1, 2}, {3, 4, 5}};
+        for (int[] rowIdx : rows) {
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int k = 0; k < rowIdx.length; k++) {
+                final int idx = rowIdx[k];
+                final String sid = UiStyle.IDS[idx];
+                TextView chip = new TextView(activity);
+                chip.setText(UiStyle.SHORT[idx]);
+                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                chip.setGravity(Gravity.CENTER);
+                chip.setSingleLine(true);
+                chip.setIncludeFontPadding(false);
+                chip.setPadding(Glass.dp(activity, 2), Glass.dp(activity, 9), Glass.dp(activity, 2), Glass.dp(activity, 9));
+                chip.setOnClickListener(v -> {
+                    if (sid.equals(UiStyle.current(activity))) return;
+                    UiStyle.select(activity, sid);
+                    refreshWidgets();
+                    Toast.makeText(activity, "已切换到「" + UiStyle.label(activity) + "」", Toast.LENGTH_SHORT).show();
+                    if (holder[0] != null) holder[0].dismiss();
+                    if (host != null) host.onThemeChanged();
+                    refreshStyleChips[0].run();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (k > 0) lp.setMargins(Glass.dp(activity, 6), 0, 0, 0);
+                row.addView(chip, lp);
+                styleChips[idx] = chip;
+            }
+            LinearLayout.LayoutParams rlp = dialogLp(rowIdx[0] == 0 ? 8 : 6);
+            box.addView(row, rlp);
+        }
+        TextView styleDesc = new TextView(activity);
+        styleDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        styleDesc.setTextColor(Glass.textSecondary(activity));
+        styleDesc.setText(UiStyle.desc(activity) + "\n点选即切换；所有风格共用同一套动作接口，只换外观。");
+        box.addView(styleDesc, dialogLp(8));
+
+        box.addView(dialogSection("主题"), dialogLp(16));
         String themeSummary = themeLabel(ThemeManager.themeOf(activity)) + " · "
                 + colorLabel(ThemeManager.colorOf(activity));
-        LinearLayout themeRow = appearanceRow("主题与颜色", themeSummary, "更改 ›", v -> {
+        LinearLayout themeRow = appearanceRow("主题与颜色", themeSummary, "更改", v -> {
             if (holder[0] != null) holder[0].dismiss();
             showThemeDialog();
         });
@@ -276,7 +345,7 @@ final class SettingsPage {
         TextView styleCaption = new TextView(activity);
         styleCaption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         styleCaption.setTextColor(inactive);
-        styleCaption.setText("液态玻璃：采样导航栏后方的页面内容并折射模糊，带镜面高光边；经典胶囊：稳定的半透明底，不采样背景。");
+        styleCaption.setText("液态玻璃：采样导航栏后方内容并模糊折射（1 号 Expressive、2 号液态玻璃生效）；经典胶囊：稳定半透明底，不采样背景（3/4/5 号与 iCity 原版自动改用各自的实体底栏材质）。");
         box.addView(styleCaption, dialogLp(8));
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
@@ -286,6 +355,7 @@ final class SettingsPage {
                 .create();
         holder[0] = dialog;
         refreshChips.run();
+        refreshStyleChips[0].run();
         dialog.show();
         if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(accent);
@@ -319,7 +389,9 @@ final class SettingsPage {
         go.setText(action);
         go.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         go.setTextColor(Glass.accent(activity));
+        go.setGravity(Gravity.CENTER_VERTICAL);
         go.setPadding(Glass.dp(activity, 8), 0, 0, 0);
+        AppIcons.setEndIcon(go, R.drawable.ic_v2_chevron_right, Glass.accent(activity), Glass.dp(activity, 2));
         row.addView(go);
         row.setOnClickListener(click);
         return row;
@@ -331,7 +403,8 @@ final class SettingsPage {
     static String themeLabel(String theme) {
         if (WidgetProvider.THEME_GXT.equals(theme)) return "谷歌 · 推特风";
         if (WidgetProvider.THEME_M3.equals(theme)) return "Material 3";
-        return "原生浏览器风";
+        // v0.48：原「原生浏览器风」改为 iCity 原版应用风
+        return "iCity 原版风";
     }
 
     private static final String[] THEME_IDS = {
@@ -386,6 +459,21 @@ final class SettingsPage {
             chip.setPadding(Glass.dp(activity, 4), Glass.dp(activity, 9), Glass.dp(activity, 4), Glass.dp(activity, 9));
             chip.setOnClickListener(v -> {
                 String before = ThemeManager.themeOf(activity);
+                // v0.48：旧主题 chip 反向映射到界面风格——
+                // Material 3 → 1 号 Expressive；原生（现 iCity 原版风）→ 6 号 iCity 原版；谷歌·推特 → 2 号液态玻璃（深色）
+                String mapped = WidgetProvider.THEME_M3.equals(id) ? UiStyle.EXPRESSIVE
+                        : (WidgetProvider.THEME_NATIVE.equals(id) ? UiStyle.ICITY : UiStyle.GLASS);
+                if (!mapped.equals(UiStyle.current(activity))) {
+                    // 先写目标主题（native / gxt / m3），再覆盖风格偏好；不用 UiStyle.select 以免把推特风压回 native
+                    activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE).edit()
+                            .putString(WidgetProvider.KEY_THEME, id)
+                            .putString(UiStyle.KEY, mapped).apply();
+                    refreshWidgets();
+                    Toast.makeText(activity, "已切换到「" + themeLabel(id) + "」主题", Toast.LENGTH_SHORT).show();
+                    if (holder[0] != null) holder[0].dismiss();
+                    if (host != null) host.onThemeChanged();
+                    return;
+                }
                 selectTheme(id);
                 // 主题真的切换后：整页按新主题重绘，弹窗也重开，保证配色一致
                 if (!before.equals(ThemeManager.themeOf(activity))) {

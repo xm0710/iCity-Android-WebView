@@ -75,6 +75,11 @@ public final class BottomNavBar extends FrameLayout {
         return STYLE_CLASSIC.equals(styleOf(c)) ? "经典胶囊" : "液态玻璃";
     }
 
+    /** v0.48：当前 UI 风格是否使用液态玻璃底栏（1 号 Expressive / 2 号液态玻璃；3/4/5 号改用各自材质，不采样背景）。 */
+    public static boolean usesBackdrop(Context c) {
+        return STYLE_GLASS.equals(styleOf(c)) && (UiStyle.isGlass(c) || UiStyle.isExpressive(c));
+    }
+
     // 文档 §2.1：左右边距 12dp、底部边距 12dp + 安全区、高度 64~72dp、圆角 28dp
     public static final int MARGIN_DP = 12;
     private static final int CAPSULE_HEIGHT_DP = 68;
@@ -278,23 +283,65 @@ public final class BottomNavBar extends FrameLayout {
         applySelection(selected, false, active, inactive);
     }
 
-    /** 按「外观 → 导航栏」的风格套用胶囊与选中镜片；两种材质都不加投影。 */
+    /** 按「外观 → 导航栏」+ 当前 UI 风格套用胶囊与选中镜片；所有材质都不加投影。 */
     private void applySurface(Context c, boolean dark, int active, boolean m3) {
         float density = c.getResources().getDisplayMetrics().density;
-        if (STYLE_GLASS.equals(styleOf(c))) {
+        String ui = UiStyle.current(c);
+        if (STYLE_GLASS.equals(styleOf(c)) && (UiStyle.isGlass(c) || UiStyle.isExpressive(c))) {
             glassDrawable = new LiquidGlassSurfaceDrawable(
                     density, dark, active, RADIUS_DP, backdrop, backdropPadPx);
             capsule.setBackground(glassDrawable);
             indicator.setBackground(new GlassLensDrawable(density, dark, active));
+        } else if (UiStyle.isIcity(c)) {
+            // iCity 原版风：白色底栏 + 极细浅灰蓝描边，选中镜片为淡天蓝
+            glassDrawable = null;
+            capsule.setBackground(flatCapsule(c, 0xFFFFFFFF, 0xFFE4E8EF, 1f, 0f, 0f));
+            indicator.setBackground(flatCapsule(c,
+                    Glass.attr(c, R.attr.icityPrimaryContainer, 0xFFDDEEFD), 0, 0f, 0f, 0f));
+        } else if (UiStyle.isEditorial(c)) {
+            // 3 号 极简杂志：暖纸底 + 墨色细线胶囊，选中镜片为浅米色
+            glassDrawable = null;
+            capsule.setBackground(flatCapsule(c, 0xFFFFFDF8, 0xFF1B1A17, 1.1f, 0f, 0f));
+            indicator.setBackground(flatCapsule(c, 0xFFEFE9DC, 0, 0f, 0f, 0f));
+        } else if (UiStyle.isBento(c)) {
+            // 4 号 Bento：纯白卡片胶囊 + 蓝灰细边，选中镜片为奶油黄便当块
+            glassDrawable = null;
+            capsule.setBackground(flatCapsule(c, 0xFFFFFFFF, 0xFFDCE2EE, 1f, 0f, 0f));
+            indicator.setBackground(flatCapsule(c,
+                    Glass.attr(c, R.attr.icitySecondaryContainer, 0xFFFFF0C7), 0, 0f, 0f, 0f));
+        } else if (UiStyle.isJournal(c)) {
+            // 5 号 手账：奶油底 + 暖棕虚线贴纸边，选中镜片为浅杏色
+            glassDrawable = null;
+            capsule.setBackground(flatCapsule(c, 0xFFFFFBF1, 0xFFD9C3A0, 1.4f, 7f, 4f));
+            indicator.setBackground(flatCapsule(c, 0xFFF3E4CB, 0, 0f, 0f, 0f));
         } else {
             glassDrawable = null;
             capsule.setBackground(new NavSurfaceDrawable(density, dark, RADIUS_DP));
-            int pillColor = m3 ? Glass.attr(c, R.attr.icityPrimaryContainer, 0xFFD6E3FF)
+            int pillColor = UiStyle.isExpressive(c) || UiStyle.isBento(c) || m3
+                    ? Glass.attr(c, R.attr.icityPrimaryContainer, 0xFFD6E3FF)
                     : withAlpha(active, dark ? 0x33 : 0x22);
             indicator.setBackground(pillDrawable(pillColor, dark));
         }
         capsule.setElevation(0f);
         capsule.setTranslationZ(0f);
+    }
+
+    /** 实体胶囊（可带普通边或虚线边；dashDp=0 为实线）。 */
+    private Drawable flatCapsule(Context c, int fill, int stroke, float strokeDp,
+                                 float dashDp, float gapDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setColor(fill);
+        g.setCornerRadius(dip(RADIUS_DP));
+        if (stroke != 0 && strokeDp > 0f) {
+            if (dashDp > 0f) {
+                g.setStroke(Math.max(1, dip((int) Math.ceil(strokeDp))), stroke,
+                        Math.max(1, dip((int) Math.ceil(dashDp))), Math.max(1, dip((int) Math.ceil(gapDp))));
+            } else {
+                g.setStroke(Math.max(1, dip((int) Math.ceil(strokeDp))), stroke);
+            }
+        }
+        return g;
     }
 
     /** 导航栏后方页面的模糊采样（液态玻璃用；由 MainActivity 在页面内容变化时更新）。 */
@@ -341,12 +388,15 @@ public final class BottomNavBar extends FrameLayout {
     }
 
     private void stylePlus(boolean dark) {
+        Context c = getContext();
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(0xFF000000);
+        circle.setColor(UiStyle.plusBg(c));
         // 不加按压水波纹：点按时只做缩放回弹，避免纯黑圆上蒙一层灰影
         plusButton.setBackground(circle);
-        plusButton.setTextColor(0xFFFFFFFF);
+        plusButton.setTextColor(UiStyle.plusFg(c));
+        // v0.48：加号由文字符号换成圆角矢量图标（展开时整块旋转 45° 收成 ×）
+        AppIcons.setIconOnly(plusButton, R.drawable.ic_v2_plus, UiStyle.plusFg(c), 22);
         plusButton.setElevation(0f);
         plusButton.setTranslationZ(0f);
     }
@@ -371,9 +421,7 @@ public final class BottomNavBar extends FrameLayout {
             boolean sel = i == slot;
             items[i].setSelected(sel);
             labels[i].setSelected(sel);
-            labels[i].setTypeface(m3
-                    ? Typeface.create(sel ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL)
-                    : (sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT));
+            labels[i].setTypeface(UiStyle.typeface(c, false, sel));
             if (crossfade && i != slot && i != prev) {
                 applyItemTint(i, iconOff, labelOff);
             } else if (!crossfade) {

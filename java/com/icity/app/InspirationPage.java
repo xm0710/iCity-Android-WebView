@@ -362,15 +362,16 @@ final class InspirationPage {
         int pad = Glass.dp(activity, 6);
         menu.setPadding(pad, pad, pad, pad);
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(Glass.dp(activity, 12));
+        bg.setCornerRadius(Glass.dp(activity, UiStyle.isEditorial(activity) ? 6 : 12));
         bg.setColor(dark ? 0xF222303F : 0xF7FFFFFF);
         bg.setStroke(Math.max(1, Glass.dp(activity, 1)), dark ? 0x33FFFFFF : 0x26000000);
         menu.setBackground(bg);
         menu.setElevation(Glass.dp(activity, 12));
         int menuW = Glass.dp(activity, 164);
-        addMenuRow(menu, "编辑", textColor);
-        addMenuRow(menu, "发送", textColor);
-        addMenuRow(menu, "删除", deleteColor);
+        // v0.48：弹出菜单每行加圆角双色矢量图标
+        addMenuRow(menu, "编辑", textColor, R.drawable.ic_v2_edit);
+        addMenuRow(menu, "发送", textColor, R.drawable.ic_v2_send);
+        addMenuRow(menu, "删除", deleteColor, R.drawable.ic_v2_delete);
 
         final PopupWindow popup = new PopupWindow(menu, menuW,
                 ViewGroup.LayoutParams.WRAP_CONTENT, true);
@@ -411,14 +412,16 @@ final class InspirationPage {
         popup.showAtLocation(anchor, Gravity.TOP | Gravity.START, Math.max(0, x), Math.max(0, y));
     }
 
-    private void addMenuRow(LinearLayout menu, String label, int color) {
+    private void addMenuRow(LinearLayout menu, String label, int color, int iconRes) {
         TextView row = new TextView(activity);
         row.setText(label);
         row.setTextSize(15);
+        row.setTypeface(UiStyle.typeface(activity, false, true));
         row.setTextColor(color);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setIncludeFontPadding(false);
-        row.setPadding(Glass.dp(activity, 16), 0, Glass.dp(activity, 16), 0);
+        AppIcons.setStartIcon(row, iconRes, color, Glass.dp(activity, 10));
+        row.setPadding(Glass.dp(activity, 14), 0, Glass.dp(activity, 14), 0);
         row.setClickable(true);
         row.setFocusable(true);
         boolean dark = Glass.isGxt(activity);

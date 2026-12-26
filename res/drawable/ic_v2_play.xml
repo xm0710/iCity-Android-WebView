@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iCity v2 圆角双色图标集（v0.48 生成） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.95"
+        android:pathData="M8.4,5.3 C8.4,4.6 9.1,4.2 9.7,4.6 L18.9,10.9 C19.5,11.3 19.5,12.3 18.9,12.7 L9.7,19 C9.1,19.4 8.4,19 8.4,18.3 Z" />
+</vector>

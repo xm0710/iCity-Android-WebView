@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iCity v2 圆角双色图标集（v0.48 生成） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.16"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3.6,6.5 C3.6,5.3 4.6,4.3 5.8,4.3 H15.8 C17,4.3 18,5.3 18,6.5 V14.8 C18,16 17,17 15.8,17 H5.8 C4.6,17 3.6,16 3.6,14.8 Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M8.1,7.55 A1.35,1.35 0 1 0 8.1,10.25 A1.35,1.35 0 1 0 8.1,7.55 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.8,14.9 L8.8,11 L12.2,14 L14.4,12 L17.2,14.6" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M18.9,17.4 V21.4 M16.9,19.4 H20.9" />
+</vector>

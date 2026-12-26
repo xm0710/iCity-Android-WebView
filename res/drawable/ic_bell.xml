@@ -1,20 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iCity v2 圆角双色图标集（v0.48 生成） -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- 深色胶囊底栏用（推特风）：浅蓝灰线稿通知铃铛 -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#B7C9D6"
-        android:strokeWidth="1.7"
+        android:fillColor="#FFB7C9D6"
+        android:fillAlpha="0.20"
+        android:strokeColor="#FFB7C9D6"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeLineCap="round"
-        android:pathData="M12,3 C8.7,3 6,5.7 6,9 V14 L4.3,16.2 C4.1,16.5 4.3,17 4.7,17 H19.3 C19.7,17 19.9,16.5 19.7,16.2 L18,14 V9 C18,5.7 15.3,3 12,3 Z" />
+        android:pathData="M12,3.4 C8.7,3.4 6.1,6 6.1,9.3 V13.6 L4.6,16.2 H19.4 L17.9,13.6 V9.3 C17.9,6 15.3,3.4 12,3.4 Z" />
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#B7C9D6"
-        android:strokeWidth="1.6"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFB7C9D6"
+        android:strokeWidth="1.8"
         android:strokeLineCap="round"
-        android:pathData="M10,19.2 C10.3,20.2 11.1,20.8 12,20.8 C12.9,20.8 13.7,20.2 14,19.2" />
+        android:strokeLineJoin="round"
+        android:pathData="M9.8,18.6 C10.2,19.8 11,20.4 12,20.4 C13,20.4 13.8,19.8 14.2,18.6" />
 </vector>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iCity v2 圆角双色图标集（v0.48 生成） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.95"
+        android:pathData="M4.6,4.2 H10 C10.5,4.2 10.9,4.6 10.9,5.1 V10.3 C10.9,10.8 10.5,11.2 10,11.2 H4.6 C4.1,11.2 3.7,10.8 3.7,10.3 V5.1 C3.7,4.6 4.1,4.2 4.6,4.2 Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.20"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M14,4.2 H19.4 C19.9,4.2 20.3,4.6 20.3,5.1 V10.3 C20.3,10.8 19.9,11.2 19.4,11.2 H14 C13.5,11.2 13.1,10.8 13.1,10.3 V5.1 C13.1,4.6 13.5,4.2 14,4.2 Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.20"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.6,12.8 H10 C10.5,12.8 10.9,13.2 10.9,13.7 V18.9 C10.9,19.4 10.5,19.8 10,19.8 H4.6 C4.1,19.8 3.7,19.4 3.7,18.9 V13.7 C3.7,13.2 4.1,12.8 4.6,12.8 Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.95"
+        android:pathData="M14,12.8 H19.4 C19.9,12.8 20.3,13.2 20.3,13.7 V18.9 C20.3,19.4 19.9,19.8 19.4,19.8 H14 C13.5,19.8 13.1,19.4 13.1,18.9 V13.7 C13.1,13.2 13.5,12.8 14,12.8 Z" />
+</vector>

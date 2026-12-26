@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iCity v2 圆角双色图标集（v0.48 生成） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF3A4A5A"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.2,6.8 H6.2 M11,6.8 H19.8" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF3A4A5A"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.2,12 H12.6 M17.4,12 H19.8" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF3A4A5A"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.2,17.2 H5.6 M10.4,17.2 H19.8" />
+    <path
+        android:fillColor="#FF3A4A5A"
+        android:pathData="M8.6,4.65 A2.15,2.15 0 1 0 8.6,8.95 A2.15,2.15 0 1 0 8.6,4.65 Z" />
+    <path
+        android:fillColor="#FF3A4A5A"
+        android:pathData="M15,9.85 A2.15,2.15 0 1 0 15,14.15 A2.15,2.15 0 1 0 15,9.85 Z" />
+    <path
+        android:fillColor="#FF3A4A5A"
+        android:pathData="M8,15.05 A2.15,2.15 0 1 0 8,19.35 A2.15,2.15 0 1 0 8,15.05 Z" />
+</vector>

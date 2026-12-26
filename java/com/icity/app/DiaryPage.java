@@ -139,6 +139,9 @@ final class DiaryPage {
         statusView = content.findViewById(R.id.diary_status);
         syncButton = content.findViewById(R.id.btn_sync);
         syncButton.setBackground(Glass.ghostButton(activity));
+        // v0.48：同步按钮左侧文字符号「⟳」换成圆角双色刷新图标
+        AppIcons.setStartIcon(syncButton, R.drawable.ic_v2_refresh, syncButton.getCurrentTextColor(),
+                Math.round(6 * activity.getResources().getDisplayMetrics().density));
         syncButton.setOnClickListener(v -> startSync(false));
         M3.tap(syncButton);
         applyBottomInset();

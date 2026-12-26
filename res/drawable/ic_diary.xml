@@ -1,20 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iCity v2 圆角双色图标集（v0.48 生成） -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- 深色底栏用（推特风）：浅蓝灰线稿日记本 -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#B7C9D6"
-        android:strokeWidth="1.7"
+        android:fillColor="#FFB7C9D6"
+        android:fillAlpha="0.20"
+        android:strokeColor="#FFB7C9D6"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeLineCap="round"
-        android:pathData="M6.6,3.2 H18.6 V20.8 H6.6 A1.6,1.6 0 0 1 5,19.2 V4.8 A1.6,1.6 0 0 1 6.6,3.2 Z" />
+        android:pathData="M6.4,3.4 H17.6 C18.7,3.4 19.6,4.3 19.6,5.4 V18.6 C19.6,19.7 18.7,20.6 17.6,20.6 H6.8 C5.7,20.6 4.8,19.7 4.8,18.6 V6 C4.8,4.6 5.4,3.4 6.4,3.4 Z" />
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#B7C9D6"
-        android:strokeWidth="1.6"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFB7C9D6"
+        android:strokeWidth="1.8"
         android:strokeLineCap="round"
-        android:pathData="M8.8,8 H15.6 M8.8,12 H15.6 M8.8,16 H13" />
+        android:strokeLineJoin="round"
+        android:pathData="M8.5,4 V20" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFB7C9D6"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M11.5,8.6 H16 M11.5,12.2 H16" />
+    <path
+        android:fillColor="#FFB7C9D6"
+        android:fillAlpha="0.95"
+        android:pathData="M13.4,3.8 V9.4 L15,8.2 L16.6,9.4 V3.8" />
 </vector>

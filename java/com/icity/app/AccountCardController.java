@@ -164,10 +164,11 @@ public class AccountCardController {
         texts.addView(accView);
 
         TextView hint = new TextView(activity);
-        hint.setText("点击查看个人信息 ›");
+        hint.setText("点击查看个人信息");
         hint.setTextSize(11);
         hint.setTextColor(0xAAFFFFFF);
         hint.setPadding(0, dp(6), 0, 0);
+        AppIcons.setEndIcon(hint, R.drawable.ic_v2_chevron_right, 0xAAFFFFFF, dp(2));
         texts.addView(hint);
 
         inner.addView(texts, new LinearLayout.LayoutParams(
@@ -336,9 +337,8 @@ public class AccountCardController {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView close = new TextView(activity);
-        close.setText("✕");
-        close.setTextSize(20);
-        close.setTextColor(second);
+        AppIcons.setIconOnly(close, R.drawable.ic_v2_close, second, 16);
+        close.setContentDescription("收起账号卡片");
         close.setPadding(dp(10), dp(4), dp(10), dp(4));
         LinearLayout.LayoutParams closeLP = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -462,10 +462,13 @@ public class AccountCardController {
             pillsRow.setOrientation(LinearLayout.HORIZONTAL);
             pillsRow.setGravity(Gravity.CENTER_VERTICAL);
             TextView weatherPill = new TextView(activity);
-            weatherPill.setText("◉ " + weather);
+            // v0.48：太阳符号「◉」换成圆角双色天气图标
+            weatherPill.setText(weather);
             weatherPill.setTextSize(12);
             weatherPill.setTextColor(second);
+            weatherPill.setGravity(Gravity.CENTER_VERTICAL);
             weatherPill.setPadding(dp(12), dp(6), dp(12), dp(6));
+            AppIcons.setStartIcon(weatherPill, R.drawable.ic_v2_weather, accent, dp(5));
             weatherPill.setBackground(Glass.pill(activity));
             pillsRow.addView(weatherPill);
             LinearLayout.LayoutParams pillsLp = new LinearLayout.LayoutParams(
@@ -650,12 +653,20 @@ public class AccountCardController {
         bLp.topMargin = dp(6);
         card.addView(body, bLp);
 
-        // 底部操作条（仅示意，与桌面小部件一致）
-        TextView actions = new TextView(activity);
-        actions.setText("♡ 喜欢      ▣ 存为图片      ···");
-        actions.setTextSize(11);
-        actions.setTextColor(wSecond);
-        actions.setSingleLine(true);
+        // 底部操作条（仅示意，与桌面小部件一致）—— v0.48：文字符号换成圆角双色矢量图标
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        int[] actIcons = {R.drawable.ic_v2_heart, R.drawable.ic_v2_save, R.drawable.ic_v2_more};
+        String[] actDescs = {"喜欢", "存为图片", "更多"};
+        for (int i = 0; i < actIcons.length; i++) {
+            ImageView ai = new ImageView(activity);
+            AppIcons.set(ai, actIcons[i], wSecond);
+            ai.setContentDescription(actDescs[i]);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(16), dp(16));
+            if (i > 0) ilp.leftMargin = dp(16);
+            actions.addView(ai, ilp);
+        }
         LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         aLp.topMargin = dp(10);
