@@ -87,7 +87,7 @@ public final class UpdateChecker {
         public String sha = "";
     }
 
-    /** 版本串归一化为可比较整数：1.1 → 10100，1.2 → 10200，2.0 → 20000；0.x（新编号）排在 1.x 历史版本之后；解析失败 -1。 */
+    /** 版本串归一化为可比较整数：1.1 → 10100，1.2 → 10200；0.x 排在旧 v1.x 之后；-betaN 作为同版本的递增序号；解析失败 -1。 */
     public static int parseVersion(String tag) {
         if (tag == null) return -1;
         String clean = tag.trim();
@@ -99,17 +99,22 @@ public final class UpdateChecker {
             int minor = m.group(2) != null ? Integer.parseInt(m.group(2)) : 0;
             int patch = m.group(3) != null ? Integer.parseInt(m.group(3)) : 0;
             if (major == 0 && minor == 0 && patch == 0) return -1;
-            // v0.xx 起启用新编号：视为接续在历史 v1.x 之后，避免更新检查把旧 v1.30 当成最新版
-            if (major == 0) return 1000000 + minor * 100 + patch;
-            return major * 10000 + minor * 100 + patch;
+            int base = major == 0 ? 1000000 + minor * 100 + patch : major * 10000 + minor * 100 + patch;
+            // v0.49-beta2 → 与 0.49.2 同值（高于 0.49，低于 0.50），让 beta 能被在线更新正常识别
+            Matcher bm = Pattern.compile("(?i)beta\\s*(\\d*)").matcher(clean.substring(m.end()));
+            if (bm.find()) {
+                String n = bm.group(1);
+                base += n.isEmpty() ? 1 : Math.min(99, Integer.parseInt(n));
+            }
+            return base;
         } catch (Exception e) {
             return -1;
         }
     }
 
     /**
-     * 从 /releases 返回的 JSON 数组里挑出版本号最高、带 .apk 附件的正式 Release。
-     * 跳过 draft 与 prerelease。
+     * 从 /releases 返回的 JSON 数组里挑出版本号最高、带 .apk 附件的 Release。
+     * 只跳过 draft；prerelease（beta）也参与挑选，保证测试版能直接推送到手机。
      */
     public static Release pickBest(String json) {
         try {
@@ -117,38 +122,18 @@ public final class UpdateChecker {
             Release best = null;
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
-                if (o == null) continue;
-                if (o.optBoolean("draft", false)) continue;
-                if (o.optBoolean("prerelease", false)) continue;
+                if (o == null || o.optBoolean("draft", false)) continue;
                 String tag = o.optString("tag_name", "");
                 int ver = parseVersion(tag);
                 if (ver < 0) continue;
-
-                JSONArray assets = o.optJSONArray("assets");
-                String apkUrl = "";
-                if (assets != null) {
-                    for (int j = 0; j < assets.length(); j++) {
-                        JSONObject a = assets.optJSONObject(j);
-                        if (a == null) continue;
-                        String u = a.optString("browser_download_url", "");
-                        if (u.toLowerCase().endsWith(".apk")) {
-                            apkUrl = u;
-                            break;
-                        }
-                    }
-                }
+                String apkUrl = apkUrlOf(o);
                 if (apkUrl.isEmpty()) continue;
-
                 String body = o.optString("body", "");
-                String sha = "";
-                Matcher sm = Pattern.compile("SHA-256[:\\s]+([0-9a-fA-F]{64})").matcher(body);
-                if (sm.find()) sha = sm.group(1).toLowerCase();
-
                 Release r = new Release();
                 r.tag = tag;
                 r.version = ver;
                 r.apkUrl = apkUrl;
-                r.sha = sha;
+                r.sha = shaOf(body);
                 r.notes = cleanNotes(body);
                 if (best == null || r.version > best.version) best = r;
             }
@@ -156,6 +141,23 @@ public final class UpdateChecker {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static String apkUrlOf(JSONObject release) {
+        JSONArray assets = release.optJSONArray("assets");
+        if (assets == null) return "";
+        for (int i = 0; i < assets.length(); i++) {
+            JSONObject a = assets.optJSONObject(i);
+            if (a == null) continue;
+            String u = a.optString("browser_download_url", "");
+            if (u.toLowerCase().endsWith(".apk")) return u;
+        }
+        return "";
+    }
+
+    private static String shaOf(String body) {
+        Matcher m = Pattern.compile("SHA-256[:\\s]+([0-9a-fA-F]{64})").matcher(body);
+        return m.find() ? m.group(1).toLowerCase() : "";
     }
 
     /** 更新公告清洗：去掉隐藏 SHA 校验行与 HTML 注释行。 */

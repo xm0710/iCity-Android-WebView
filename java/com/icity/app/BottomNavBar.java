@@ -23,20 +23,15 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * 悬浮液态玻璃底部导航栏（按《iCity 悬浮液态玻璃底部导航栏开发文档》P1~P3 实现）。
+ * 悬浮底部导航栏（叠在页面宿主之上，不占页面布局高度；路由/点击仍由 MainActivity 处理）。
  *
- * - 独立组件，叠在页面宿主之上，不占页面布局高度；路由/点击仍由 MainActivity 的
- *   ActionConfig / ActionExecutor 与 TabHostController 处理，本类不重写导航逻辑；
  * - 容器：左右 12dp、底部 12dp + 系统导航栏安全区（由 MainActivity 设置边距），
- *   胶囊高度 68dp（文档 64~72dp）、圆角 28dp；
- * - 材质（外观 → 导航栏 可切换）：
- *   「液态玻璃」默认，参照 Kyant0/AndroidLiquidGlass：采样导航栏后方页面内容做模糊 + 圆角折射，
- *   配镜面高光与主题色折射边（见 {@link LiquidGlassSurfaceDrawable}）；
- *   「经典胶囊」：稳定降级半透明材质（浅色 #F7F8FA / 深色 #11151C，约 88%~94%），
- *   顶部 1dp 高光 + 1dp 白色半透明描边（见 {@link NavSurfaceDrawable}），不做背景采样；
- * - 两种材质都不使用整条胶囊的投影（避免左下 / 右下出现发灰的阴影）；
- * - 选中态：胶囊内只有一枚可滑动的指示镜片（{@link GlassLensDrawable} 液态玻璃高光镜片 /
- *   经典胶囊的品牌色胶囊），不再给每个分类铺半透明底块；选中的图标与文字用实色主色，
+ *   胶囊高度 68dp、圆角 28dp；
+ * - 材质：v0.50 移除液态玻璃后，各 UI 风格使用稳定的实色/半透明胶囊
+ *   （见 {@link NavSurfaceDrawable} 与 applySurface 内的 flatCapsule 分支），不做背景采样；
+ * - 整条胶囊不使用投影（避免左下 / 右下出现发灰阴影）；
+ * - 选中态：胶囊内只有一枚可滑动的实色指示镜片（flatCapsule / pillDrawable），
+ *   不再给每个分类铺半透明底块；选中的图标与文字用实色主色，
  *   未选中项保持清晰的未选中色（约 82%~91% 不透明度），不再像"半模糊的按钮"；
  * - 动效（系统「移除动画」时全部关闭）：
  *   选中切换时镜片弹性滑行并随位移横向拉伸、纵向微收，抵达后回弹；新选中图标弹性放大；
@@ -113,9 +108,6 @@ public final class BottomNavBar extends FrameLayout {
     private boolean plusOpen = false;
     private ValueAnimator indicatorAnim;
     private ValueAnimator tintAnim;
-    private Bitmap backdrop;
-    private int backdropPadPx;
-    private LiquidGlassSurfaceDrawable glassDrawable;
 
     public BottomNavBar(Context context, Listener listener) {
         super(context);
@@ -289,32 +281,26 @@ public final class BottomNavBar extends FrameLayout {
         String ui = UiStyle.current(c);
         if (UiStyle.isIcity(c)) {
             // 6 号 iCity 原版：贴近 iOS 的白色底栏 + 细灰边，选中镜片为 iOS 淡蓝
-            glassDrawable = null;
             capsule.setBackground(flatCapsule(c, 0xFFFFFFFF, 0xFFD9D9DE, 1f, 0f, 0f));
             indicator.setBackground(flatCapsule(c,
                     0xFFD6E9FF, 0, 0f, 0f, 0f));
         } else if (UiStyle.isEditorial(c)) {
             // 3 号 极简杂志：暖纸底 + 柔和灰棕细边（不再纯黑硬线），选中镜片为浅米色
-            glassDrawable = null;
             capsule.setBackground(flatCapsule(c, 0xFFFFFDF9, 0xFFD3CABC, 1f, 0f, 0f));
             indicator.setBackground(flatCapsule(c, 0xFFF0E9DD, 0, 0f, 0f, 0f));
         } else if (UiStyle.isBento(c)) {
             // 4 号 Bento：奶白卡片胶囊 + 柔和杏色细边，选中镜片为奶油黄便当块
-            glassDrawable = null;
             capsule.setBackground(flatCapsule(c, 0xFFFFFCF6, 0xFFF0E2D2, 1.1f, 0f, 0f));
             indicator.setBackground(flatCapsule(c, 0xFFFFE7C2, 0, 0f, 0f, 0f));
         } else if (UiStyle.isJournal(c)) {
             // 5 号 手账：奶油底 + 暖棕虚线贴纸边，选中镜片为浅杏色
-            glassDrawable = null;
             capsule.setBackground(flatCapsule(c, 0xFFFFFBF1, 0xFFD9C3A0, 1.4f, 7f, 4f));
             indicator.setBackground(flatCapsule(c, 0xFFF3E4CB, 0, 0f, 0f, 0f));
         } else if (UiStyle.isExpressive(c)) {
             // 1 号 M3 Expressive：淡紫实色大胶囊 + 明显的紫调选中块（不再用液态玻璃）
-            glassDrawable = null;
             capsule.setBackground(flatCapsule(c, 0xFFF4F0FF, 0xFFD9D0FF, 1.2f, 0f, 0f));
             indicator.setBackground(flatCapsule(c, 0xFFDCD4FF, 0, 0f, 0f, 0f));
         } else {
-            glassDrawable = null;
             capsule.setBackground(new NavSurfaceDrawable(density, dark, RADIUS_DP));
             indicator.setBackground(pillDrawable(withAlpha(active, dark ? 0x33 : 0x22), dark));
         }
@@ -340,17 +326,11 @@ public final class BottomNavBar extends FrameLayout {
         return g;
     }
 
-    /** 导航栏后方页面的模糊采样（液态玻璃用；由 MainActivity 在页面内容变化时更新）。 */
+    /** v0.50：液态玻璃背景采样已移除，保留空实现兼容 MainActivity 调用。 */
     void setBackdropBitmap(Bitmap bitmap, int padPx) {
-        backdrop = bitmap;
-        backdropPadPx = padPx;
-        if (glassDrawable != null) glassDrawable.setBackdrop(bitmap, padPx);
     }
 
-    /** 背景采样被释放时调用（退出页面 / 切换为经典胶囊）。 */
     void clearBackdrop() {
-        backdrop = null;
-        if (glassDrawable != null) glassDrawable.setBackdrop(null, 0);
     }
 
     View capsuleView() {

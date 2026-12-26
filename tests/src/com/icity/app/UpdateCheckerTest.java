@@ -28,6 +28,11 @@ final class UpdateCheckerTest {
                 UpdateChecker.parseVersion("v0.32") > UpdateChecker.parseVersion("v1.31"));
         Assert.eq("parseVersion v0.33 > v0.32", true,
                 UpdateChecker.parseVersion("v0.33") > UpdateChecker.parseVersion("v0.32"));
+        Assert.eq("parseVersion v0.49-beta2 = 1004902（与 0.49.2 对齐）", 1004902, UpdateChecker.parseVersion("v0.49-beta2"));
+        Assert.eq("parseVersion v0.49-beta2 > v0.49", true,
+                UpdateChecker.parseVersion("v0.49-beta2") > UpdateChecker.parseVersion("v0.49"));
+        Assert.eq("parseVersion v0.49-beta2 < v0.50", true,
+                UpdateChecker.parseVersion("v0.49-beta2") < UpdateChecker.parseVersion("v0.50"));
 
         // ---- cleanNotes ----
         String body = "# iCity v1.2\n\n- 更新一\n- 更新二\n\n<!-- APK SHA-256: " + hex64('a') + " -->\n";
@@ -50,7 +55,7 @@ final class UpdateCheckerTest {
         Assert.eq("pickBest 非法 JSON = null", null, UpdateChecker.pickBest("not json"));
         Assert.eq("pickBest 跳过 draft", "v1.1",
                 UpdateChecker.pickBest("[" + rel1 + "," + release("v1.2", true, false, "icity.apk", hex64('2')) + "]").tag);
-        Assert.eq("pickBest 跳过 prerelease", "v1.1",
+        Assert.eq("pickBest 包含 prerelease（beta 可直接推送更新）", "v1.2",
                 UpdateChecker.pickBest("[" + rel1 + "," + release("v1.2", false, true, "icity.apk", hex64('2')) + "]").tag);
         Assert.eq("pickBest 跳过无 apk 附件的版本", "v1.1",
                 UpdateChecker.pickBest("[" + rel1 + "," + release("v1.2", false, false, "notes.zip", hex64('2')) + "]").tag);

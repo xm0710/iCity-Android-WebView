@@ -121,13 +121,15 @@ public final class WebThemeCss {
         String pdd = primaryDarker == null || primaryDarker.isEmpty() ? "#293B5B" : primaryDarker;
         if (style == null || "expressive".equals(style)) {
             String base = buildCss(p, pc, opc, pd, pdd);
-            String extra = expressiveExtraCss();
-            extra = extra.replace("{{P}}", p).replace("{{PC}}", pc).replace("{{OPC}}", opc)
-                    .replace("{{PD}}", pd).replace("{{PDD}}", pdd);
-            return base + "\n/* v0.50 M3 Expressive */\n" + extra;
+            return base + "\n/* v0.50 M3 Expressive */\n"
+                    + fillTokens(expressiveExtraCss(), p, pc, opc, pd, pdd);
         }
-        String out = themedCss(style);
-        return out.replace("{{P}}", p).replace("{{PC}}", pc).replace("{{OPC}}", opc)
+        return fillTokens(themedCss(style), p, pc, opc, pd, pdd);
+    }
+
+    /** 把皮肤模板里的主题色占位符一次性替换为当前配色，避免各分支重复拼接。 */
+    private static String fillTokens(String css, String p, String pc, String opc, String pd, String pdd) {
+        return css.replace("{{P}}", p).replace("{{PC}}", pc).replace("{{OPC}}", opc)
                 .replace("{{PD}}", pd).replace("{{PDD}}", pdd);
     }
 
