@@ -107,7 +107,8 @@ public final class WebThemeCss {
             // ---------- 基础：M3 surface / onSurface / 字体 ----------
             "html{color-scheme:light;}\n"
             + "html,body,body.icty{background:#F9F9FF !important;color:#191C20 !important;}\n"
-            + "body,body.icty{font-family:\"MiSans\",\"HarmonyOS Sans SC\",\"Noto Sans CJK SC\",\"Noto Sans SC\",\"Source Han Sans SC\",-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif !important;font-size:15px !important;line-height:1.6 !important;-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important;}\n"
+            + "body,body.icty{font-family:system-ui,-apple-system,\"MiSans\",\"MiSans VF\",\"MiSans Normal\",\"HarmonyOS Sans SC\",\"Noto Sans CJK SC\",\"Noto Sans SC\",\"Source Han Sans SC\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif !important;font-size:15px !important;line-height:1.6 !important;-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important;}\n"
+            + "body.icty input,body.icty textarea,body.icty select,body.icty button{font-family:inherit !important;}\n"
             + "body.icty a{color:#415F91;}\n"
             + "body.icty a:hover,body.icty a:focus{color:#34496F;text-decoration:none;}\n"
 
@@ -177,6 +178,7 @@ public final class WebThemeCss {
             + ".post-composer.dropdown .title-cntr:after{border-bottom:1px solid #E7E8EE !important;}\n"
             + ".post-composer input.title,.post-composer input.content,.post-composer textarea.content{color:#191C20 !important;font-size:15px !important;}\n"
             + ".post-composer input.title::-webkit-input-placeholder,.post-composer input.content::-webkit-input-placeholder,.post-composer textarea.content::-webkit-input-placeholder{color:#74777F;}\n"
+            + ".post-composer.dropdown input.title,.post-composer.dropdown input.content,.post-composer.dropdown textarea.content{transform:none !important;transition:none !important;-webkit-transition:none !important;filter:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;will-change:auto !important;}\n"
             + ".post-composer.dropdown .photos-queue .photo-one{background:#EDEDF4 !important;border-radius:12px !important;overflow:hidden !important;}\n"
             + ".post-composer.dropdown .actions{height:50px !important;box-sizing:border-box !important;padding:0 12px 10px 12px !important;}\n"
             + ".post-composer.dropdown .actions a.action,.post-composer.dropdown .actions a.btn{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:8px !important;height:40px !important;box-sizing:border-box !important;border-radius:999px !important;padding:0 18px !important;line-height:1 !important;margin:0 6px !important;font-size:14px !important;font-weight:600 !important;box-shadow:none !important;text-shadow:none !important;background-image:none !important;}\n"
