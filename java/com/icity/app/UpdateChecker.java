@@ -100,11 +100,14 @@ public final class UpdateChecker {
             int patch = m.group(3) != null ? Integer.parseInt(m.group(3)) : 0;
             if (major == 0 && minor == 0 && patch == 0) return -1;
             int base = major == 0 ? 1000000 + minor * 100 + patch : major * 10000 + minor * 100 + patch;
-            // v0.49-beta2 → 与 0.49.2 同值（高于 0.49，低于 0.50），让 beta 能被在线更新正常识别
-            Matcher bm = Pattern.compile("(?i)beta\\s*(\\d*)").matcher(clean.substring(m.end()));
-            if (bm.find()) {
-                String n = bm.group(1);
-                base += n.isEmpty() ? 1 : Math.min(99, Integer.parseInt(n));
+            // v0.49-beta2 → 与 0.49.2 同值（高于 0.49，低于 0.50），让 beta 能被在线更新正常识别；
+            // v0.49.2-beta2 这种三段式版本已用补丁号区分，不再叠加 betaN，避免装完仍提示有更新
+            if (patch == 0) {
+                Matcher bm = Pattern.compile("(?i)beta\\s*(\\d*)").matcher(clean.substring(m.end()));
+                if (bm.find()) {
+                    String n = bm.group(1);
+                    base += n.isEmpty() ? 1 : Math.min(99, Integer.parseInt(n));
+                }
             }
             return base;
         } catch (Exception e) {

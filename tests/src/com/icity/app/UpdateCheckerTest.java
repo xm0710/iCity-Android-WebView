@@ -33,6 +33,13 @@ final class UpdateCheckerTest {
                 UpdateChecker.parseVersion("v0.49-beta2") > UpdateChecker.parseVersion("v0.49"));
         Assert.eq("parseVersion v0.49-beta2 < v0.50", true,
                 UpdateChecker.parseVersion("v0.49-beta2") < UpdateChecker.parseVersion("v0.50"));
+        Assert.eq("parseVersion v0.49.2-beta2 = 1004902（与 0.49.2 对齐）", 1004902, UpdateChecker.parseVersion("v0.49.2-beta2"));
+        Assert.eq("parseVersion v0.49.2-beta2 与 0.49.2 同值，装完不重复提示", UpdateChecker.parseVersion("v0.49.2-beta2"),
+                UpdateChecker.parseVersion("v0.49.2"));
+        Assert.eq("parseVersion v0.49.2-beta2 > v0.49（旧版手机可检测到）", true,
+                UpdateChecker.parseVersion("v0.49.2-beta2") > UpdateChecker.parseVersion("v0.49"));
+        Assert.eq("parseVersion v0.49.2-beta2 < v0.50", true,
+                UpdateChecker.parseVersion("v0.49.2-beta2") < UpdateChecker.parseVersion("v0.50"));
 
         // ---- cleanNotes ----
         String body = "# iCity v1.2\n\n- 更新一\n- 更新二\n\n<!-- APK SHA-256: " + hex64('a') + " -->\n";
