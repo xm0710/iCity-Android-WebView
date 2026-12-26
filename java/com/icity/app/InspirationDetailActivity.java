@@ -88,9 +88,26 @@ public class InspirationDetailActivity extends NavActivity {
         } else {
             dateView.setVisibility(View.GONE);
         }
-        contentView.setText(d.displayContent());
+        // v0.46：标题（可选）按日记样式显示为链接蓝加粗，再空行接正文
+        String inspTitle = d.displayTitle();
+        String inspBody = d.displayContent();
+        if (!inspTitle.isEmpty()) {
+            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+            int ts = sb.length();
+            sb.append(inspTitle);
+            sb.setSpan(new android.text.style.ForegroundColorSpan(0xFF4F7AC4), ts, sb.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), ts, sb.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new android.text.style.RelativeSizeSpan(1.12f), ts, sb.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (!inspBody.isEmpty()) sb.append("\n\n").append(inspBody);
+            contentView.setText(sb);
+        } else {
+            contentView.setText(inspBody);
+        }
         View divider = findViewById(R.id.detail_divider);
-        if (d.isPureMedia()) {
+        if (d.isPureMedia() && inspTitle.isEmpty()) {
             contentView.setVisibility(View.GONE);
             if (divider != null) divider.setVisibility(View.GONE);
         } else {

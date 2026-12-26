@@ -28,14 +28,14 @@ final class ICityPoster {
     }
 
     static void post(final String cookie, final String csrf, final String submitPath,
-                     final String photoPath, final String text, final List<String> images,
-                     final Callback cb) {
+                     final String photoPath, final String title, final String text,
+                     final List<String> images, final Callback cb) {
         new Thread(() -> {
             try {
                 String base = "https://icity.ly";
                 String submitUrl = submitPath.startsWith("http") ? submitPath : base + submitPath;
                 String photoUrl = photoPath != null && photoPath.startsWith("http") ? photoPath : base + photoPath;
-                String token = postActivity(submitUrl, cookie, csrf, text);
+                String token = postActivity(submitUrl, cookie, csrf, title, text);
                 int failed = 0;
                 if (images != null) {
                     for (int i = 0; i < images.size(); i++) {
@@ -55,7 +55,8 @@ final class ICityPoster {
         }).start();
     }
 
-    private static String postActivity(String url, String cookie, String csrf, String text) throws Exception {
+    private static String postActivity(String url, String cookie, String csrf,
+                                       String title, String text) throws Exception {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();
@@ -73,7 +74,7 @@ final class ICityPoster {
             String form = "utf8=%E2%9C%93"
                     + "&authenticity_token=" + enc(csrf == null ? "" : csrf)
                     + "&activity%5Bdata%5D%5Bcomment%5D=" + enc(text == null ? "" : text)
-                    + "&activity%5Bdata%5D%5Btitle%5D="
+                    + "&activity%5Bdata%5D%5Btitle%5D=" + enc(title == null ? "" : title)
                     + "&activity%5Bdata%5D%5Buser_privacy%5D=1";
             byte[] data = form.getBytes(StandardCharsets.UTF_8);
             OutputStream os = conn.getOutputStream();

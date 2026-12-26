@@ -29,6 +29,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.MimeTypeMap;
 import android.widget.EditText;
@@ -48,6 +49,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -110,12 +112,19 @@ public class MainActivity extends NavActivity {
     private FrameLayout composerLayer;
     private LinearLayout modePanel;
     private LinearLayout composerPanel;
+    private ScrollView composerScroll;
     private TextView composerTitle;
     private TextView composerSubmit;
     private TextView attachButton;
     private LinearLayout mediaRow;
     private HorizontalScrollView mediaScroll;
     private EditText composerInput;
+    // v0.46：标题输入框（可选，与站点发布框一致）与图片展示顺序调整
+    private EditText composerTitleInput;
+    private TextView orderLabel;
+    private TextView reorderLeft;
+    private TextView reorderRight;
+    private int selectedMediaIndex = -1;
     private View composerScrim;
     private boolean composerOpen = false;
     private int composerMode = 0; // 0 未选；1 直接发日记；2 保存灵感
@@ -123,6 +132,7 @@ public class MainActivity extends NavActivity {
     private final List<MediaItem> composerMedia = new ArrayList<>();
     private final List<String> editingOldFiles = new ArrayList<>();
     private boolean pendingDirectPost = false;
+    private String pendingDirectTitle = "";
     private String pendingDirectText = "";
     private List<String> pendingDirectImages = new ArrayList<>();
     // 非空表示本次发布来自「灵感 → 发送至日记」，成功后移除该灵感，失败则原样保留
@@ -329,12 +339,19 @@ public class MainActivity extends NavActivity {
         modeLp.setMargins(dip(14), 0, dip(14), dip(94));
         composerLayer.addView(modePanel, modeLp);
         composerPanel = buildComposerPanel();
+        // v0.46：新增标题行后用小屏 + 软键盘可能顶出屏幕，外层套 ScrollView 可上下滚动
+        composerScroll = new ScrollView(this);
+        composerScroll.setFillViewport(false);
+        composerScroll.setVerticalScrollBarEnabled(false);
+        composerScroll.addView(composerPanel, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         panelLp.setMargins(dip(14), 0, dip(14), dip(94));
-        composerLayer.addView(composerPanel, panelLp);
+        composerLayer.addView(composerScroll, panelLp);
         modePanel.setVisibility(View.GONE);
         composerPanel.setVisibility(View.GONE);
+        composerScroll.setVisibility(View.GONE);
         composerLayer.setVisibility(View.GONE);
         root.addView(composerLayer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -638,11 +655,11 @@ public class MainActivity extends NavActivity {
                 modePanel.setLayoutParams(raw);
             }
         }
-        if (composerPanel != null) {
-            ViewGroup.LayoutParams raw = composerPanel.getLayoutParams();
+        if (composerScroll != null) {
+            ViewGroup.LayoutParams raw = composerScroll.getLayoutParams();
             if (raw instanceof FrameLayout.LayoutParams) {
                 ((FrameLayout.LayoutParams) raw).bottomMargin = panelBottom;
-                composerPanel.setLayoutParams(raw);
+                composerScroll.setLayoutParams(raw);
             }
         }
         int inset = navContentBottomInset();
@@ -910,6 +927,28 @@ public class MainActivity extends NavActivity {
         panel.addView(titleRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // v0.46：标题（可选），与 icity.ly 网页发布框的「标题 (可选)」一致
+        composerTitleInput = new EditText(this);
+        composerTitleInput.setHint("标题 (可选)");
+        composerTitleInput.setHintTextColor(0xFF9AA0A6);
+        composerTitleInput.setTextColor(0xFF191C20);
+        composerTitleInput.setTextSize(16);
+        composerTitleInput.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        composerTitleInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        composerTitleInput.setSingleLine(true);
+        composerTitleInput.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+        composerTitleInput.setPadding(dip(14), dip(12), dip(14), dip(12));
+        GradientDrawable titleBg = new GradientDrawable();
+        titleBg.setShape(GradientDrawable.RECTANGLE);
+        titleBg.setCornerRadius(dip(16));
+        titleBg.setColor(0x66F2F2F7);
+        composerTitleInput.setBackground(titleBg);
+        LinearLayout.LayoutParams tlpi = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlpi.topMargin = dip(10);
+        panel.addView(composerTitleInput, tlpi);
+
         composerInput = new EditText(this);
         composerInput.setHint("分享此刻的想法…");
         composerInput.setHintTextColor(0xFF9AA0A6);
@@ -928,10 +967,10 @@ public class MainActivity extends NavActivity {
         composerInput.setBackground(inputBg);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ilp.topMargin = dip(10);
+        ilp.topMargin = dip(8);
         panel.addView(composerInput, ilp);
 
-        // 预览条：已选照片/视频缩略图 + 单个删除
+        // 预览条：已选照片/视频缩略图（左上角序号 = 发布后的展示顺序）+ 单个删除
         mediaScroll = new HorizontalScrollView(this);
         mediaScroll.setHorizontalScrollBarEnabled(false);
         mediaRow = new LinearLayout(this);
@@ -942,7 +981,10 @@ public class MainActivity extends NavActivity {
         panel.addView(mediaScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // 添加照片 / 视频按钮
+        // 添加照片 / 视频按钮 + 图片顺序调整（← 前移 / 后移 →）
+        LinearLayout attachRow = new LinearLayout(this);
+        attachRow.setOrientation(LinearLayout.HORIZONTAL);
+        attachRow.setGravity(Gravity.CENTER_VERTICAL);
         attachButton = new TextView(this);
         attachButton.setText("＋ 添加照片 / 视频");
         attachButton.setTextSize(13);
@@ -957,10 +999,32 @@ public class MainActivity extends NavActivity {
         abg.setColor(0xFFF0F1F5);
         attachButton.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), abg, null));
         attachButton.setOnClickListener(v -> openMediaPicker());
-        LinearLayout.LayoutParams albp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        albp.topMargin = dip(10);
-        panel.addView(attachButton, albp);
+        attachRow.addView(attachButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        orderLabel = new TextView(this);
+        orderLabel.setText("图片顺序");
+        orderLabel.setTextSize(12);
+        orderLabel.setTextColor(0xFF74777F);
+        LinearLayout.LayoutParams ollp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ollp.leftMargin = dip(10);
+        attachRow.addView(orderLabel, ollp);
+        reorderLeft = buildOrderButton("←", "前移选中图片");
+        reorderLeft.setOnClickListener(v -> moveSelectedMedia(-1));
+        attachRow.addView(reorderLeft, new LinearLayout.LayoutParams(dip(36), dip(36)));
+        reorderRight = buildOrderButton("→", "后移选中图片");
+        reorderRight.setOnClickListener(v -> moveSelectedMedia(1));
+        LinearLayout.LayoutParams rrlp = new LinearLayout.LayoutParams(dip(36), dip(36));
+        rrlp.leftMargin = dip(6);
+        attachRow.addView(reorderRight, rrlp);
+        orderLabel.setVisibility(View.GONE);
+        reorderLeft.setVisibility(View.GONE);
+        reorderRight.setVisibility(View.GONE);
+        LinearLayout.LayoutParams arlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        arlp.topMargin = dip(10);
+        panel.addView(attachRow, arlp);
 
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1006,11 +1070,13 @@ public class MainActivity extends NavActivity {
         editingInspirationId = "";
         editingOldFiles.clear();
         composerMedia.clear();
+        selectedMediaIndex = -1;
         savedComposer = false;
         if (pinButton != null) pinButton.setVisibility(View.GONE);
         applyBackdropBlur(true);
         composerLayer.setVisibility(View.VISIBLE);
         composerPanel.setVisibility(View.GONE);
+        if (composerScroll != null) composerScroll.setVisibility(View.GONE);
         modePanel.setVisibility(View.VISIBLE);
         animatePanelIn(modePanel);
     }
@@ -1031,11 +1097,17 @@ public class MainActivity extends NavActivity {
         composerMode = mode;
         modePanel.setVisibility(View.GONE);
         composerPanel.setVisibility(View.VISIBLE);
+        if (composerScroll != null) {
+            composerScroll.setVisibility(View.VISIBLE);
+            composerScroll.scrollTo(0, 0);
+        }
         composerTitle.setText(mode == 1 ? "直接发日记" : (editingInspirationId.isEmpty() ? "保存灵感" : "编辑灵感"));
         composerSubmit.setText(mode == 1 ? "发布" : "保存");
         composerInput.setHint(mode == 1 ? "写下这一刻，发布到 icity.ly…" : "记下此刻的灵感，只保存在本机…");
+        if (composerTitleInput != null) composerTitleInput.setText("");
+        selectedMediaIndex = composerMedia.isEmpty() ? -1 : 0;
         rebuildMediaPreview();
-        animatePanelIn(composerPanel);
+        animatePanelIn(composerScroll != null ? composerScroll : composerPanel);
         composerInput.requestFocus();
         composerInput.postDelayed(() -> {
             if (!composerOpen) return;
@@ -1071,13 +1143,22 @@ public class MainActivity extends NavActivity {
         composerLayer.setVisibility(View.VISIBLE);
         modePanel.setVisibility(View.GONE);
         composerPanel.setVisibility(View.VISIBLE);
+        if (composerScroll != null) {
+            composerScroll.setVisibility(View.VISIBLE);
+            composerScroll.scrollTo(0, 0);
+        }
         composerInput.setText(item.content == null ? "" : item.content);
         composerInput.setSelection(composerInput.getText().length());
+        if (composerTitleInput != null) {
+            composerTitleInput.setText(item.title == null ? "" : item.title);
+            composerTitleInput.setSelection(composerTitleInput.getText().length());
+        }
+        selectedMediaIndex = composerMedia.isEmpty() ? -1 : 0;
         composerTitle.setText("编辑灵感");
         composerSubmit.setText("保存");
         composerInput.setHint("记下此刻的灵感，只保存在本机…");
         rebuildMediaPreview();
-        animatePanelIn(composerPanel);
+        animatePanelIn(composerScroll != null ? composerScroll : composerPanel);
         composerInput.requestFocus();
         composerInput.postDelayed(() -> {
             if (!composerOpen) return;
@@ -1093,7 +1174,8 @@ public class MainActivity extends NavActivity {
         if (!composerOpen || composerMode != 1) return false;
         if (composerPanel == null || composerPanel.getVisibility() != View.VISIBLE) return false;
         String text = composerInput == null ? "" : composerInput.getText().toString().trim();
-        return !text.isEmpty() || !composerMedia.isEmpty();
+        String title = composerTitleInput == null ? "" : composerTitleInput.getText().toString().trim();
+        return !title.isEmpty() || !text.isEmpty() || !composerMedia.isEmpty();
     }
 
     /**
@@ -1115,7 +1197,8 @@ public class MainActivity extends NavActivity {
                 .setMessage("这条日记还没发布。要放弃编辑，还是先保存到灵感？")
                 .setPositiveButton("保存到灵感", (d, w) -> {
                     String t = composerInput == null ? "" : composerInput.getText().toString().trim();
-                    saveInspiration(t);
+                    String tt = composerTitleInput == null ? "" : composerTitleInput.getText().toString().trim();
+                    saveInspiration(tt, t);
                 })
                 .setNegativeButton("放弃编辑", (d, w) -> {
                     closeComposer();
@@ -1194,8 +1277,10 @@ public class MainActivity extends NavActivity {
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (imm != null && composerInput != null) imm.hideSoftInputFromWindow(composerInput.getWindowToken(), 0);
         if (composerInput != null) composerInput.clearFocus();
+        if (composerTitleInput != null) composerTitleInput.clearFocus();
         applyBackdropBlur(false);
-        View hiding = modePanel != null && modePanel.getVisibility() == View.VISIBLE ? modePanel : composerPanel;
+        View hiding = modePanel != null && modePanel.getVisibility() == View.VISIBLE ? modePanel
+                : (composerScroll != null ? composerScroll : composerPanel);
         if (hiding != null) {
             hiding.animate().cancel();
             hiding.animate().alpha(0f).translationY(dip(28)).setDuration(180).start();
@@ -1213,9 +1298,12 @@ public class MainActivity extends NavActivity {
         editingOldFiles.clear();
         editingInspirationId = "";
         composerMode = 0;
+        selectedMediaIndex = -1;
         if (composerInput != null) composerInput.setText("");
+        if (composerTitleInput != null) composerTitleInput.setText("");
         if (modePanel != null) modePanel.setVisibility(View.GONE);
         if (composerPanel != null) composerPanel.setVisibility(View.GONE);
+        if (composerScroll != null) composerScroll.setVisibility(View.GONE);
         if (pinButton != null && tabs != null) {
             pinButton.setVisibility(tabs.getCurrentTab() == TAB_HOME ? View.VISIBLE : View.GONE);
         }
@@ -1316,23 +1404,84 @@ public class MainActivity extends NavActivity {
         }).start();
     }
 
+    /** v0.46：图片顺序调整按钮（← / →）。 */
+    private TextView buildOrderButton(String glyph, String desc) {
+        TextView b = new TextView(this);
+        b.setText(glyph);
+        b.setTextSize(16);
+        b.setTextColor(0xFF191C20);
+        b.setGravity(Gravity.CENTER);
+        b.setClickable(true);
+        b.setFocusable(true);
+        b.setContentDescription(desc);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(0xFFF0F1F5);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), bg, null));
+        return b;
+    }
+
+    /** v0.46：把当前选中的图片前移（dir=-1）或后移（dir=1）一位；发布/保存按列表顺序展示。 */
+    private void moveSelectedMedia(int dir) {
+        int from = selectedMediaIndex;
+        int to = from + dir;
+        if (from < 0 || from >= composerMedia.size() || to < 0 || to >= composerMedia.size()) return;
+        MediaItem moved = composerMedia.remove(from);
+        composerMedia.add(to, moved);
+        selectedMediaIndex = to;
+        rebuildMediaPreview();
+    }
+
+    /** v0.46：2 张及以上图片才显示「图片顺序」；选中图片用序号高亮，到两端时对应箭头变淡。 */
+    private void updateOrderControls() {
+        int imageCount = 0;
+        for (MediaItem m : composerMedia) if (!m.video) imageCount++;
+        boolean show = imageCount >= 2;
+        if (orderLabel != null) orderLabel.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (reorderLeft != null) {
+            reorderLeft.setVisibility(show ? View.VISIBLE : View.GONE);
+            reorderLeft.setAlpha(selectedMediaIndex > 0 ? 1f : 0.3f);
+        }
+        if (reorderRight != null) {
+            reorderRight.setVisibility(show ? View.VISIBLE : View.GONE);
+            reorderRight.setAlpha(selectedMediaIndex >= 0 && selectedMediaIndex < composerMedia.size() - 1 ? 1f : 0.3f);
+        }
+    }
+
     private void rebuildMediaPreview() {
         if (mediaRow == null) return;
         mediaRow.removeAllViews();
         if (composerMedia.isEmpty()) {
+            selectedMediaIndex = -1;
             if (mediaScroll != null) mediaScroll.setVisibility(View.GONE);
+            updateOrderControls();
             return;
         }
+        if (selectedMediaIndex < 0 || selectedMediaIndex >= composerMedia.size()) selectedMediaIndex = 0;
         if (mediaScroll != null) mediaScroll.setVisibility(View.VISIBLE);
         int size = dip(64);
+        boolean multi = composerMedia.size() >= 2;
         for (int i = 0; i < composerMedia.size(); i++) {
+            final int pos = i;
             final MediaItem m = composerMedia.get(i);
+            final boolean selected = multi && i == selectedMediaIndex;
             FrameLayout box = new FrameLayout(this);
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dip(12));
             bg.setColor(0xFFE7E8EE);
+            bg.setStroke(selected ? Math.max(2, dip(2)) : Math.max(1, dip(1)),
+                    selected ? 0xFF141414 : 0x00FFFFFF);
             box.setBackground(bg);
             box.setClipToOutline(true);
+            if (multi && !m.video) {
+                box.setClickable(true);
+                box.setContentDescription("第 " + (i + 1) + " 张图片，点按选中后可调整顺序");
+                box.setOnClickListener(v -> {
+                    if (selectedMediaIndex == pos) return;
+                    selectedMediaIndex = pos;
+                    rebuildMediaPreview();
+                });
+            }
             if (m.video) {
                 TextView play = new TextView(this);
                 play.setText("▶");
@@ -1349,6 +1498,24 @@ public class MainActivity extends NavActivity {
                 box.addView(iv, new FrameLayout.LayoutParams(size, size));
                 ImageLoader.load(this, iv, m.path, size, size, null);
             }
+            // 左上角序号 = 发布后的展示顺序（选中时反色高亮）
+            if (!m.video) {
+                TextView num = new TextView(this);
+                num.setText(String.valueOf(i + 1));
+                num.setTextSize(10);
+                num.setTypeface(Typeface.DEFAULT_BOLD);
+                num.setGravity(Gravity.CENTER);
+                num.setTextColor(selected ? 0xFF141414 : 0xFFFFFFFF);
+                GradientDrawable nbg = new GradientDrawable();
+                nbg.setShape(GradientDrawable.OVAL);
+                nbg.setColor(selected ? 0xFFFFFFFF : 0xB3000000);
+                num.setBackground(nbg);
+                FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(dip(18), dip(18),
+                        Gravity.TOP | Gravity.START);
+                nlp.leftMargin = dip(4);
+                nlp.topMargin = dip(4);
+                box.addView(num, nlp);
+            }
             TextView remove = new TextView(this);
             remove.setText("×");
             remove.setTextSize(12);
@@ -1361,14 +1528,16 @@ public class MainActivity extends NavActivity {
             FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(dip(20), dip(20), Gravity.TOP | Gravity.END);
             box.addView(remove, rlp);
             remove.setOnClickListener(v -> {
-                composerMedia.remove(m);
+                if (pos < composerMedia.size()) composerMedia.remove(pos);
                 if (!editingOldFiles.contains(m.path)) InspirationStore.deleteQuietly(m.path);
+                if (selectedMediaIndex >= composerMedia.size()) selectedMediaIndex = composerMedia.size() - 1;
                 rebuildMediaPreview();
             });
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(size, size);
             if (i > 0) blp.leftMargin = dip(8);
             mediaRow.addView(box, blp);
         }
+        updateOrderControls();
     }
 
     /** 背景模糊 26px（Android 12+ RenderEffect；旧系统用柔和白色蒙层兜底）。 */
@@ -1390,16 +1559,17 @@ public class MainActivity extends NavActivity {
 
     /** 第二阶段提交：直接发往 icity.ly 或保存成本机灵感。 */
     private void submitComposer() {
+        String title = composerTitleInput == null ? "" : composerTitleInput.getText().toString().trim();
         String text = composerInput == null ? "" : composerInput.getText().toString().trim();
         if (text.isEmpty() && composerMedia.isEmpty()) {
             Toast.makeText(this, composerMode == 1 ? "写点什么或添加照片再发布吧" : "写点什么或添加照片/视频再保存吧", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (composerMode == 1) submitDirectDiary(text);
-        else saveInspiration(text);
+        if (composerMode == 1) submitDirectDiary(title, text);
+        else saveInspiration(title, text);
     }
 
-    private void saveInspiration(String text) {
+    private void saveInspiration(String title, String text) {
         List<String> images = new ArrayList<>();
         String videoPath = "";
         for (MediaItem m : composerMedia) {
@@ -1408,6 +1578,7 @@ public class MainActivity extends NavActivity {
         }
         Inspiration item = new Inspiration();
         item.id = editingInspirationId;
+        item.title = title == null ? "" : title;
         item.content = text;
         if (!videoPath.isEmpty()) {
             item.media = "video";
@@ -1435,7 +1606,7 @@ public class MainActivity extends NavActivity {
         Toast.makeText(this, "已保存到灵感", Toast.LENGTH_SHORT).show();
     }
 
-    private void submitDirectDiary(String text) {
+    private void submitDirectDiary(String title, String text) {
         List<String> images = new ArrayList<>();
         for (MediaItem m : composerMedia) {
             if (m.video) {
@@ -1453,6 +1624,7 @@ public class MainActivity extends NavActivity {
             return;
         }
         pendingInspirationId = "";
+        pendingDirectTitle = title == null ? "" : title;
         pendingDirectText = text;
         pendingDirectImages = images;
         pendingDirectPost = true;
@@ -1488,6 +1660,7 @@ public class MainActivity extends NavActivity {
             return;
         }
         pendingInspirationId = item.id == null ? "" : item.id;
+        pendingDirectTitle = item.displayTitle();
         pendingDirectText = text;
         pendingDirectImages = images;
         pendingDirectPost = true;
@@ -1535,16 +1708,18 @@ public class MainActivity extends NavActivity {
                     failPendingDirect("找不到发布框，请确认已登录并停留在首页");
                     return;
                 }
+                final String title = pendingDirectTitle == null ? "" : pendingDirectTitle;
                 final String text = pendingDirectText;
                 final List<String> imgs = new ArrayList<>(pendingDirectImages);
                 final String sourceInspirationId = pendingInspirationId == null ? "" : pendingInspirationId;
                 pendingDirectPost = false;
                 pendingInspirationId = "";
+                pendingDirectTitle = "";
                 pendingDirectText = "";
                 pendingDirectImages = new ArrayList<>();
                 String cookie = CookieManager.getInstance().getCookie("https://icity.ly");
                 Toast.makeText(this, "正在发布日记…", Toast.LENGTH_SHORT).show();
-                ICityPoster.post(cookie, csrf, submit, photo, text, imgs, (ok, msg) -> runOnUiThread(() -> {
+                ICityPoster.post(cookie, csrf, submit, photo, title, text, imgs, (ok, msg) -> runOnUiThread(() -> {
                     Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
                     if (!sourceInspirationId.isEmpty()) {
                         if (ok) {
@@ -1574,6 +1749,7 @@ public class MainActivity extends NavActivity {
             for (String p : pendingDirectImages) InspirationStore.deleteQuietly(p);
         }
         pendingDirectImages = new ArrayList<>();
+        pendingDirectTitle = "";
         pendingDirectText = "";
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
     }

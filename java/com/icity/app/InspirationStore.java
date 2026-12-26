@@ -49,6 +49,7 @@ public final class InspirationStore {
                 if (o == null) continue;
                 Inspiration d = new Inspiration();
                 d.id = o.optString("id", "");
+                d.title = o.optString("title", "");
                 d.content = o.optString("content", "");
                 d.media = o.optString("media", "");
                 d.videoPath = o.optString("video", "");
@@ -79,6 +80,7 @@ public final class InspirationStore {
                     if (d == null) continue;
                     JSONObject o = new JSONObject();
                     o.put("id", d.id);
+                    o.put("title", d.title);
                     o.put("content", d.content);
                     o.put("media", d.media);
                     o.put("video", d.videoPath);

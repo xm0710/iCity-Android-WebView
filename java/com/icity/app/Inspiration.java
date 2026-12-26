@@ -14,6 +14,7 @@ public class Inspiration {
     public static final int MAX_IMAGES = 9;
 
     public String id = "";
+    public String title = "";              // v0.46：标题（可选，与站点发布框一致）
     public String content = "";
     public String media = "";              // "" / "image" / "video"
     public final List<String> images = new ArrayList<String>(); // 本地图片文件路径
@@ -28,6 +29,11 @@ public class Inspiration {
 
     public boolean isVideo() {
         return "video".equals(media) && videoPath != null && !videoPath.trim().isEmpty();
+    }
+
+    /** 标题（可选）：空串表示没填。 */
+    public String displayTitle() {
+        return title == null ? "" : title.trim();
     }
 
     /** 媒体标签：直接显示「图片」或「视频」。 */
@@ -93,6 +99,7 @@ public class Inspiration {
         if (raw == null) return null;
         Inspiration out = new Inspiration();
         out.id = raw.id == null ? "" : raw.id.trim();
+        out.title = raw.title == null ? "" : raw.title.trim();
         out.content = raw.content == null ? "" : raw.content.trim();
         out.media = raw.media == null ? "" : raw.media.trim();
         if (raw.images != null) {

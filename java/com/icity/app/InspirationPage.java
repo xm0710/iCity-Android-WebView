@@ -281,6 +281,21 @@ final class InspirationPage {
         card.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        String titleText = d.displayTitle();
+        if (!titleText.isEmpty()) {
+            TextView titleView = new TextView(activity);
+            titleView.setText(titleText);
+            titleView.setTextSize(16);
+            titleView.setTextColor(0xFF4F7AC4); // 与 icity.ly 日记标题一致的链接蓝
+            titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            M3.type(activity, titleView, M3.TITLE_SMALL);
+            titleView.setMaxLines(2);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams tlp2 = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tlp2.topMargin = Glass.dp(activity, 8);
+            card.addView(titleView, tlp2);
+        }
         String bodyText = d.displayContent();
         if (!bodyText.isEmpty()) {
             FadeTextView body = new FadeTextView(activity);
