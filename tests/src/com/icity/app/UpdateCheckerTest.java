@@ -28,18 +28,13 @@ final class UpdateCheckerTest {
                 UpdateChecker.parseVersion("v0.32") > UpdateChecker.parseVersion("v1.31"));
         Assert.eq("parseVersion v0.33 > v0.32", true,
                 UpdateChecker.parseVersion("v0.33") > UpdateChecker.parseVersion("v0.32"));
-        Assert.eq("parseVersion v0.49-beta2 = 1004902（与 0.49.2 对齐）", 1004902, UpdateChecker.parseVersion("v0.49-beta2"));
-        Assert.eq("parseVersion v0.49-beta2 > v0.49", true,
-                UpdateChecker.parseVersion("v0.49-beta2") > UpdateChecker.parseVersion("v0.49"));
-        Assert.eq("parseVersion v0.49-beta2 < v0.50", true,
-                UpdateChecker.parseVersion("v0.49-beta2") < UpdateChecker.parseVersion("v0.50"));
-        Assert.eq("parseVersion v0.49.2-beta2 = 1004902（与 0.49.2 对齐）", 1004902, UpdateChecker.parseVersion("v0.49.2-beta2"));
-        Assert.eq("parseVersion v0.49.2-beta2 与 0.49.2 同值，装完不重复提示", UpdateChecker.parseVersion("v0.49.2-beta2"),
-                UpdateChecker.parseVersion("v0.49.2"));
-        Assert.eq("parseVersion v0.49.2-beta2 > v0.49（旧版手机可检测到）", true,
-                UpdateChecker.parseVersion("v0.49.2-beta2") > UpdateChecker.parseVersion("v0.49"));
-        Assert.eq("parseVersion v0.49.2-beta2 < v0.50", true,
-                UpdateChecker.parseVersion("v0.49.2-beta2") < UpdateChecker.parseVersion("v0.50"));
+        Assert.eq("parseVersion v0.49-beta2 = 1004902", 1004902, UpdateChecker.parseVersion("v0.49-beta2"));
+        Assert.eq("parseVersion v0.49.2-beta2 = 1004902", 1004902, UpdateChecker.parseVersion("v0.49.2-beta2"));
+        Assert.eq("parseVersion v0.49.3-beta3 = 1004903", 1004903, UpdateChecker.parseVersion("v0.49.3-beta3"));
+        Assert.eq("parseVersion v0.49.3-beta3 > v0.49.2", true,
+                UpdateChecker.parseVersion("v0.49.3-beta3") > UpdateChecker.parseVersion("v0.49.2"));
+        Assert.eq("parseVersion v0.49.3 与 beta3 标签同值", UpdateChecker.parseVersion("v0.49.3-beta3"),
+                UpdateChecker.parseVersion("v0.49.3"));
 
         // ---- cleanNotes ----
         String body = "# iCity v1.2\n\n- 更新一\n- 更新二\n\n<!-- APK SHA-256: " + hex64('a') + " -->\n";

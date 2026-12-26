@@ -249,13 +249,13 @@ final class SettingsPage {
                 chip.setBackground(bg);
             }
         };
-        // v0.50：风格列表移除液态玻璃后剩 5 项，第一行 3 个、第二行 2 个等宽
-        for (int rowStart = 0; rowStart < UiStyle.IDS.length; rowStart += 3) {
-            int rowCount = Math.min(3, UiStyle.IDS.length - rowStart);
+        // 3 + 3 两行排列，保证每个名字都能读全（含 iCity 原版风）
+        int[][] rows = {{0, 1, 2}, {3, 4, 5}};
+        for (int[] rowIdx : rows) {
             LinearLayout row = new LinearLayout(activity);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            for (int k = 0; k < rowCount; k++) {
-                final int idx = rowStart + k;
+            for (int k = 0; k < rowIdx.length; k++) {
+                final int idx = rowIdx[k];
                 final String sid = UiStyle.IDS[idx];
                 TextView chip = new TextView(activity);
                 chip.setText(UiStyle.SHORT[idx]);
@@ -278,7 +278,7 @@ final class SettingsPage {
                 row.addView(chip, lp);
                 styleChips[idx] = chip;
             }
-            LinearLayout.LayoutParams rlp = dialogLp(rowStart == 0 ? 8 : 6);
+            LinearLayout.LayoutParams rlp = dialogLp(rowIdx[0] == 0 ? 8 : 6);
             box.addView(row, rlp);
         }
         TextView styleDesc = new TextView(activity);
@@ -296,6 +296,57 @@ final class SettingsPage {
         });
         box.addView(themeRow, dialogLp(8));
 
+        // 导航栏：液态玻璃（采样后方内容 + 折射高光）/ 经典胶囊（稳定半透明底）
+        box.addView(dialogSection("导航栏"), dialogLp(16));
+        final String[] styleIds = {BottomNavBar.STYLE_GLASS, BottomNavBar.STYLE_CLASSIC};
+        final String[] styleLabels = {"液态玻璃", "经典胶囊"};
+        final TextView[] chips = new TextView[styleIds.length];
+        LinearLayout styleRow = new LinearLayout(activity);
+        styleRow.setOrientation(LinearLayout.HORIZONTAL);
+        int accent = Glass.accent(activity);
+        int container = Glass.attr(activity, R.attr.icityPrimaryContainer, 0xFFD6E3FF);
+        int onContainer = Glass.attr(activity, R.attr.icityOnPrimaryContainer, 0xFF001B3E);
+        int inactive = Glass.textSecondary(activity);
+        int chipOff = Glass.attr(activity, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9);
+        final Runnable refreshChips = () -> {
+            String cur = BottomNavBar.styleOf(activity);
+            for (int i = 0; i < chips.length; i++) {
+                TextView chip = chips[i];
+                if (chip == null) continue;
+                boolean sel = styleIds[i].equals(cur);
+                chip.setTextColor(sel ? onContainer : inactive);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(Glass.dp(activity, 14));
+                bg.setColor(sel ? container : chipOff);
+                chip.setBackground(bg);
+            }
+        };
+        for (int i = 0; i < styleIds.length; i++) {
+            final String id = styleIds[i];
+            TextView chip = new TextView(activity);
+            chip.setText(styleLabels[i]);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            chip.setGravity(Gravity.CENTER);
+            chip.setSingleLine(true);
+            chip.setPadding(Glass.dp(activity, 4), Glass.dp(activity, 9), Glass.dp(activity, 4), Glass.dp(activity, 9));
+            chip.setOnClickListener(v -> {
+                if (id.equals(BottomNavBar.styleOf(activity))) return;
+                BottomNavBar.setStyle(activity, id);
+                if (host != null) host.onNavStyleChanged();
+                refreshChips.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.setMargins(Glass.dp(activity, 6), 0, 0, 0);
+            styleRow.addView(chip, lp);
+            chips[i] = chip;
+        }
+        box.addView(styleRow, dialogLp(8));
+        TextView styleCaption = new TextView(activity);
+        styleCaption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        styleCaption.setTextColor(inactive);
+        styleCaption.setText("液态玻璃：采样导航栏后方内容并模糊折射（1 号 Expressive、2 号液态玻璃生效）；经典胶囊：稳定半透明底，不采样背景（3/4/5 号与 iCity 原版自动改用各自的实体底栏材质）。");
+        box.addView(styleCaption, dialogLp(8));
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("外观")
@@ -303,10 +354,11 @@ final class SettingsPage {
                 .setNegativeButton("关闭", null)
                 .create();
         holder[0] = dialog;
+        refreshChips.run();
         refreshStyleChips[0].run();
         dialog.show();
         if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Glass.accent(activity));
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(accent);
         }
     }
 
@@ -410,7 +462,7 @@ final class SettingsPage {
                 // v0.48：旧主题 chip 反向映射到界面风格——
                 // Material 3 → 1 号 Expressive；原生（现 iCity 原版风）→ 6 号 iCity 原版；谷歌·推特 → 2 号液态玻璃（深色）
                 String mapped = WidgetProvider.THEME_M3.equals(id) ? UiStyle.EXPRESSIVE
-                        : (WidgetProvider.THEME_NATIVE.equals(id) ? UiStyle.ICITY : UiStyle.DEFAULT);
+                        : (WidgetProvider.THEME_NATIVE.equals(id) ? UiStyle.ICITY : UiStyle.GLASS);
                 if (!mapped.equals(UiStyle.current(activity))) {
                     // 先写目标主题（native / gxt / m3），再覆盖风格偏好；不用 UiStyle.select 以免把推特风压回 native
                     activity.getSharedPreferences(WidgetProvider.PREFS, Activity.MODE_PRIVATE).edit()
