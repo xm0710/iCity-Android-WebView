@@ -207,13 +207,10 @@ public final class WebThemeCss {
             cardExtra = "box-shadow:none !important;";
             buttonExtra = "border-radius:10px !important;";
             extra = ".navbar-major{background:#FFFFFF !important;border-bottom:1px solid #E8ECF2 !important;}"
-                    + ".mw-box>.wide-link{background:#EAF3FD !important;color:#3C8DDE !important;}"
                     + "ul.nav-wm>li>a{border-radius:10px !important;}"
-                    + "ul.nav-wm>li.active>a{background:#EAF3FD !important;color:#3C8DDE !important;}"
-                    + ".post-composer.dropdown{background:#FFFFFF !important;border:1px solid #E4E8EF !important;}"
-                    + ".post-composer.dropdown .actions a.btn{background:#3C8DDE !important;color:#FFFFFF !important;border-radius:10px !important;}"
-                    + ".btn-primary,.btn-success{background-color:#3C8DDE !important;border-radius:10px !important;}"
-                    + ".btn-default:not(.btn-primary){background-color:#EAF3FD !important;color:#2E78C4 !important;border-radius:10px !important;}";
+                    + ".post-composer.dropdown .actions a.btn{border-radius:10px !important;}"
+                    + ".btn-primary,.btn-success{border-radius:10px !important;}"
+                    + ".btn-default:not(.btn-primary){border-radius:10px !important;}";
         }
         StringBuilder b = new StringBuilder(12288);
         b.append("/* v0.49 theme: ").append(style).append(" */\n");
