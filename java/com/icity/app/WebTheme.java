@@ -52,7 +52,8 @@ public final class WebTheme {
      *  v0.41：展开评论点赞回正、淡入动画、顶部「收起」箭头（v0.41 因 CSS 单引号未转义整体失效，v0.42 修复）。
      *  v0.42：注入脚本对样式文本做 JS 转义；点赞回正覆盖 .meta / .meta-top / .meta-bottom。
      *  v0.43：展开评论隐藏点赞者名单行（.expand .likes），「收起」箭头改为左对齐。
-     *  v0.44：删掉站点自带的大关闭箭头（.expand>.cntr .close），展开区左内边距 56px→24px 把空出的位置让给评论。 */
+     *  v0.44：删掉站点自带的大关闭箭头（.expand>.cntr .close），展开区左内边距 56px→24px 把空出的位置让给评论。
+     *  v0.47：网页主发布框点击/聚焦改为唤起本地发布面板（window.iCityNative.openComposer），不再在网页里打字。 */
     public static String buildComposerEnhanceScript() {
         String fixCss = "html,body{overscroll-behavior-y:none !important;}"
                 + "body.icty{font-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"Noto Sans SC\",\"Microsoft YaHei\",sans-serif !important;}"
@@ -117,6 +118,14 @@ public final class WebTheme {
                 + "var st=document.getElementById(id);"
                 + "if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}"
                 + "st.textContent='" + fixCssJs + "';"
+                // v0.47：网页主发布框（.post-composer.dropdown，不含详情页吸底回复框 .reply）不聚焦网页输入框，
+                // 点击/聚焦时拦截并唤起本地发布面板，原生输入不发虚；发布时仍走站点发布接口。
+                + "if(!window.__icityWebCompose){window.__icityWebCompose=true;"
+                + "var __icBusy=false;"
+                + "function __icCompose(ev){try{var t=ev.target;if(!t||!t.closest)return;var c=t.closest('.post-composer.dropdown');if(!c||c.classList.contains('reply'))return;ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();if(ev.type==='focusin'&&t.blur){try{t.blur();}catch(e1){}}if(__icBusy)return;__icBusy=true;setTimeout(function(){__icBusy=false;},450);try{if(window.iCityNative&&window.iCityNative.openComposer)window.iCityNative.openComposer();}catch(e2){}}catch(e3){}}"
+                + "document.addEventListener('mousedown',__icCompose,true);"
+                + "document.addEventListener('click',__icCompose,true);"
+                + "document.addEventListener('focusin',__icCompose,true);}"
                 + "if(window.jQuery){try{window.jQuery(document).off('keyup.ic.post-composer-reply','.post-composer.reply .content');}catch(e0){}}"
                 + "if(window.__icityReplyGrow){return 'ok';}window.__icityReplyGrow=true;"
                 + "function grow(el){"

@@ -38,6 +38,7 @@ import android.widget.LinearLayout;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
@@ -1052,6 +1053,48 @@ public class MainActivity extends NavActivity {
         return panel;
     }
 
+    /** v0.47：网页发布框的 JS 桥——只提供「打开本地发布面板」一个动作，且仅限 icity.ly 页面。 */
+    private final class WebComposerBridge {
+        @JavascriptInterface
+        public void openComposer() {
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                if (!isCityUrl(webView.getUrl())) return;
+                openDirectComposer();
+            });
+        }
+    }
+
+    /**
+     * v0.47：点首页网页发布框时不再聚焦网页输入框（网页输入框在部分机型上会发虚），
+     * 直接打开本地「直接发日记」面板，用原生输入框写标题/正文、选图调序；
+     * 点发布时由 performDirectPost 取站点发布框的接口与 CSRF，按同一套接口提交文字和图片。
+     */
+    private void openDirectComposer() {
+        if (composerOpen) return;
+        if (composerLayer == null) return;
+        if (tabs != null && tabs.getCurrentTab() != TAB_HOME) tabs.selectTab(TAB_HOME, true);
+        if (customView != null) hideCustomView();
+        if (tabs != null && tabs.getCurrentTab() == TAB_SETTINGS && settingsPage != null
+                && settingsPage.isCardExpanded()) {
+            settingsPage.collapseCard();
+        }
+        if (webView != null) webView.clearFocus();
+        composerOpen = true;
+        if (navBar != null) navBar.setPlusOpen(true);
+        composerMode = 0;
+        editingInspirationId = "";
+        editingOldFiles.clear();
+        composerMedia.clear();
+        selectedMediaIndex = -1;
+        savedComposer = false;
+        if (pinButton != null) pinButton.setVisibility(View.GONE);
+        applyBackdropBlur(true);
+        composerLayer.setVisibility(View.VISIBLE);
+        modePanel.setVisibility(View.GONE);
+        beginComposer(1);
+    }
+
     /** 加号点击：已打开则收起，否则弹出第一阶段选择面板。 */
     private void onClickPlus() {
         if (composerOpen) {
@@ -1971,6 +2014,9 @@ public class MainActivity extends NavActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             cm.flush();
         }
+
+        // v0.47：网页发布框不再聚焦网页输入框，改为唤起本地发布面板（原生输入不发虚）
+        webView.addJavascriptInterface(new WebComposerBridge(), "iCityNative");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
