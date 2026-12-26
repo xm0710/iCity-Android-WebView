@@ -31,13 +31,19 @@ public final class WebComposerInjector {
         return b.toString();
     }
 
-    /** 生成在首页 WebView 内执行的「回填并提交网页原发布框」脚本。 */
+    /** 生成在首页 WebView 内执行的「回填并提交网页原发布框」脚本（默认公开）。 */
     public static String buildScript(String title, String text) {
+        return buildScript(title, text, 1);
+    }
+
+    /** v0.49.9：支持把原生「公开 / 仅好友 / 私密」权限写回网页发布框 user_privacy 字段。 */
+    public static String buildScript(String title, String text, int privacy) {
+        if (privacy < 1 || privacy > 3) privacy = 1;
         String t = title == null ? "" : title;
         String c = text == null ? "" : text;
         StringBuilder b = new StringBuilder(6144);
         b.append("(function(){try{");
-        b.append("var title=").append(jsQuote(t)).append(",text=").append(jsQuote(c)).append(";");
+        b.append("var title=").append(jsQuote(t)).append(",text=").append(jsQuote(c)).append(",privacy=").append(privacy).append(";");
         b.append("function done(ok,msg){try{window.__icityPostDone=true;window.__icityPostTimer&&clearTimeout(window.__icityPostTimer);");
         b.append("if(window.iCityNative&&window.iCityNative.composerResult){window.iCityNative.composerResult(ok?1:0,String(msg||''));}}catch(e){}}");
         b.append("var box=document.querySelector('.post-composer.dropdown:not(.reply)')||document.querySelector('.post-composer:not(.reply)');");
@@ -45,7 +51,8 @@ public final class WebComposerInjector {
         b.append("var ti=box.querySelector('.title'),co=box.querySelector('.content'),fi=box.querySelector('input.photo-file'),qu=box.querySelector('.photos-queue'),su=box.querySelector('.submit');");
         b.append("if(!co||!su){done(false,'网页发布框不完整');return 'bad-composer';}");
         b.append("function setVal(el,v){if(!el)return;try{el.value=v;}catch(e){}try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}try{if(window.jQuery){window.jQuery(el).trigger('input').trigger('keyup');}}catch(e){}}");
-        b.append("setVal(ti,title);setVal(co,text);");
+        b.append("function applyPrivacy(){try{var pr=box.querySelector('.privacy.dropdown');if(!pr)return;var links=pr.querySelectorAll('ul.dropdown-menu li a'),names={1:'公开',2:'仅好友',3:'私密'};for(var i=0;i<links.length;i++){var on=String(links[i].getAttribute('data-target'))===String(privacy);links[i].classList.toggle('selected',on);}var cur=pr.querySelector('a .cur');if(cur)cur.textContent=names[privacy]||'公开';if(window.jQuery){window.jQuery(pr).data('value',[String(privacy)]);}}catch(e){}}");
+        b.append("setVal(ti,title);setVal(co,text);applyPrivacy();");
         b.append("if(qu){qu.innerHTML='';}try{box.classList.remove('with-photos');}catch(e){}");
         b.append("var total=0;try{if(window.iCityNative&&window.iCityNative.photoCount){total=window.iCityNative.photoCount()||0;}}catch(e){}");
         b.append("window.__icityPostDone=false;");

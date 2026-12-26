@@ -84,6 +84,10 @@ public final class BottomNavBar extends FrameLayout {
     public static final int MARGIN_DP = 12;
     private static final int CAPSULE_HEIGHT_DP = 68;
     public static final int TOTAL_HEIGHT_DP = 72;
+    // v0.49.9：内容流向下滑动时收为图标缩略胶囊（68→54dp / 总高 72→58dp / 加号 52→44dp，隐藏文字）
+    private static final int COMPACT_CAPSULE_HEIGHT_DP = 54;
+    private static final int COMPACT_TOTAL_HEIGHT_DP = 58;
+    private static final int COMPACT_PLUS_SIZE_DP = 44;
     private static final int RADIUS_DP = 28;
     private static final int PLUS_SIZE_DP = 52;
     private static final int CONTENT_EXTRA_DP = 16;
@@ -112,6 +116,9 @@ public final class BottomNavBar extends FrameLayout {
     private int lastSelected = -1;
     private boolean indicatorReady = false;
     private boolean plusOpen = false;
+    private boolean compact = false;
+    private float compactFrac = 0f;
+    private ValueAnimator compactAnim;
     private ValueAnimator indicatorAnim;
     private ValueAnimator tintAnim;
     private Bitmap backdrop;
@@ -295,6 +302,92 @@ public final class BottomNavBar extends FrameLayout {
         stylePlus(dark);
 
         applySelection(selected, false, active, inactive);
+        applyCompactFrame(compactFrac);
+    }
+
+    /** v0.49.9：内容流滚动时平滑收缩/恢复底栏（compact=true 隐藏文字，仅保留图标与加号）。 */
+    public void setCompact(boolean compact, boolean animate) {
+        if (this.compact == compact) return;
+        this.compact = compact;
+        final float target = compact ? 1f : 0f;
+        if (compactAnim != null) {
+            compactAnim.cancel();
+            compactAnim = null;
+        }
+        if (!animate || NavTransitions.isReducedMotion(getContext())) {
+            applyCompactFrame(target);
+            return;
+        }
+        ValueAnimator anim = ValueAnimator.ofFloat(compactFrac, target);
+        anim.setDuration(compact ? 220L : 260L);
+        anim.setInterpolator(M3.emphasized());
+        anim.addUpdateListener(a -> applyCompactFrame((float) a.getAnimatedValue()));
+        anim.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (compactAnim != animation) return;
+                compactAnim = null;
+                applyCompactFrame(target);
+            }
+        });
+        compactAnim = anim;
+        anim.start();
+    }
+
+    public boolean isCompact() {
+        return compact;
+    }
+
+    /** 按 0..1 进度插值胶囊高度、加号尺寸与文字透明度；不改布局顺序和点击逻辑。 */
+    private void applyCompactFrame(float f) {
+        compactFrac = Math.max(0f, Math.min(1f, f));
+        int capH = Math.round(dip(CAPSULE_HEIGHT_DP)
+                + (dip(COMPACT_CAPSULE_HEIGHT_DP) - dip(CAPSULE_HEIGHT_DP)) * compactFrac);
+        int totalH = Math.round(dip(TOTAL_HEIGHT_DP)
+                + (dip(COMPACT_TOTAL_HEIGHT_DP) - dip(TOTAL_HEIGHT_DP)) * compactFrac);
+        int plusSize = Math.round(dip(PLUS_SIZE_DP)
+                + (dip(COMPACT_PLUS_SIZE_DP) - dip(PLUS_SIZE_DP)) * compactFrac);
+
+        LayoutParams capLp = (LayoutParams) capsule.getLayoutParams();
+        if (capLp != null && capLp.height != capH) {
+            capLp.height = capH;
+            capsule.setLayoutParams(capLp);
+        }
+        LayoutParams plusLp = (LayoutParams) plusWrap.getLayoutParams();
+        if (plusLp != null) {
+            int capTop = Math.max(0, totalH - capH);
+            int plusTop = capTop + (capH - plusSize) / 2 - dip(2);
+            if (plusLp.width != plusSize || plusLp.height != plusSize || plusLp.topMargin != plusTop) {
+                plusLp.width = plusSize;
+                plusLp.height = plusSize;
+                plusLp.topMargin = plusTop;
+                plusWrap.setLayoutParams(plusLp);
+            }
+        }
+        ViewGroup.LayoutParams navLp = getLayoutParams();
+        if (navLp != null && navLp.height != totalH) {
+            navLp.height = totalH;
+            setLayoutParams(navLp);
+        }
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            if (labels[i] == null || contents[i] == null) continue;
+            labels[i].setAlpha(1f - compactFrac);
+            labels[i].setVisibility(compactFrac >= 0.999f ? View.INVISIBLE : View.VISIBLE);
+            // 文字仍占位，图标轻移使视觉中心回到缩略胶囊中线
+            contents[i].setTranslationY(dip(6) * compactFrac);
+        }
+        ViewGroup.LayoutParams indLp = indicator.getLayoutParams();
+        if (indLp instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) indLp;
+            int indH = Math.max(0, capH - capsule.getPaddingTop() - capsule.getPaddingBottom());
+            if (lp.height != indH) {
+                lp.height = indH;
+                indicator.setLayoutParams(lp);
+            }
+        }
+        if (indicatorAnim == null || !indicatorAnim.isRunning()) {
+            snapIndicatorTo(selected);
+        }
     }
 
     /** 按「外观 → 导航栏」+ 当前 UI 风格套用胶囊与选中镜片；所有材质都不加投影。 */
@@ -656,6 +749,10 @@ public final class BottomNavBar extends FrameLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        if (compactAnim != null) {
+            compactAnim.cancel();
+            compactAnim = null;
+        }
         cancelIndicatorAnim();
         cancelTint();
         super.onDetachedFromWindow();
