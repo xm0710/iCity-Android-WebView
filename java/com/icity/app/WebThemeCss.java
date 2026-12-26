@@ -193,7 +193,7 @@ public final class WebThemeCss {
             cardExtra = "border-style:dashed !important;border-width:1.5px !important;box-shadow:0 3px 0 rgba(180,140,90,0.12) !important;";
             buttonExtra = "box-shadow:0 3px 0 rgba(150,100,60,0.25) !important;";
             extra = "html,body,body.icty{background-color:#FFF9EF !important;background-image:radial-gradient(#EBD9BD 0.8px,transparent 0.8px) !important;background-size:16px 16px !important;}"
-                    + ".navbar-major{background:rgba(255,249,239,0.94) !important;border-bottom:1px dashed #E2CFB3 !important;}"
+                    + ".navbar-major{background:#FFF9EF !important;border-bottom:1px dashed #E2CFB3 !important;}"
                     + "ul.posts-list>li a.user{color:#7A5236 !important;font-weight:700 !important;}"
                     + ".post-composer.dropdown{background:#FFFDF8 !important;border:1.5px dashed #D9BE99 !important;}"
                     + "ul.nav-wm>li.active>a{background:#F5E3C8 !important;color:#5A3E28 !important;}";

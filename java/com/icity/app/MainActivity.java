@@ -166,6 +166,7 @@ public class MainActivity extends NavActivity {
     private int lastHomeScrollY = 0;
     private boolean bottomNavCompact = false;
     private boolean topTabsCompact = false;
+    private boolean topTabsHidden = false;
     private View composerScrim;
     private boolean composerOpen = false;
     private int composerMode = 0; // 0 未选；1 直接发日记；2 保存灵感
@@ -304,7 +305,7 @@ public class MainActivity extends NavActivity {
                     cancelHomePullRefresh(false);
                     dismissHomeSkeletonImmediate();
                     setBottomNavCompact(false, false);
-                    setTopTabsCompact(false, false);
+                    clearTopTabsState(false);
                 } else if (webView != null) {
                     lastHomeScrollY = 0;
                 }
@@ -1442,7 +1443,7 @@ public class MainActivity extends NavActivity {
         setNavBarImeHidden(visible);
         if (visible) {
             setBottomNavCompact(false, false);
-            setTopTabsCompact(false, false);
+            clearTopTabsState(false);
             if (composerOpen) applyComposerKeyboardMode(true);
         } else if (composerOpen) {
             applyComposerKeyboardMode(false);
@@ -1618,22 +1619,39 @@ public class MainActivity extends NavActivity {
     }
 
     /** v0.49.10：网页顶部「日记 / 朋友 / 通知」缩略为居中图标胶囊。 */
-    private void setTopTabsCompact(boolean compact, boolean instant) {
-        if (topTabsCompact == compact) return;
+    private void setTopTabsState(boolean compact, boolean hidden, boolean instant) {
+        if (compact) hidden = false;
+        if (topTabsCompact == compact && topTabsHidden == hidden) return;
         topTabsCompact = compact;
+        topTabsHidden = hidden;
         if (webView != null) {
             webView.evaluateJavascript("window.__icityTopTabs&&window.__icityTopTabs.setCompact("
-                    + (compact ? "true" : "false") + "," + (instant ? "true" : "false") + ")", null);
+                    + (compact ? "true" : "false") + "," + (instant ? "true" : "false") + ","
+                    + (hidden ? "true" : "false") + ")", null);
+        }
+    }
+
+    private void setTopTabsCompact(boolean compact, boolean instant) {
+        setTopTabsState(compact, compact ? false : topTabsHidden, instant);
+    }
+
+    /** v0.54：向下阅读时让顶部标签栏暂时隐去，避免悬浮在内容上方挡住日记卡片。 */
+    private void setTopTabsHidden(boolean hidden, boolean instant) {
+        setTopTabsState(hidden ? false : topTabsCompact, hidden, instant);
+    }
+
+    private void clearTopTabsState(boolean instant) {
+        topTabsCompact = false;
+        topTabsHidden = false;
+        if (webView != null) {
+            webView.evaluateJavascript("window.__icityTopTabs&&window.__icityTopTabs.setCompact(false,"
+                    + (instant ? "true" : "false") + ",false)", null);
         }
     }
 
     /** 新页面/切回首页时同步清掉顶部标签缩略态（不等下一次滚动）。 */
     private void resetTopTabsOnPage() {
-        topTabsCompact = false;
-        if (webView != null) {
-            webView.evaluateJavascript(
-                    "window.__icityTopTabs&&window.__icityTopTabs.refresh(false)", null);
-        }
+        clearTopTabsState(false);
     }
 
     /**
@@ -1651,13 +1669,16 @@ public class MainActivity extends NavActivity {
         lastHomeScrollY = y;
         if (y <= dip(6)) {
             setBottomNavCompact(false, true);
+            setTopTabsHidden(false, true);
             setTopTabsCompact(false, true);
         } else if (dy >= dip(4)) {
-            setBottomNavCompact(true, true);
+            setTopTabsHidden(true, true);
             setTopTabsCompact(false, true);
+            setBottomNavCompact(true, true);
         } else if (dy <= -dip(4)) {
             setBottomNavCompact(false, true);
             setTopTabsCompact(true, true);
+            setTopTabsHidden(false, true);
         }
     }
 
@@ -1740,7 +1761,7 @@ public class MainActivity extends NavActivity {
         }
         if (webView != null) webView.clearFocus();
         setBottomNavCompact(false, false);
-        setTopTabsCompact(false, false);
+        clearTopTabsState(false);
         composerOpen = true;
         inlineComposer = true;
         composerMode = 1;
@@ -2380,7 +2401,7 @@ public class MainActivity extends NavActivity {
             inlineExpandAnim = null;
         }
         setBottomNavCompact(false, false);
-        setTopTabsCompact(false, false);
+        clearTopTabsState(false);
         if (!imeVisible && navBar != null && navBar.getVisibility() != View.VISIBLE) {
             setNavBarImeHidden(false);
         }
@@ -2954,7 +2975,7 @@ public class MainActivity extends NavActivity {
         homeSkeletonShownAt = SystemClock.uptimeMillis();
         lastHomeScrollY = 0;
         setBottomNavCompact(false, false);
-        setTopTabsCompact(false, false);
+        clearTopTabsState(false);
         homeSkeleton.setVisibility(View.VISIBLE);
         homeSkeleton.setAlpha(1f);
         if (webView != null) webView.setAlpha(0f);
@@ -3371,6 +3392,7 @@ public class MainActivity extends NavActivity {
                 lastHomeScrollY = 0;
                 setBottomNavCompact(false, false);
                 topTabsCompact = false;
+                topTabsHidden = false;
                 if (homeSkeletonPending && isHomeUrl(url)) showHomeSkeletonImmediate();
             }
 

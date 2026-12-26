@@ -171,13 +171,15 @@ public final class WebTheme {
                 // v0.49.12：首页左上装饰字 icity 精灵图替换为干净的现代无衬线字，浅色且 100% 不透明
         // v0.51：首页品牌字更小更克制，并与「说点什么」拉开呼吸间距
         // v0.52：品牌字再缩小一号，并与顶部其他图标垂直居中对齐（导航栏高 48px，图标行高 28px）
-        fixCss += "body.icty .navbar-major{padding-bottom:12px !important;}"
+        fixCss += "body.icty .navbar-major{padding-bottom:0 !important;}"
                 + "body.icty .navbar-major .navbar-brand{display:flex !important;align-items:center !important;height:48px !important;line-height:28px !important;padding:10px 15px !important;margin-left:-15px !important;box-sizing:border-box !important;}"
                 + "body.icty .navbar-brand>a.icty-sprt-c1-logo{display:inline-flex !important;align-items:center !important;gap:5px !important;width:auto !important;min-width:0 !important;height:28px !important;line-height:28px !important;padding:0 !important;margin:0 !important;text-indent:0 !important;overflow:visible !important;background:none !important;background-image:none !important;font-family:system-ui,-apple-system,MiSans,HarmonyOS Sans SC,Noto Sans SC,sans-serif !important;font-size:19px !important;font-weight:700 !important;letter-spacing:.2px !important;color:#887C6E !important;opacity:1 !important;font-style:normal !important;text-transform:none !important;float:none !important;text-shadow:none !important;}"
                 + "body.icty .navbar-brand>a.icty-sprt-c1-logo::before{content:\"\" !important;display:inline-block !important;width:6px !important;height:6px !important;border-radius:50% !important;background:var(--ic-brand-accent,#B79A73) !important;box-shadow:0 0 0 3px rgba(255,255,255,.72) !important;margin:0 !important;flex:0 0 auto !important;}"
                 + "body.icty .navbar-brand>a.icty-sprt-c1-logo::after{content:\"\" !important;display:inline-block !important;width:10px !important;height:2px !important;border-radius:999px !important;background:var(--ic-brand-accent,#B79A73) !important;opacity:.55 !important;margin-left:1px !important;transform:translateY(1.5px) !important;flex:0 0 auto !important;}"
                 + "body.icty .post-composer.dropdown:not(.reply){margin-top:14px !important;}"
                 + "body.icty .post-composer.dropdown:not(.reply)+.mw-box{margin-top:14px !important;}"
+                + ".mw-box.tp>ul.nav-wm.nav-home{transition:opacity .18s ease,transform .22s ease !important;}"
+                + ".mw-box.tp>ul.nav-wm.nav-home.icity-tabs-away{opacity:0 !important;pointer-events:none !important;transform:translateY(-12px) scale(.95) !important;}"
                 + "body.icty ul.posts-list>li a.user{font-family:system-ui,-apple-system,MiSans,HarmonyOS Sans SC,Noto Sans SC,sans-serif !important;font-weight:600 !important;letter-spacing:0 !important;color:#6E6459 !important;opacity:1 !important;}"
                 + "body.icty ul.posts-list>li a.user span{font-family:inherit !important;font-weight:400 !important;color:#A39686 !important;opacity:1 !important;}";
         // v0.51：未登录欢迎页 / 登录页精简为干净的 App 登录界面（所有主题共用，仅取当前主题色与圆角）
@@ -212,12 +214,12 @@ public final class WebTheme {
                 + "return {ensure:ensure,setActive:setActive,setHeight:setHeight,rect:function(){var el=host();return JSON.stringify(el?rect(el):{ok:false});}};})();"
                 // v0.49.10：顶部「日记 / 朋友 / 通知」缩略控制（上滑时缩成居中图标胶囊）
                 + "window.__icityTopTabs=(function(){"
-                + "var on=false,instantTimer=0,restoreTimer=0;"
+                + "var on=false,away=false,instantTimer=0,restoreTimer=0;"
                 + "function tabs(){return document.querySelector('ul.nav-wm.nav-home');}"
-                + "function paint(instant){var t=tabs();if(!t)return false;var home=!!document.querySelector('.post-composer.dropdown:not(.reply)');if(!home)on=false;var was=t.classList.contains('icity-tabs-compact');t.classList.add('icity-tabs-ready');if(instant||restoreTimer){t.classList.remove('icity-tabs-labels-in');}if(instant){t.classList.add('icity-tabs-instant');if(instantTimer)clearTimeout(instantTimer);instantTimer=setTimeout(function(){try{var x=tabs();if(x)x.classList.remove('icity-tabs-instant');}catch(e0){}},50);}if(on){t.classList.add('icity-tabs-compact');if(!was&&!instant){t.classList.remove('icity-tabs-labels-in');}}else{t.classList.remove('icity-tabs-compact');if(was&&!instant){t.classList.add('icity-tabs-labels-in');if(restoreTimer)clearTimeout(restoreTimer);restoreTimer=setTimeout(function(){try{var x=tabs();if(x)x.classList.remove('icity-tabs-labels-in');restoreTimer=0;}catch(e1){}},320);}}return true;}"
-                + "function setCompact(v,instant){on=!!v;paint(!!instant);return on;}"
-                + "function refresh(instant){paint(instant!==false);return on;}"
-                + "function ensure(){var t=tabs();if(!t)return;if(on!==t.classList.contains('icity-tabs-compact')||on)t.classList.toggle('icity-tabs-compact',!!on&&!!document.querySelector('.post-composer.dropdown:not(.reply)'));}"
+                + "function paint(instant){var t=tabs();if(!t)return false;var home=!!document.querySelector('.post-composer.dropdown:not(.reply)');if(!home){on=false;away=false;}var was=t.classList.contains('icity-tabs-compact');t.classList.add('icity-tabs-ready');t.classList.toggle('icity-tabs-away',!!away);if(instant||restoreTimer){t.classList.remove('icity-tabs-labels-in');}if(instant){t.classList.add('icity-tabs-instant');if(instantTimer)clearTimeout(instantTimer);instantTimer=setTimeout(function(){try{var x=tabs();if(x)x.classList.remove('icity-tabs-instant');}catch(e0){}},50);}if(on){t.classList.add('icity-tabs-compact');if(!was&&!instant){t.classList.remove('icity-tabs-labels-in');}}else{t.classList.remove('icity-tabs-compact');if(was&&!instant){t.classList.add('icity-tabs-labels-in');if(restoreTimer)clearTimeout(restoreTimer);restoreTimer=setTimeout(function(){try{var x=tabs();if(x)x.classList.remove('icity-tabs-labels-in');restoreTimer=0;}catch(e1){}},320);}}return true;}"
+                + "function setCompact(v,instant,hidden){on=!!v;away=!!hidden;paint(!!instant);return on;}"
+                + "function refresh(instant){on=false;away=false;paint(instant!==false);return on;}"
+                + "function ensure(){var t=tabs();if(!t)return;var home=!!document.querySelector('.post-composer.dropdown:not(.reply)');if(!home){on=false;away=false;}t.classList.toggle('icity-tabs-compact',!!on&&home);t.classList.toggle('icity-tabs-away',!!away&&home);}"
                 + "return {setCompact:setCompact,refresh:refresh,ensure:ensure};})();}"
                 // WebTheme.apply 会被重复调用：每次都要补宿主类与顶部标签状态，不能只依赖一次性注入块
                 + "try{if(window.__icityInlineHost)window.__icityInlineHost.ensure();}catch(eh){}"
