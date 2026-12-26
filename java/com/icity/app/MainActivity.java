@@ -166,7 +166,6 @@ public class MainActivity extends NavActivity {
     private int lastHomeScrollY = 0;
     private boolean bottomNavCompact = false;
     private boolean topTabsCompact = false;
-    private boolean topTabsHidden = false;
     private View composerScrim;
     private boolean composerOpen = false;
     private int composerMode = 0; // 0 未选；1 直接发日记；2 保存灵感
@@ -1618,34 +1617,21 @@ public class MainActivity extends NavActivity {
         navBar.setCompact(compact, animate);
     }
 
-    /** v0.49.10：网页顶部「日记 / 朋友 / 通知」缩略为居中图标胶囊。 */
-    private void setTopTabsState(boolean compact, boolean hidden, boolean instant) {
-        if (compact) hidden = false;
-        if (topTabsCompact == compact && topTabsHidden == hidden) return;
+    /** v0.49.10：网页顶部「日记 / 朋友 / 通知」缩略为居中图标胶囊（v0.55 起滚动时始终可见，不再隐去）。 */
+    private void setTopTabsCompact(boolean compact, boolean instant) {
+        if (topTabsCompact == compact) return;
         topTabsCompact = compact;
-        topTabsHidden = hidden;
         if (webView != null) {
             webView.evaluateJavascript("window.__icityTopTabs&&window.__icityTopTabs.setCompact("
-                    + (compact ? "true" : "false") + "," + (instant ? "true" : "false") + ","
-                    + (hidden ? "true" : "false") + ")", null);
+                    + (compact ? "true" : "false") + "," + (instant ? "true" : "false") + ")", null);
         }
-    }
-
-    private void setTopTabsCompact(boolean compact, boolean instant) {
-        setTopTabsState(compact, compact ? false : topTabsHidden, instant);
-    }
-
-    /** v0.54：向下阅读时让顶部标签栏暂时隐去，避免悬浮在内容上方挡住日记卡片。 */
-    private void setTopTabsHidden(boolean hidden, boolean instant) {
-        setTopTabsState(hidden ? false : topTabsCompact, hidden, instant);
     }
 
     private void clearTopTabsState(boolean instant) {
         topTabsCompact = false;
-        topTabsHidden = false;
         if (webView != null) {
-            webView.evaluateJavascript("window.__icityTopTabs&&window.__icityTopTabs.setCompact(false,"
-                    + (instant ? "true" : "false") + ",false)", null);
+            webView.evaluateJavascript(
+                    "window.__icityTopTabs&&window.__icityTopTabs.refresh(false)", null);
         }
     }
 
@@ -1655,10 +1641,10 @@ public class MainActivity extends NavActivity {
     }
 
     /**
-     * v0.49.9 / v0.49.10 内容流滚动方向：
-     * - 向下浏览（scrollY 增大）：底栏缩成图标，顶部标签恢复完整；
-     * - 向上回滑（scrollY 减小）：顶部「日记 / 朋友 / 通知」缩成图标，底栏恢复完整；
-     * - 回到顶部：两者都恢复完整。
+     * v0.49.9 / v0.49.10 / v0.55 内容流滚动方向：
+     * - 向下浏览（scrollY 增大）：底栏缩成图标，顶部「日记 / 朋友 / 通知」缩成图标胶囊但保持可见；
+     * - 向上回滑（scrollY 减小）：底栏恢复完整，顶部图标胶囊保持可见；
+     * - 回到顶部：顶部与底栏都恢复完整文字。
      */
     private void handleWebFeedScroll(int y) {
         if (tabs == null || tabs.getCurrentTab() != TAB_HOME || composerOpen || imeVisible || homeSkeletonShowing) {
@@ -1669,16 +1655,13 @@ public class MainActivity extends NavActivity {
         lastHomeScrollY = y;
         if (y <= dip(6)) {
             setBottomNavCompact(false, true);
-            setTopTabsHidden(false, true);
             setTopTabsCompact(false, true);
         } else if (dy >= dip(4)) {
-            setTopTabsHidden(true, true);
-            setTopTabsCompact(false, true);
+            setTopTabsCompact(true, true);
             setBottomNavCompact(true, true);
         } else if (dy <= -dip(4)) {
             setBottomNavCompact(false, true);
             setTopTabsCompact(true, true);
-            setTopTabsHidden(false, true);
         }
     }
 
@@ -3392,7 +3375,6 @@ public class MainActivity extends NavActivity {
                 lastHomeScrollY = 0;
                 setBottomNavCompact(false, false);
                 topTabsCompact = false;
-                topTabsHidden = false;
                 if (homeSkeletonPending && isHomeUrl(url)) showHomeSkeletonImmediate();
             }
 
