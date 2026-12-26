@@ -25,10 +25,16 @@ public final class WebTheme {
         if (WebThemeCss.shouldApply(theme) || WebThemeCss.shouldApplyStyle(style)) {
             // v1.15：网页皮肤跟随主题颜色方案（默认海蓝与 v1.14 完全一致）
             String color = c != null ? ThemeManager.colorOf(c) : ThemeColors.DEFAULT;
-            String css = WebThemeCss.buildCssForStyle(style,
-                    ThemeColors.hexPrimary(color), ThemeColors.hexPrimaryContainer(color),
-                    ThemeColors.hexOnPrimaryContainer(color), ThemeColors.hexPrimaryDark(color),
-                    ThemeColors.hexPrimaryDarker(color));
+            String p = ThemeColors.hexPrimary(color);
+            String pc = ThemeColors.hexPrimaryContainer(color);
+            String opc = ThemeColors.hexOnPrimaryContainer(color);
+            String pd = ThemeColors.hexPrimaryDark(color);
+            String pdd = ThemeColors.hexPrimaryDarker(color);
+            // v0.50：6 号 iCity 原版默认用 iOS 系统蓝；用户选其他主题色时仍跟随所选颜色
+            if (UiStyle.ICITY.equals(style) && ThemeColors.DEFAULT.equals(color)) {
+                p = "#007AFF"; pc = "#D6E9FF"; opc = "#003A70"; pd = "#0062CC"; pdd = "#0052AA";
+            }
+            String css = WebThemeCss.buildCssForStyle(style, p, pc, opc, pd, pdd);
             js = WebThemeCss.buildApplyScript(css);
         } else {
             js = WebThemeCss.buildRemoveScript();
@@ -114,9 +120,16 @@ public final class WebTheme {
                 + ".icity-collapse{display:flex !important;align-items:center !important;justify-content:flex-start !important;width:100% !important;border:0 !important;background:transparent !important;color:#999999 !important;font-size:12px !important;line-height:1.4 !important;padding:4px 0 10px 24px !important;margin:0 !important;cursor:pointer !important;box-shadow:none !important;}"
                 + ".icity-collapse:before{content:\"\\2039\" !important;display:inline-block !important;transform:rotate(90deg) !important;margin-right:5px !important;font-size:13px !important;line-height:1 !important;}"
                 // v0.49：首页原生内联发布框宿主——占住网页发布框原位，高度由原生面板同步，内容隐藏
-                + ".post-composer.dropdown.icity-inline-host{cursor:pointer !important;}"
-                + ".post-composer.dropdown.icity-inline-host.icity-inline-active{background:transparent !important;border-color:transparent !important;box-shadow:none !important;overflow:hidden !important;}"
-                + ".post-composer.dropdown.icity-inline-host.icity-inline-active>*{visibility:hidden !important;pointer-events:none !important;}";
+                // v0.50：提高宿主激活态选择器优先级，覆盖各风格网页皮肤对 .post-composer.dropdown 的底色/边框/圆角
+                + "html body .post-composer.dropdown.icity-inline-host{cursor:pointer !important;}"
+                + "html body .post-composer.dropdown.icity-inline-host.icity-inline-active{background:transparent !important;background-image:none !important;border:0 !important;border-color:transparent !important;box-shadow:none !important;overflow:hidden !important;border-radius:0 !important;margin-bottom:12px !important;}"
+                + "html body .post-composer.dropdown.icity-inline-host.icity-inline-active>*{visibility:hidden !important;pointer-events:none !important;}"
+                + "html body .post-composer.dropdown.icity-inline-host.icity-inline-active:before,html body .post-composer.dropdown.icity-inline-host.icity-inline-active:after{display:none !important;content:none !important;}"
+                // v0.50：把「存到小部件」放进网页帖子「…」菜单（删除下方第二项），扩大点击区域更精准
+                + ".dropdown-more .dropdown-menu{min-width:152px !important;padding:6px !important;}"
+                + ".dropdown-more .dropdown-menu>li{margin:0 !important;padding:0 !important;}"
+                + ".dropdown-more .dropdown-menu>li>a{display:flex !important;align-items:center !important;min-height:46px !important;height:46px !important;padding:0 16px !important;margin:0 !important;font-size:15px !important;line-height:1.2 !important;border-radius:10px !important;box-sizing:border-box !important;white-space:nowrap !important;}"
+                + ".dropdown-more .dropdown-menu>li.icity-pin-item{margin-top:4px !important;padding-top:4px !important;border-top:1px solid rgba(128,128,128,0.22) !important;}";
         String fixCssJs = fixCss.replace("\\", "\\\\").replace("'", "\\'");
         return "(function(){try{"
                 + "var id='icity-app-web-fix';"
@@ -145,6 +158,12 @@ public final class WebTheme {
                 + "function setHeight(hCss){var el=host();if(!el)return JSON.stringify({ok:false});if(hCss&&hCss>0){el.style.height=hCss+'px';}return JSON.stringify(rect(el));}"
                 + "return {ensure:ensure,setActive:setActive,setHeight:setHeight,rect:function(){var el=host();return JSON.stringify(el?rect(el):{ok:false});}};})();}"
                 + "if(window.jQuery){try{window.jQuery(document).off('keyup.ic.post-composer-reply','.post-composer.reply .content');}catch(e0){}}"
+                // v0.50：网页帖子「…」菜单注入「存到小部件」第二项；点击时标记目标帖子并调用原生抓取
+                + "if(!window.__icityPinMenu){window.__icityPinMenu=true;"
+                + "function __icityEnsurePinMenu(){try{var menus=document.querySelectorAll('.dropdown-more .dropdown-menu');for(var i=0;i<menus.length;i++){var ul=menus[i];if(!ul||ul.querySelector('.icity-pin-link'))continue;var li=document.createElement('li');li.className='icity-pin-item';var a=document.createElement('a');a.href='#';a.className='icity-pin-link';a.textContent='存到小部件';li.appendChild(a);var del=ul.querySelector('a[data-ic-remove]');if(del&&del.parentNode&&del.parentNode.parentNode===ul){ul.insertBefore(li,del.parentNode.nextSibling);}else{ul.appendChild(li);}}}catch(e){}}"
+                + "setInterval(__icityEnsurePinMenu,900);__icityEnsurePinMenu();"
+                + "document.addEventListener('turbolinks:load',function(){setTimeout(__icityEnsurePinMenu,80);},true);"
+                + "document.addEventListener('click',function(ev){try{var t=ev.target;var a=t&&t.closest?t.closest('.icity-pin-link'):null;if(!a)return;ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();var menu=a.closest('.dropdown-menu');var post=menu?menu.closest('li'):null;var olds=document.querySelectorAll('li.icity-pin-target');for(var i=0;i<olds.length;i++)olds[i].classList.remove('icity-pin-target');if(post){post.classList.add('icity-pin-target');}if(window.jQuery){try{window.jQuery('.dropdown-more.open').removeClass('open');}catch(e0){}}var op=document.querySelectorAll('.dropdown-more.open');for(var j=0;j<op.length;j++)op[j].classList.remove('open');try{if(window.iCityNative&&window.iCityNative.capturePostToWidget)window.iCityNative.capturePostToWidget();}catch(e1){}}catch(e2){}},true);}"
                 + "if(window.__icityReplyGrow){return 'ok';}window.__icityReplyGrow=true;"
                 + "function grow(el){"
                 + "if(!el||el.tagName!=='TEXTAREA'||!el.closest||!el.closest('.post-composer.reply'))return;"

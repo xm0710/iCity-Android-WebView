@@ -103,6 +103,8 @@ public final class Glass {
     }
 
     public static int accent(Context c) {
+        // 6 号 iCity 原版：默认色使用 iOS 系统蓝（用户另选主题色时仍尊重用户颜色）
+        if (UiStyle.isIcity(c) && ThemeColors.DEFAULT.equals(ThemeManager.colorOf(c))) return 0xFF007AFF;
         return attr(c, R.attr.icityAccent, isM3(c) ? 0xFF415F91 : (isGxt(c) ? 0xFF1D9BF0 : 0xFF1976D2));
     }
 
@@ -111,33 +113,38 @@ public final class Glass {
     }
 
     public static int textSecondary(Context c) {
+        if (UiStyle.isIcity(c)) return attr(c, R.attr.icityTextSecondary, 0xFF6C6C70);
         return attr(c, R.attr.icityTextSecondary, isM3(c) ? 0xFF44474E : (isGxt(c) ? 0xFF8B98A5 : 0xFF5F6368));
     }
 
     public static int textHint(Context c) {
+        if (UiStyle.isIcity(c)) return attr(c, R.attr.icityTextHint, 0xFF8E8E93);
         return attr(c, R.attr.icityTextHint, isM3(c) ? 0xFF74777F : (isGxt(c) ? 0xFF6E7B88 : 0xFF9AA0A6));
     }
 
     /** 页面底：各 UI 风格一套底色（杂志暖纸 / 手账奶油 / Bento 冷白 / Expressive 薰衣草 / 玻璃渐变）。 */
     public static Drawable page(Context c) {
         if (UiStyle.isEditorial(c)) {
-            return solid(attr(c, R.attr.icityPageBg, 0xFFFAF7F1));
+            // v0.50：纯净暖白纸底（降低发黄与生硬感）
+            return solid(0xFFFAF8F4);
         }
         if (UiStyle.isJournal(c)) {
             return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     new int[]{0xFFFBF4E7, 0xFFFFF9EE, 0xFFF8EEDB});
         }
         if (UiStyle.isBento(c)) {
+            // v0.50：更柔和的奶油粉彩底，不再偏冷发硬
             return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFFF1F4FC, 0xFFF7F9FE, 0xFFECF0FA});
+                    new int[]{0xFFFFF9F3, 0xFFFFF3E8, 0xFFF3F7FF});
         }
         if (UiStyle.isExpressive(c)) {
+            // v0.50：M3 Expressive 更明显的薰衣草→粉→天蓝活力渐变
             return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFFF6F4FF, 0xFFFBFAFF, 0xFFEDEFFF});
+                    new int[]{0xFFF1E9FF, 0xFFFFF4FB, 0xFFE9F3FF});
         }
         if (UiStyle.isIcity(c)) {
-            // 6 号 iCity 原版：干净的浅灰蓝纯色页面底
-            return solid(attr(c, R.attr.icityPageBg, 0xFFF2F4F8));
+            // v0.50：贴近 iOS 的浅灰分组底
+            return solid(0xFFF2F2F7);
         }
         if (isM3(c)) {
             return solid(attr(c, R.attr.icityPageBg, 0xFFF9F9FF));
@@ -151,9 +158,8 @@ public final class Glass {
     /** 卡片：各风格专属表面（Expressive 22dp 大圆角 / 杂志 6dp 墨线 / 手账虚线贴纸 / Bento 24dp / 玻璃 24dp 半透明）。 */
     public static Drawable card(Context c) {
         if (UiStyle.isEditorial(c)) {
-            return flat(c, 6f,
-                    attr(c, R.attr.icityCardBg, 0xFFFFFDF8),
-                    attr(c, R.attr.icityCardStroke, 0xFFD8CFBE));
+            // v0.50：16dp 柔和圆角 + 暖灰细边（不再 6dp 尖锐墨线）
+            return flat(c, 16f, 0xFFFFFFFF, 0xFFE2DAD0);
         }
         if (UiStyle.isJournal(c)) {
             return dashed(c, 20f,
@@ -161,20 +167,15 @@ public final class Glass {
                     attr(c, R.attr.icityCardStroke, 0xFFE6D5B8), 1.2f, 6f, 4f);
         }
         if (UiStyle.isBento(c)) {
-            return flat(c, 24f,
-                    attr(c, R.attr.icityCardBg, 0xFFFFFFFF),
-                    attr(c, R.attr.icityCardStroke, 0xFFDEE4F0));
+            return flat(c, 22f, 0xFFFFFFFF, 0xFFEFE4D8);
         }
         if (UiStyle.isExpressive(c)) {
-            return flat(c, 22f,
-                    attr(c, R.attr.icityCardBg, 0xFFFFFFFF),
-                    attr(c, R.attr.icityCardStroke, 0xFFD9DDEA));
+            // v0.50：26dp 大圆角 + 淡紫描边，白色卡片浮在彩色渐变底上
+            return flat(c, 26f, 0xFFFFFFFF, 0xFFD9D0FF);
         }
         if (UiStyle.isIcity(c)) {
-            // 6 号 iCity 原版：白色实色卡片 + 细灰蓝描边（12dp 小圆角）
-            return flat(c, 12f,
-                    attr(c, R.attr.icityCardBg, 0xFFFFFFFF),
-                    attr(c, R.attr.icityCardStroke, 0xFFE4E8EF));
+            // v0.50：iOS 分组卡片——16dp 圆角白卡 + 极细灰色发丝边
+            return flat(c, 16f, 0xFFFFFFFF, 0xFFE5E5EA);
         }
         if (isM3(c)) {
             return flat(c, 16f,
@@ -187,21 +188,21 @@ public final class Glass {
     /** 输入框 / 轻量表面：各风格圆角与填充不同；杂志为白底墨线，手账为奶油虚线。 */
     public static Drawable field(Context c) {
         if (UiStyle.isEditorial(c)) {
-            return flat(c, 4f, 0xFFFFFFFF, attr(c, R.attr.icityCardStroke, 0xFFD8CFBE));
+            return flat(c, 12f, 0xFFFFFFFF, 0xFFE2DAD0);
         }
         if (UiStyle.isJournal(c)) {
             return dashed(c, 16f, 0xFFF7EDDB,
                     attr(c, R.attr.icityCardStroke, 0xFFE6D5B8), 1.1f, 5f, 3f);
         }
         if (UiStyle.isBento(c)) {
-            return flat(c, 16f, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFDEE3EF), 0);
+            return flat(c, 14f, 0xFFFFF6EA, 0);
         }
         if (UiStyle.isExpressive(c)) {
-            return flat(c, 16f, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFE2E4F0), 0);
+            return flat(c, 18f, 0xFFF0ECFF, 0xFFD9D0FF);
         }
         if (UiStyle.isIcity(c)) {
-            // 6 号 iCity 原版：浅灰输入框，8dp 圆角无描边
-            return flat(c, 8f, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFECEFF3), 0);
+            // v0.50：iOS 浅灰填充输入框（#F2F2F7），10dp 圆角无描边
+            return flat(c, 10f, 0xFFF2F2F7, 0);
         }
         if (isM3(c)) {
             return flat(c, 12f, attr(c, R.attr.icitySurfaceContainerHighest, 0xFFE1E2E9), 0);
@@ -212,22 +213,20 @@ public final class Glass {
     /** 胶囊（标签/次级按钮底）：Expressive / Bento 全圆角 tonal；杂志小圆角；手账虚线贴纸。 */
     public static Drawable pill(Context c) {
         if (UiStyle.isEditorial(c)) {
-            return flat(c, 3f, attr(c, R.attr.icitySecondaryContainer, 0xFFEFE9DC),
-                    attr(c, R.attr.icityOutlineVariant, 0xFFDCD4C4));
+            return flat(c, 12f, 0xFFF1ECE4, 0xFFE2DAD0);
         }
         if (UiStyle.isJournal(c)) {
             return dashed(c, 999f, 0xFFF3E4CB,
                     attr(c, R.attr.icityCardStroke, 0xFFE6D5B8), 1.1f, 5f, 3f);
         }
         if (UiStyle.isBento(c)) {
-            return flat(c, 999f, attr(c, R.attr.icitySecondaryContainer, 0xFFFFF0C7), 0);
+            return flat(c, 14f, 0xFFFFEBCB, 0);
         }
         if (UiStyle.isExpressive(c)) {
-            return flat(c, 999f, attr(c, R.attr.icitySecondaryContainer, 0xFFE6E9F8), 0);
+            return flat(c, 999f, 0xFFE5DEFF, 0);
         }
         if (UiStyle.isIcity(c)) {
-            // 6 号 iCity 原版：淡天蓝小标签
-            return flat(c, 8f, attr(c, R.attr.icitySecondaryContainer, 0xFFEAF3FD), 0);
+            return flat(c, 8f, 0xFFE9F2FF, 0);
         }
         if (isM3(c)) {
             return flat(c, 999f, attr(c, R.attr.icitySecondaryContainer, 0xFFDAE2F9), 0);
@@ -238,20 +237,19 @@ public final class Glass {
     /** 底部弹出的发布/选择面板表面（v0.48：随风格变化）。 */
     public static Drawable sheet(Context c) {
         if (UiStyle.isEditorial(c)) {
-            return flat(c, 8f, 0xFFFFFDF8, 0xFF1B1A17);
+            return flat(c, 20f, 0xFFFFFEFA, 0xFFDDD5C9);
         }
         if (UiStyle.isJournal(c)) {
             return dashed(c, 26f, 0xFFFFFBF1, 0xFFD9C3A0, 1.4f, 7f, 4f);
         }
         if (UiStyle.isBento(c)) {
-            return flat(c, 30f, 0xFFFFFFFF, attr(c, R.attr.icityOutlineVariant, 0xFFDCE2EE));
+            return flat(c, 26f, 0xFFFFFCF7, 0xFFEFE4D8);
         }
         if (UiStyle.isExpressive(c)) {
-            return flat(c, 30f, 0xFFFDFCFF, attr(c, R.attr.icityOutlineVariant, 0xFFD9DDEA));
+            return flat(c, 30f, 0xFFFDFBFF, 0xFFD9D0FF);
         }
         if (UiStyle.isIcity(c)) {
-            // 6 号 iCity 原版：白色面板 + 细边 + 16dp 圆角
-            return flat(c, 16f, 0xFFFFFFFF, attr(c, R.attr.icityOutlineVariant, 0xFFE4E8EF));
+            return flat(c, 20f, 0xFFFFFFFF, 0xFFE5E5EA);
         }
         return surface(c, 28f, 0.92f, 0.78f);
     }
@@ -328,8 +326,8 @@ public final class Glass {
     public static Drawable button(Context c) {
         if (UiStyle.isEditorial(c)) {
             GradientDrawable g = new GradientDrawable();
-            g.setColor(0xFF1B1A17);
-            g.setCornerRadius(dp(c, 4f));
+            g.setColor(0xFF2B2926);
+            g.setCornerRadius(dp(c, 12f));
             return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), g, null);
         }
         if (UiStyle.isJournal(c)) {
@@ -342,12 +340,8 @@ public final class Glass {
         if (UiStyle.isBento(c)) {
             GradientDrawable g = new GradientDrawable();
             g.setColor(accent(c));
-            g.setCornerRadius(dp(c, 18f));
-            GradientDrawable sheen = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0x33FFFFFF, 0x00FFFFFF});
-            sheen.setCornerRadius(dp(c, 18f));
-            LayerDrawable content = new LayerDrawable(new Drawable[]{g, sheen});
-            return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), content, null);
+            g.setCornerRadius(dp(c, 14f));
+            return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), g, null);
         }
         if (UiStyle.isExpressive(c)) {
             GradientDrawable g = new GradientDrawable();
@@ -356,10 +350,10 @@ public final class Glass {
             return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), g, null);
         }
         if (UiStyle.isIcity(c)) {
-            // iCity 原版：天蓝实色圆角按钮（10dp，扁平无渐变）
+            // v0.50：iOS 系统蓝实色圆角按钮（12dp）
             GradientDrawable g = new GradientDrawable();
             g.setColor(accent(c));
-            g.setCornerRadius(dp(c, 10f));
+            g.setCornerRadius(dp(c, 12f));
             return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), g, null);
         }
         if (isM3(c)) {
@@ -384,9 +378,9 @@ public final class Glass {
     public static Drawable ghostButton(Context c) {
         if (UiStyle.isEditorial(c)) {
             GradientDrawable g = new GradientDrawable();
-            g.setColor(0xFFFFFDF8);
-            g.setCornerRadius(dp(c, 4f));
-            g.setStroke(Math.max(1, dp(c, 1f)), 0xFF1B1A17);
+            g.setColor(0xFFFFFFFF);
+            g.setCornerRadius(dp(c, 12f));
+            g.setStroke(Math.max(1, dp(c, 1f)), 0xFFC9BFAE);
             return new RippleDrawable(ColorStateList.valueOf(0x22000000), g, null);
         }
         if (UiStyle.isJournal(c)) {
@@ -398,21 +392,20 @@ public final class Glass {
         }
         if (UiStyle.isBento(c)) {
             GradientDrawable g = new GradientDrawable();
-            g.setColor(attr(c, R.attr.icitySecondaryContainer, 0xFFFFF0C7));
-            g.setCornerRadius(dp(c, 999f));
+            g.setColor(0xFFFFEED6);
+            g.setCornerRadius(dp(c, 14f));
             return new RippleDrawable(ColorStateList.valueOf((accent(c) & 0x00FFFFFF) | 0x33000000), g, null);
         }
         if (UiStyle.isExpressive(c)) {
             GradientDrawable g = new GradientDrawable();
-            g.setColor(attr(c, R.attr.icitySecondaryContainer, 0xFFE6E9F8));
+            g.setColor(0xFFE5DEFF);
             g.setCornerRadius(dp(c, 999f));
             return new RippleDrawable(ColorStateList.valueOf((accent(c) & 0x00FFFFFF) | 0x33000000), g, null);
         }
         if (UiStyle.isIcity(c)) {
-            // iCity 原版：淡蓝底无描边次级按钮
             GradientDrawable g = new GradientDrawable();
-            g.setColor(attr(c, R.attr.icitySecondaryContainer, 0xFFEAF3FD));
-            g.setCornerRadius(dp(c, 10f));
+            g.setColor(0xFFE9F2FF);
+            g.setCornerRadius(dp(c, 12f));
             return new RippleDrawable(ColorStateList.valueOf((accent(c) & 0x00FFFFFF) | 0x33000000), g, null);
         }
         if (isM3(c)) {

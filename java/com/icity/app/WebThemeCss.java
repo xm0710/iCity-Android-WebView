@@ -107,83 +107,98 @@ public final class WebThemeCss {
     /** v0.49：6 套 UI 风格都作用到网页内容（不再只有旧 M3）。 */
     public static boolean shouldApplyStyle(String style) {
         if (style == null) return false;
-        return "expressive".equals(style) || "glass".equals(style) || "editorial".equals(style)
+        return "expressive".equals(style) || "editorial".equals(style)
                 || "bento".equals(style) || "journal".equals(style) || "icity".equals(style);
     }
 
-    /** v0.49：按 UI 风格生成网页皮肤；expressive 继续用原 M3 详细皮肤，其余 5 套用统一定制模板。 */
+    /** v0.49：按 UI 风格生成网页皮肤；v0.50 为 Expressive 追加更鲜明的 M3 Expressive 覆盖。 */
     public static String buildCssForStyle(String style, String primary, String primaryContainer,
                                           String onPrimaryContainer, String primaryDark, String primaryDarker) {
-        if (style == null || "expressive".equals(style)) {
-            return buildCss(primary, primaryContainer, onPrimaryContainer, primaryDark, primaryDarker);
-        }
-        String out = themedCss(style);
         String p = primary == null || primary.isEmpty() ? "#415F91" : primary;
         String pc = primaryContainer == null || primaryContainer.isEmpty() ? "#D6E3FF" : primaryContainer;
         String opc = onPrimaryContainer == null || onPrimaryContainer.isEmpty() ? "#001B3E" : onPrimaryContainer;
         String pd = primaryDark == null || primaryDark.isEmpty() ? "#34496F" : primaryDark;
         String pdd = primaryDarker == null || primaryDarker.isEmpty() ? "#293B5B" : primaryDarker;
-        if ("glass".equals(style) || "bento".equals(style)) {
-            out = out.replace("{{P}}", p).replace("{{PC}}", pc).replace("{{OPC}}", opc)
+        if (style == null || "expressive".equals(style)) {
+            String base = buildCss(p, pc, opc, pd, pdd);
+            String extra = expressiveExtraCss();
+            extra = extra.replace("{{P}}", p).replace("{{PC}}", pc).replace("{{OPC}}", opc)
                     .replace("{{PD}}", pd).replace("{{PDD}}", pdd);
-        } else {
-            out = out.replace("{{P}}", p).replace("{{PC}}", pc).replace("{{OPC}}", opc)
-                    .replace("{{PD}}", pd).replace("{{PDD}}", pdd);
+            return base + "\n/* v0.50 M3 Expressive */\n" + extra;
         }
-        return out;
+        String out = themedCss(style);
+        return out.replace("{{P}}", p).replace("{{PC}}", pc).replace("{{OPC}}", opc)
+                .replace("{{PD}}", pd).replace("{{PDD}}", pdd);
+    }
+
+    /** 1 号 M3 Expressive 的网页覆盖：彩色渐变底、大圆角白卡、实色胶囊选中、粗字重与弹性按钮。 */
+    private static String expressiveExtraCss() {
+        return "html,body,body.icty{background:linear-gradient(160deg,#F1E9FF 0%,#FFF4FB 48%,#E9F3FF 100%) !important;}"
+                + ".navbar-major{background:rgba(255,255,255,0.88) !important;border-bottom:1.5px solid #D9D0FF !important;}"
+                + ".mw-box{border-radius:28px !important;border:1.5px solid #D9D0FF !important;}"
+                + ".mw-box.tp>ul.nav-wm{background:rgba(255,255,255,0.94) !important;border:1.5px solid #D9D0FF !important;border-radius:24px !important;padding:6px !important;}"
+                + "ul.nav-wm>li>a{font-weight:700 !important;padding:9px 8px !important;}"
+                + "ul.nav-wm>li.active>a{background:{{P}} !important;color:#FFFFFF !important;font-weight:800 !important;box-shadow:0 4px 12px rgba(0,0,0,0.12) !important;}"
+                + ".mw-box.tp>.cntr>ul.posts-list>li,.mw-box.tp>.cntr>ul.activities-list>li,.mw-box.tp>.cntr>ul.notifications-list>li,.mw-box.tp>.cntr>ul.replies-list>li{border-radius:26px !important;border:1.5px solid #D9D0FF !important;box-shadow:0 6px 18px rgba(76,95,191,0.10) !important;}"
+                + "ul.posts-list>li a.user,ul.activities-list>li a.user{font-weight:800 !important;font-size:16px !important;}"
+                + "ul.posts-list>li .line .comment,ul.activities-list>li .line .comment{font-weight:500 !important;}"
+                + ".post-composer.dropdown{border-radius:26px !important;border:1.5px solid #C9BEFF !important;box-shadow:0 6px 20px rgba(76,95,191,0.12) !important;}"
+                + ".post-composer.dropdown .actions{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:10px !important;height:auto !important;min-height:62px !important;box-sizing:border-box !important;padding:10px 12px 12px 12px !important;margin:0 !important;}"
+                + ".post-composer.dropdown .actions a.action,.post-composer.dropdown .actions a.btn{float:none !important;flex:1 1 0 !important;width:auto !important;min-width:0 !important;margin:0 !important;height:44px !important;padding:0 12px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;}"
+                + ".post-composer.dropdown .actions .privacy{display:none !important;}"
+                + ".post-composer.dropdown .actions a.btn.submit{background:{{P}} !important;border-radius:999px !important;box-shadow:0 4px 12px rgba(76,95,191,0.25) !important;}"
+                + ".post-composer.dropdown .actions a.btn-default{background:#E5DEFF !important;color:#2A2470 !important;border-radius:999px !important;}"
+                + ".btn-primary,.btn-success{background-color:{{P}} !important;border-radius:999px !important;}"
+                + ".btn-default:not(.btn-primary){background-color:#E5DEFF !important;color:#2A2470 !important;}"
+                + ".mw-box.tp>.cntr>ul.posts-list>li.day-cut,.mw-box.tp>.cntr>ul.activities-list>li.day-cut{color:{{P}} !important;font-weight:800 !important;}";
     }
 
     private static String themedCss(String style) {
         String bg, bg2, card, border, text, sub, hint, accent, accentSoft, accentText, radius, ctrlRadius;
-        String bodyFont, headFont, cardExtra, buttonExtra, extra;
-        if ("glass".equals(style)) {
-            bg = "linear-gradient(180deg,#EAF4FF 0%,#F3F1FF 52%,#E8F7F6 100%)";
-            bg2 = "rgba(255,255,255,0.42)";
-            card = "rgba(255,255,255,0.62)";
-            border = "rgba(255,255,255,0.82)";
-            text = "#14213A"; sub = "#586988"; hint = "#7C8BA6";
+        String bodyFont, headFont, cardExtra, buttonExtra, extra, pageExtra;
+        if ("editorial".equals(style)) {
+            // 3 号 极简杂志（v0.50）：暖白纸底 + 清爽无衬线 + 16px 柔和圆角，不再用宋体和尖角
+            bg = "#FAF8F4"; bg2 = "#F3EFE8"; card = "#FFFFFF"; border = "#E2DAD0";
+            text = "#26231F"; sub = "#6B665E"; hint = "#938C82";
             accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
-            radius = "22px"; ctrlRadius = "18px";
+            radius = "16px"; ctrlRadius = "12px";
+            bodyFont = "system-ui,-apple-system,\"MiSans\",\"HarmonyOS Sans SC\",\"PingFang SC\",\"Noto Sans SC\",sans-serif";
+            headFont = bodyFont;
+            cardExtra = "box-shadow:0 2px 10px rgba(70,60,45,0.05) !important;";
+            buttonExtra = "border-radius:12px !important;font-weight:700 !important;";
+            pageExtra = "html,body,body.icty{background:#FAF8F4 !important;}";
+            extra = ".navbar-major{background:rgba(250,248,244,0.96) !important;border-bottom:1px solid #E2DAD0 !important;}"
+                    + ".mw-box>.box-head h2,.mw-box>.box-head h2 a,ul.posts-list>li a.user{font-weight:700 !important;letter-spacing:0 !important;}"
+                    + "ul.posts-list>li .line .comment{font-size:15px !important;line-height:1.8 !important;}"
+                    + "ul.posts-list>li .meta{font-style:normal !important;}"
+                    + "ul.nav-wm>li>a{border-radius:12px !important;border-bottom:0 !important;letter-spacing:0 !important;padding:9px 8px !important;}"
+                    + "ul.nav-wm>li.active>a{background:#EFE8DE !important;color:#2B2926 !important;border-bottom:0 !important;}"
+                    + ".post-composer.dropdown{border-radius:16px !important;border:1px solid #E2DAD0 !important;}"
+                    + ".post-composer.dropdown .actions a.btn{border-radius:12px !important;letter-spacing:0 !important;}"
+                    + ".btn-primary,.btn-success{background:#2B2926 !important;border-radius:12px !important;}"
+                    + ".btn-default:not(.btn-primary){background:#F1ECE4 !important;color:#3A3530 !important;border-radius:12px !important;}";
+        } else if ("bento".equals(style)) {
+            // 4 号 Bento（v0.50）：更柔和契合的奶油粉彩便当块，去掉粗黑硬边与硬投影
+            bg = "#FFF9F3"; bg2 = "#FFFDF9"; card = "#FFFFFF"; border = "#EFE4D8";
+            text = "#25221E"; sub = "#6C6258"; hint = "#9A8F82";
+            accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
+            radius = "22px"; ctrlRadius = "14px";
             bodyFont = "system-ui,-apple-system,\"MiSans\",\"HarmonyOS Sans SC\",\"Noto Sans SC\",sans-serif";
             headFont = bodyFont;
-            cardExtra = "backdrop-filter:blur(18px) saturate(160%) !important;-webkit-backdrop-filter:blur(18px) saturate(160%) !important;box-shadow:0 10px 30px rgba(69,108,170,0.14) !important;";
-            buttonExtra = "box-shadow:0 6px 18px rgba(60,120,200,0.25) !important;";
-            extra = ".navbar-major{background:rgba(255,255,255,0.55) !important;backdrop-filter:blur(18px) saturate(160%) !important;-webkit-backdrop-filter:blur(18px) saturate(160%) !important;}"
-                    + ".mw-box.tp>ul.nav-wm{background:rgba(255,255,255,0.55) !important;backdrop-filter:blur(18px) !important;}"
-                    + ".post-composer.dropdown .title-cntr,.post-composer.dropdown .content-cntr{background:rgba(255,255,255,0.55) !important;}";
-        } else if ("editorial".equals(style)) {
-            bg = "#F7F3EC"; bg2 = "#EFE9DD"; card = "#FCFAF5"; border = "#D9D0BF";
-            text = "#1B1917"; sub = "#6C655A"; hint = "#928A7D";
-            accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
-            radius = "2px"; ctrlRadius = "2px";
-            bodyFont = "\"Songti SC\",\"Noto Serif SC\",Georgia,\"Times New Roman\",serif";
-            headFont = bodyFont;
-            cardExtra = "box-shadow:none !important;";
-            buttonExtra = "border-radius:2px !important;letter-spacing:0.06em !important;";
-            extra = ".navbar-major{border-bottom:2px solid #1B1917 !important;}"
-                    + ".mw-box>.box-head h2,.mw-box>.box-head h2 a,ul.posts-list>li a.user{font-weight:700 !important;letter-spacing:0.02em !important;}"
-                    + "ul.posts-list>li .line .comment{font-size:16px !important;line-height:1.85 !important;}"
-                    + "ul.posts-list>li .meta{font-style:italic !important;}"
-                    + "ul.nav-wm>li>a{border-radius:0 !important;border-bottom:2px solid transparent !important;letter-spacing:0.08em !important;}"
-                    + "ul.nav-wm>li.active>a{border-bottom-color:#1B1917 !important;background:transparent !important;color:#1B1917 !important;}"
-                    + ".post-composer.dropdown .actions a.btn{border-radius:2px !important;letter-spacing:0.06em !important;}";
-        } else if ("bento".equals(style)) {
-            bg = "#FFF6EC"; bg2 = "#FFFFFF"; card = "#FFFFFF"; border = "#1F1F1F";
-            text = "#1A1A1A"; sub = "#494949"; hint = "#777777";
-            accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
-            radius = "24px"; ctrlRadius = "18px";
-            bodyFont = "system-ui,-apple-system,\"MiSans\",\"Noto Sans SC\",sans-serif";
-            headFont = bodyFont;
-            cardExtra = "box-shadow:3px 3px 0 #1F1F1F !important;border-width:2px !important;";
-            buttonExtra = "border-radius:16px !important;box-shadow:3px 3px 0 #1F1F1F !important;font-weight:800 !important;";
-            extra = ".mw-box.tp>.cntr>ul.posts-list>li:nth-child(3n+1){background:#FFE3C7 !important;}"
-                    + ".mw-box.tp>.cntr>ul.posts-list>li:nth-child(3n+2){background:#DDF3EA !important;}"
-                    + ".mw-box.tp>.cntr>ul.posts-list>li:nth-child(3n){background:#E6E1FF !important;}"
-                    + ".mw-box>.box-head h2,.mw-box>.box-head h2 a,ul.posts-list>li a.user{font-weight:800 !important;color:#111 !important;}"
-                    + ".post-composer.dropdown{background:#FFE08A !important;border:2px solid #1F1F1F !important;box-shadow:3px 3px 0 #1F1F1F !important;}"
-                    + "ul.nav-wm>li>a{border-radius:14px !important;font-weight:700 !important;}"
-                    + "ul.nav-wm>li.active>a{background:#FFE08A !important;color:#111 !important;box-shadow:2px 2px 0 #1F1F1F !important;}";
+            cardExtra = "box-shadow:0 3px 12px rgba(120,95,60,0.08) !important;";
+            buttonExtra = "border-radius:14px !important;font-weight:700 !important;box-shadow:none !important;";
+            pageExtra = "html,body,body.icty{background:linear-gradient(165deg,#FFF9F3 0%,#FFF1E4 48%,#F3F7FF 100%) !important;}";
+            extra = ".mw-box.tp>.cntr>ul.posts-list>li:nth-child(3n+1){background:#FFEBD6 !important;}"
+                    + ".mw-box.tp>.cntr>ul.posts-list>li:nth-child(3n+2){background:#E4F4EC !important;}"
+                    + ".mw-box.tp>.cntr>ul.posts-list>li:nth-child(3n){background:#ECE7FF !important;}"
+                    + ".mw-box>.box-head h2,.mw-box>.box-head h2 a,ul.posts-list>li a.user{font-weight:700 !important;color:#25221E !important;}"
+                    + ".post-composer.dropdown{background:#FFF3E2 !important;border:1.5px solid #EADBC8 !important;box-shadow:0 4px 14px rgba(120,95,60,0.08) !important;border-radius:22px !important;}"
+                    + "ul.nav-wm>li>a{border-radius:14px !important;font-weight:600 !important;}"
+                    + "ul.nav-wm>li.active>a{background:#FFE7C2 !important;color:#3A2A12 !important;box-shadow:none !important;}"
+                    + ".post-composer.dropdown .actions a.btn.submit{background:{{P}} !important;color:#FFFFFF !important;border-radius:14px !important;}"
+                    + ".post-composer.dropdown .actions a.btn-default{background:#FFE6D2 !important;color:#5A3A20 !important;border-radius:14px !important;}";
         } else if ("journal".equals(style)) {
+            // 5 号 手账治愈：保持 v0.49 原样，不做改动
             bg = "#FFF9EF"; bg2 = "#FBF1DF"; card = "#FFFDF8"; border = "#E2CFB3";
             text = "#4A382A"; sub = "#8B6F58"; hint = "#A89480";
             accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
@@ -192,31 +207,40 @@ public final class WebThemeCss {
             headFont = bodyFont;
             cardExtra = "border-style:dashed !important;border-width:1.5px !important;box-shadow:0 3px 0 rgba(180,140,90,0.12) !important;";
             buttonExtra = "box-shadow:0 3px 0 rgba(150,100,60,0.25) !important;";
-            extra = "html,body,body.icty{background-color:#FFF9EF !important;background-image:radial-gradient(#EBD9BD 0.8px,transparent 0.8px) !important;background-size:16px 16px !important;}"
-                    + ".navbar-major{background:rgba(255,249,239,0.94) !important;border-bottom:1px dashed #E2CFB3 !important;}"
+            pageExtra = "html,body,body.icty{background-color:#FFF9EF !important;background-image:radial-gradient(#EBD9BD 0.8px,transparent 0.8px) !important;background-size:16px 16px !important;}";
+            extra = ".navbar-major{background:rgba(255,249,239,0.94) !important;border-bottom:1px dashed #E2CFB3 !important;}"
                     + "ul.posts-list>li a.user{color:#7A5236 !important;font-weight:700 !important;}"
                     + ".post-composer.dropdown{background:#FFFDF8 !important;border:1.5px dashed #D9BE99 !important;}"
                     + "ul.nav-wm>li.active>a{background:#F5E3C8 !important;color:#5A3E28 !important;}";
-        } else { // icity 原版应用风
-            bg = "#F2F4F8"; bg2 = "#FFFFFF"; card = "#FFFFFF"; border = "#E4E8EF";
-            text = "#1F2329"; sub = "#646A73"; hint = "#8F959E";
+        } else {
+            // 6 号 iCity 原版（v0.50）：更贴近 iOS 版 iCity——浅灰分组底、白色圆角卡、iOS 蓝、分段式标签
+            bg = "#F2F2F7"; bg2 = "#FFFFFF"; card = "#FFFFFF"; border = "#E5E5EA";
+            text = "#1C1C1E"; sub = "#6C6C70"; hint = "#8E8E93";
             accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
-            radius = "14px"; ctrlRadius = "12px";
+            radius = "16px"; ctrlRadius = "12px";
             bodyFont = "\"MiSans\",system-ui,-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif";
             headFont = bodyFont;
-            cardExtra = "box-shadow:none !important;";
-            buttonExtra = "border-radius:10px !important;";
-            extra = ".navbar-major{background:#FFFFFF !important;border-bottom:1px solid #E8ECF2 !important;}"
-                    + ".mw-box>.wide-link{background:#EAF3FD !important;color:#3C8DDE !important;}"
-                    + "ul.nav-wm>li>a{border-radius:10px !important;}"
-                    + "ul.nav-wm>li.active>a{background:#EAF3FD !important;color:#3C8DDE !important;}"
-                    + ".post-composer.dropdown{background:#FFFFFF !important;border:1px solid #E4E8EF !important;}"
-                    + ".post-composer.dropdown .actions a.btn{background:#3C8DDE !important;color:#FFFFFF !important;border-radius:10px !important;}"
-                    + ".btn-primary,.btn-success{background-color:#3C8DDE !important;border-radius:10px !important;}"
-                    + ".btn-default:not(.btn-primary){background-color:#EAF3FD !important;color:#2E78C4 !important;border-radius:10px !important;}";
+            cardExtra = "box-shadow:0 1px 3px rgba(0,0,0,0.04) !important;";
+            buttonExtra = "border-radius:12px !important;font-weight:600 !important;";
+            pageExtra = "html,body,body.icty{background:#F2F2F7 !important;}";
+            extra = ".navbar-major{background:rgba(255,255,255,0.94) !important;border-bottom:0.5px solid #D1D1D6 !important;}"
+                    + ".mw-box>.wide-link{background:#E9F2FF !important;color:{{P}} !important;}"
+                    + "ul.nav-wm{background:#EFEFF4 !important;border:0 !important;padding:3px !important;border-radius:12px !important;}"
+                    + "ul.nav-wm>li>a{border-radius:10px !important;margin:3px !important;padding:8px 8px !important;font-weight:600 !important;}"
+                    + "ul.nav-wm>li.active>a{background:#FFFFFF !important;color:{{P}} !important;box-shadow:0 1px 4px rgba(0,0,0,0.12) !important;}"
+                    + "ul.posts-list>li a.user{font-weight:700 !important;font-size:16px !important;}"
+                    + "ul.posts-list>li a.user span{color:#8E8E93 !important;font-weight:400 !important;}"
+                    + ".mw-box.tp>.cntr>ul.posts-list>li{background:#FFFFFF !important;border:0.5px solid #E5E5EA !important;border-radius:16px !important;box-shadow:0 1px 3px rgba(0,0,0,0.04) !important;margin-bottom:8px !important;}"
+                    + ".post-composer.dropdown{background:#FFFFFF !important;border:0.5px solid #E5E5EA !important;border-radius:16px !important;box-shadow:0 1px 3px rgba(0,0,0,0.05) !important;}"
+                    + ".post-composer.dropdown .actions a.btn.submit{background:{{P}} !important;color:#FFFFFF !important;border-radius:12px !important;}"
+                    + ".post-composer.dropdown .actions a.btn-default{background:#E9F2FF !important;color:{{P}} !important;border-radius:12px !important;}"
+                    + ".btn-primary,.btn-success{background-color:{{P}} !important;border-radius:12px !important;}"
+                    + ".btn-default:not(.btn-primary){background-color:#E9F2FF !important;color:{{P}} !important;border-radius:12px !important;}"
+                    + ".form-control{background:#F2F2F7 !important;border:0 !important;border-radius:10px !important;}"
+                    + ".login-box{border-radius:16px !important;border:0.5px solid #E5E5EA !important;box-shadow:0 2px 10px rgba(0,0,0,0.06) !important;}";
         }
         StringBuilder b = new StringBuilder(12288);
-        b.append("/* v0.49 theme: ").append(style).append(" */\n");
+        b.append("/* v0.50 theme: ").append(style).append(" */\n");
         b.append("html{color-scheme:light;}\n");
         b.append("html,body,body.icty{background:").append(bg).append(" !important;color:").append(text).append(" !important;font-family:").append(bodyFont).append(" !important;font-size:15px !important;line-height:1.65 !important;-webkit-text-size-adjust:100% !important;}\n");
         b.append("body.icty a{color:").append(accent).append(" !important;}\n");
@@ -258,7 +282,10 @@ public final class WebThemeCss {
         b.append(".post-composer input.title,.post-composer input.content,.post-composer textarea.content{color:").append(text).append(" !important;font-size:15px !important;}\n");
         b.append(".post-composer input.title::-webkit-input-placeholder,.post-composer input.content::-webkit-input-placeholder,.post-composer textarea.content::-webkit-input-placeholder{color:").append(hint).append(" !important;}\n");
         b.append(".post-composer.dropdown input.title,.post-composer.dropdown input.content,.post-composer.dropdown textarea.content{transform:none !important;transition:none !important;-webkit-transition:none !important;filter:none !important;will-change:auto !important;}\n");
-        b.append(".post-composer.dropdown .actions a.action,.post-composer.dropdown .actions a.btn{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:8px !important;height:40px !important;box-sizing:border-box !important;border-radius:").append(ctrlRadius).append(" !important;padding:0 18px !important;line-height:1 !important;margin:0 6px !important;font-size:14px !important;font-weight:700 !important;box-shadow:none !important;text-shadow:none !important;background-image:none !important;}\n");
+        // v0.50：发布框按钮行统一 flex 等宽居中，修复添加照片/发布左右不齐、被圆角边框裁切
+        b.append(".post-composer.dropdown .actions{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:10px !important;height:auto !important;min-height:62px !important;box-sizing:border-box !important;padding:10px 12px 12px 12px !important;margin:0 !important;}\n");
+        b.append(".post-composer.dropdown .actions a.action,.post-composer.dropdown .actions a.btn{float:none !important;flex:1 1 0 !important;width:auto !important;min-width:0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:8px !important;height:44px !important;box-sizing:border-box !important;border-radius:").append(ctrlRadius).append(" !important;padding:0 12px !important;line-height:1 !important;margin:0 !important;font-size:14px !important;font-weight:700 !important;box-shadow:none !important;text-shadow:none !important;background-image:none !important;}\n");
+        b.append(".post-composer.dropdown .actions .privacy{display:none !important;}\n");
         b.append(".post-composer.dropdown .actions a.btn.submit{background:").append(accent).append(" !important;color:#FFFFFF !important;}\n");
         b.append(".post-composer.dropdown .actions a.btn-default{background:").append(accentSoft).append(" !important;color:").append(accentText).append(" !important;}\n");
         b.append(".post-composer.reply .content-cntr{border:1px solid ").append(border).append(" !important;border-radius:").append(ctrlRadius).append(" !important;background:").append(card).append(" !important;}\n");
@@ -274,6 +301,7 @@ public final class WebThemeCss {
         b.append(".login-box{background:").append(card).append(" !important;border:1px solid ").append(border).append(" !important;border-radius:").append(radius).append(" !important;padding:24px !important;box-shadow:none !important;max-width:340px !important;}\n");
         b.append(".login-box .btn{font-size:15px !important;width:100% !important;padding:12px 18px !important;}\n");
         b.append("#user-header .nickname{color:").append(text).append(" !important;font-weight:700 !important;}\n#user-header .username,#user-header .bio,#user-header>ul.tps,#user-header>ul.tps a{color:").append(sub).append(" !important;}\n.foot,.foot a{color:").append(hint).append(" !important;}\n");
+        b.append(pageExtra).append("\n");
         b.append(extra).append("\n");
         return b.toString();
     }

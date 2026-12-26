@@ -439,7 +439,10 @@ public final class DiaryScraper {
             "(function(){"
                     + "try{"
                     + JS_HELPERS
-                    + "var node=document.querySelector('li.epd.expanded')||document.querySelector('ul.posts-list > li.epd')||document.querySelector('li.epd');"
+                    // v0.50：优先抓取网页「…」菜单点了「存到小部件」的那一条帖子
+                    + "var tnode=document.querySelector('li.icity-pin-target');"
+                    + "var node=tnode||document.querySelector('li.epd.expanded')||document.querySelector('ul.posts-list > li.epd')||document.querySelector('li.epd');"
+                    + "if(tnode){try{tnode.classList.remove('icity-pin-target');}catch(te){}}"
                     + "var item=node?icParseLi(node):null;"
                     + "var title='',account='',content='',avatar='';"
                     + "if(item){"

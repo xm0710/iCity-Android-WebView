@@ -289,6 +289,8 @@ public class MainActivity extends NavActivity {
                 Gravity.BOTTOM | Gravity.END);
         pp.setMargins(0, 0, dip(16), dip(96));
         pinButton.setElevation(8f);
+        // v0.50：不再用右下角悬浮按钮，改由网页帖子「…」菜单里的「存到小部件」触发
+        pinButton.setVisibility(View.GONE);
         root.addView(pinButton, pp);
         pinButton.setOnClickListener(v -> captureDiaryToWidget());
 
@@ -798,7 +800,8 @@ public class MainActivity extends NavActivity {
         chromeDetailState = detail;
         boolean homeTab = tabs != null && tabs.getCurrentTab() == TAB_HOME;
         fadeTo(navBar, detail ? View.GONE : View.VISIBLE, 180);
-        fadeTo(pinButton, detail ? View.GONE : (homeTab ? View.VISIBLE : View.GONE), 180);
+        // v0.50：悬浮「存到小部件」已移入网页「…」菜单，原生按钮始终隐藏
+        fadeTo(pinButton, View.GONE, 180);
         fadeTo(webBackButton, detail ? View.VISIBLE : View.GONE, 180);
     }
 
@@ -1130,6 +1133,16 @@ public class MainActivity extends NavActivity {
         public void closeInlineComposer() {
             runOnUiThread(() -> {
                 if (inlineComposer) closeComposer();
+            });
+        }
+
+        /** v0.50：网页「…」菜单里的「存到小部件」被点击（目标帖子已打上 icity-pin-target 标记）。 */
+        @JavascriptInterface
+        public void capturePostToWidget() {
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                if (!isCityUrl(webView.getUrl())) return;
+                captureDiaryToWidget();
             });
         }
 
@@ -1615,7 +1628,7 @@ public class MainActivity extends NavActivity {
         if (composerPanel != null) composerPanel.setVisibility(View.GONE);
         if (composerScroll != null) composerScroll.setVisibility(View.GONE);
         if (pinButton != null && tabs != null) {
-            pinButton.setVisibility(tabs.getCurrentTab() == TAB_HOME ? View.VISIBLE : View.GONE);
+            pinButton.setVisibility(View.GONE);
         }
     }
 
