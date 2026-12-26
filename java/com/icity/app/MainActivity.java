@@ -116,12 +116,17 @@ public class MainActivity extends NavActivity {
     private FrameLayout composerLayer;
     private LinearLayout modePanel;
     private LinearLayout composerPanel;
-    private ScrollView composerScroll;
+    private ElasticComposerScroll composerScroll;
     private TextView composerTitle;
     private TextView composerSubmit;
     private TextView attachButton;
     private LinearLayout privacyRow;
     private TextView privacyLabel;
+    private ImageView privacyChevron;
+    private LinearLayout privacyOptions;
+    private final java.util.List<TextView> privacyOptionViews = new java.util.ArrayList<>();
+    private boolean privacyOptionsOpen = false;
+    private float composerPullPx = 0f;
     private LinearLayout mediaRow;
     private HorizontalScrollView mediaScroll;
     private EditText composerInput;
@@ -420,9 +425,14 @@ public class MainActivity extends NavActivity {
         composerLayer.addView(modePanel, modeLp);
         composerPanel = buildComposerPanel();
         // v0.46：新增标题行后用小屏 + 软键盘可能顶出屏幕，外层套 ScrollView 可上下滚动
-        composerScroll = new ScrollView(this);
+        composerScroll = new ElasticComposerScroll(this);
         composerScroll.setFillViewport(false);
         composerScroll.setVerticalScrollBarEnabled(false);
+        composerScroll.setPullListener(new ElasticComposerScroll.PullListener() {
+            @Override public void onPullDown(float pullPx) { onComposerPullDown(pullPx); }
+            @Override public void onPullRelease(float pullPx) { onComposerPullRelease(pullPx); }
+            @Override public void onPullCancel() { onComposerPullCancel(); }
+        });
         composerScroll.addView(composerPanel, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
@@ -1135,18 +1145,50 @@ public class MainActivity extends NavActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         plLabelLp.leftMargin = dip(4);
         privacyRow.addView(privacyLabel, plLabelLp);
-        ImageView privacyChevron = new ImageView(this);
+        privacyChevron = new ImageView(this);
         AppIcons.set(privacyChevron, R.drawable.ic_v2_chevron_right, privacyIconColor);
         LinearLayout.LayoutParams plChevLp = new LinearLayout.LayoutParams(dip(12), dip(12));
         plChevLp.leftMargin = dip(1);
         privacyRow.addView(privacyChevron, plChevLp);
         privacyRow.setContentDescription("可见范围：公开");
-        privacyRow.setOnClickListener(v -> showPrivacyDialog());
+        // v0.49.12：可见范围改为面板内联展开的三段胶囊，不再弹系统单选对话框
+        privacyRow.setOnClickListener(v -> setPrivacyOptionsOpen(!privacyOptionsOpen));
         LinearLayout.LayoutParams prlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dip(28));
         prlp.topMargin = dip(4);
         prlp.gravity = Gravity.START;
         panel.addView(privacyRow, prlp);
+
+        privacyOptions = new LinearLayout(this);
+        privacyOptions.setOrientation(LinearLayout.HORIZONTAL);
+        privacyOptions.setGravity(Gravity.CENTER_VERTICAL);
+        privacyOptions.setPadding(0, dip(6), 0, 0);
+        privacyOptions.setPivotY(0f);
+        privacyOptions.setVisibility(View.GONE);
+        String[] rangeLabels = {"公开", "仅好友", "私密"};
+        privacyOptionViews.clear();
+        for (int i = 0; i < rangeLabels.length; i++) {
+            final int level = i + 1;
+            TextView chip = new TextView(this);
+            chip.setText(rangeLabels[i]);
+            chip.setTextSize(12);
+            chip.setGravity(Gravity.CENTER);
+            chip.setIncludeFontPadding(false);
+            chip.setSingleLine(true);
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, dip(34), 1f);
+            clp.setMargins(dip(4), 0, dip(4), 0);
+            chip.setOnClickListener(v -> {
+                setPrivacyLevel(level);
+                setPrivacyOptionsOpen(false);
+            });
+            privacyOptionViews.add(chip);
+            privacyOptions.addView(chip, clp);
+        }
+        panel.addView(privacyOptions, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        updatePrivacyChips();
 
         // v0.49.11：添加照片 : 间距 : 发布 = 3 : 1 : 2（按内容区宽度比例分配，不写死 dp）
         // 添加照片改浅棕细描边线框按钮；发布为跟随当前主题色的深色实心胶囊
@@ -1258,6 +1300,102 @@ public class MainActivity extends NavActivity {
         String label = privacyLevel == 1 ? "公开" : (privacyLevel == 2 ? "仅好友" : "私密");
         if (privacyLabel != null) privacyLabel.setText(label);
         if (privacyRow != null) privacyRow.setContentDescription("可见范围：" + label);
+        updatePrivacyChips();
+    }
+
+    /** v0.49.12：内联可见范围胶囊的选中态（选中实心主题色，未选中浅色描边，透明度 100%）。 */
+    private void updatePrivacyChips() {
+        if (privacyOptionViews == null) return;
+        for (int i = 0; i < privacyOptionViews.size(); i++) {
+            TextView chip = privacyOptionViews.get(i);
+            boolean on = (i + 1) == privacyLevel;
+            chip.setBackground(on ? Glass.solidButton(this) : Glass.outlineButton(this));
+            chip.setTextColor(on ? 0xFFFFFFFF : Glass.textSecondary(this));
+            chip.setTypeface(UiStyle.typeface(this, false, on));
+            chip.setAlpha(1f);
+        }
+    }
+
+    /** v0.49.12：可见范围在面板内弹性展开/收拢，箭头轻转，全程不弹对话框。 */
+    private void setPrivacyOptionsOpen(boolean open) {
+        if (privacyOptions == null) return;
+        if (privacyOptionsOpen == open && privacyOptions.getVisibility() == (open ? View.VISIBLE : View.GONE)) return;
+        privacyOptionsOpen = open;
+        privacyOptions.animate().cancel();
+        if (open) {
+            privacyOptions.setVisibility(View.VISIBLE);
+            privacyOptions.setAlpha(0f);
+            privacyOptions.setTranslationY(-dip(6));
+            privacyOptions.setScaleY(0.78f);
+            privacyOptions.animate().alpha(1f).translationY(0f).scaleY(1f)
+                    .setDuration(280L).setInterpolator(M3.spring()).start();
+        } else {
+            privacyOptions.animate().alpha(0f).translationY(-dip(4)).scaleY(0.86f)
+                    .setDuration(150L).setInterpolator(M3.emphasized())
+                    .withEndAction(() -> {
+                        if (privacyOptions != null && !privacyOptionsOpen) {
+                            privacyOptions.setVisibility(View.GONE);
+                            privacyOptions.setAlpha(1f);
+                            privacyOptions.setTranslationY(0f);
+                            privacyOptions.setScaleY(1f);
+                        }
+                    }).start();
+        }
+        if (privacyChevron != null) {
+            privacyChevron.animate().rotation(open ? 90f : 0f)
+                    .setDuration(280L).setInterpolator(M3.spring()).start();
+        }
+    }
+
+    private boolean isComposerDraftEmpty() {
+        boolean noText = composerInput == null || composerInput.getText().toString().trim().isEmpty();
+        boolean noTitle = composerTitleInput == null || composerTitleInput.getText().toString().trim().isEmpty();
+        boolean noMedia = composerMedia == null || composerMedia.isEmpty();
+        return noText && noTitle && noMedia;
+    }
+
+    /** v0.49.12：展开编辑面板向下拖拽跟手（空内容更快直接收起，有内容拉到顶再继续下滑收起）。 */
+    private void onComposerPullDown(float pullPx) {
+        if (!composerOpen || !inlineComposer || inlineClosing || composerScroll == null) return;
+        if (composerScroll.getVisibility() != View.VISIBLE) return;
+        composerPullPx = pullPx;
+        if (isComposerDraftEmpty()) {
+            if (pullPx > dip(18)) {
+                composerPullPx = 0f;
+                closeComposer();
+            } else {
+                composerScroll.setTranslationY(pullPx * 0.35f);
+                composerScroll.setScaleX(1f);
+                composerScroll.setScaleY(1f);
+            }
+            return;
+        }
+        float damp = (float) (dip(108) * (1d - Math.exp(-pullPx / (dip(108) * 3.0d))));
+        composerScroll.setTranslationY(damp);
+        float scale = Math.min(0.024f, pullPx / dip(160) * 0.024f);
+        composerScroll.setScaleX(1f - scale);
+        composerScroll.setScaleY(1f - scale);
+    }
+
+    private void onComposerPullRelease(float pullPx) {
+        if (!composerOpen || !inlineComposer || inlineClosing || composerScroll == null) return;
+        if (!isComposerDraftEmpty() && (composerPullPx > dip(64) || composerScroll.getTranslationY() > dip(42))) {
+            composerPullPx = 0f;
+            closeComposer();
+            return;
+        }
+        composerPullPx = 0f;
+        composerScroll.animate().cancel();
+        composerScroll.animate().translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(320L).setInterpolator(M3.spring()).start();
+    }
+
+    private void onComposerPullCancel() {
+        composerPullPx = 0f;
+        if (composerScroll == null || inlineClosing) return;
+        composerScroll.animate().cancel();
+        composerScroll.animate().translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(280L).setInterpolator(M3.spring()).start();
     }
 
     /** 直接发日记才显示权限按钮；保存灵感始终本机，不需要公开范围。 */
@@ -1717,18 +1855,23 @@ public class MainActivity extends NavActivity {
         composerScroll.setVisibility(View.VISIBLE);
         composerScroll.setAlpha(0f);
         composerScroll.animate().cancel();
-        composerScroll.animate().alpha(1f).setDuration(140).start();
+        composerScroll.animate().alpha(1f).setDuration(160).start();
+        // v0.49.12：展开带一点弹性过冲，落位时有轻微 Q 弹感
+        composerScroll.setScaleX(0.985f);
+        composerScroll.setScaleY(0.985f);
+        composerScroll.animate().scaleX(1f).scaleY(1f).setDuration(320L)
+                .setInterpolator(M3.spring()).start();
         // 网页占位高度同步过渡（CSS transition），页面内容随面板一起平滑让位
         syncInlineComposerHeight();
-        ValueAnimator anim = ValueAnimator.ofInt(startH, targetH);
-        anim.setDuration(280);
-        anim.setInterpolator(M3.emphasized());
+        ValueAnimator anim = ValueAnimator.ofFloat(startH, targetH);
+        anim.setDuration(310);
+        anim.setInterpolator(new android.view.animation.OvershootInterpolator(0.62f));
         anim.addUpdateListener(a -> {
             if (!inlineComposer || composerScroll == null) return;
             ViewGroup.LayoutParams raw = composerScroll.getLayoutParams();
             if (!(raw instanceof FrameLayout.LayoutParams)) return;
             FrameLayout.LayoutParams cur = (FrameLayout.LayoutParams) raw;
-            cur.height = (int) a.getAnimatedValue();
+            cur.height = ((Number) a.getAnimatedValue()).intValue();
             composerScroll.setLayoutParams(cur);
         });
         anim.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -2101,17 +2244,17 @@ public class MainActivity extends NavActivity {
                     composerCloseAnim = null;
                 }
                 composerScroll.animate().cancel();
-                composerScroll.animate().alpha(0f).setDuration(110L)
-                        .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
-                ValueAnimator anim = ValueAnimator.ofInt(startH, endH);
-                anim.setDuration(220L);
-                anim.setInterpolator(M3.emphasized());
+                composerScroll.animate().alpha(0f).translationY(0f).scaleX(1f).scaleY(1f)
+                        .setDuration(150L).setInterpolator(M3.emphasized()).start();
+                ValueAnimator anim = ValueAnimator.ofFloat(startH, endH);
+                anim.setDuration(270L);
+                anim.setInterpolator(new android.view.animation.OvershootInterpolator(0.45f));
                 anim.addUpdateListener(a -> {
                     if (composerScroll == null || composerLayer == null) return;
                     ViewGroup.LayoutParams raw = composerScroll.getLayoutParams();
                     if (raw instanceof FrameLayout.LayoutParams) {
                         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
-                        lp.height = (Integer) a.getAnimatedValue();
+                        lp.height = ((Number) a.getAnimatedValue()).intValue();
                         composerScroll.setLayoutParams(lp);
                     }
                 });
@@ -2162,6 +2305,19 @@ public class MainActivity extends NavActivity {
         selectedMediaIndex = -1;
         if (composerInput != null) composerInput.setText("");
         if (composerTitleInput != null) composerTitleInput.setText("");
+        privacyOptionsOpen = false;
+        composerPullPx = 0f;
+        if (privacyOptions != null) {
+            privacyOptions.animate().cancel();
+            privacyOptions.setVisibility(View.GONE);
+            privacyOptions.setAlpha(1f);
+            privacyOptions.setTranslationY(0f);
+            privacyOptions.setScaleY(1f);
+        }
+        if (privacyChevron != null) {
+            privacyChevron.animate().cancel();
+            privacyChevron.setRotation(0f);
+        }
     }
 
     /** 内联面板收起动画结束：恢复网页原发布框、隐藏宿主层并复位布局。 */

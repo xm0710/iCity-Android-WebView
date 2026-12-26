@@ -34,7 +34,7 @@ final class UpdateCheckerTest {
         Assert.eq("parseVersion v0.49.4-beta4 = 1004904", 1004904, UpdateChecker.parseVersion("v0.49.4-beta4"));
         Assert.eq("parseVersion v0.49.5-beta5 = 1004905", 1004905, UpdateChecker.parseVersion("v0.49.5-beta5"));
         Assert.eq("parseVersion v0.49.9-beta6 = 1004909", 1004909, UpdateChecker.parseVersion("v0.49.9-beta6"));
-        Assert.eq("parseVersion v0.49.11-beta7 = 1004911", 1004911, UpdateChecker.parseVersion("v0.49.11-beta7"));
+        Assert.eq("parseVersion v0.49.12-beta7 = 1004912", 1004912, UpdateChecker.parseVersion("v0.49.12-beta7"));
         Assert.eq("parseVersion v0.49.4-beta4 与 0.49.4 同值", UpdateChecker.parseVersion("v0.49.4-beta4"),
                 UpdateChecker.parseVersion("v0.49.4"));
         Assert.eq("parseVersion v0.49.3-beta3 > v0.49.2", true,

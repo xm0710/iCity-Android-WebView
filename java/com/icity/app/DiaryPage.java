@@ -442,10 +442,12 @@ final class DiaryPage {
 
         TextView name = new TextView(activity);
         name.setText(account);
+        // v0.49.12：账号名英文改常规字重，颜色改为不透明但更柔和的浅色，避免粗黑压住正文
         name.setTextSize(15);
-        name.setTypeface(Typeface.DEFAULT_BOLD);
-        name.setTextColor(primary);
-        M3.type(activity, name, M3.TITLE_MEDIUM);
+        name.setTypeface(UiStyle.typeface(activity, false, false));
+        int softName = Glass.mix(primary, 0xFFFFFFFF, 0.42f);
+        name.setTextColor((softName & 0x00FFFFFF) | 0xFF000000);
+        name.setLetterSpacing(0.01f);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         header.addView(name, new LinearLayout.LayoutParams(
@@ -531,14 +533,15 @@ final class DiaryPage {
             TextView chip = new TextView(activity);
             chip.setText(mediaSummary);
             chip.setTextSize(11);
-            chip.setTypeface(Typeface.DEFAULT_BOLD);
-            chip.setTextColor(accent);
-            M3.type(activity, chip, M3.LABEL_SMALL);
+            chip.setTypeface(UiStyle.typeface(activity, false, false));
+            int chipText = Glass.mix(accent, 0xFFFFFFFF, 0.34f);
+            chip.setTextColor((chipText & 0x00FFFFFF) | 0xFF000000);
             chip.setPadding(Glass.dp(activity, 10), Glass.dp(activity, 3),
                     Glass.dp(activity, 10), Glass.dp(activity, 3));
             GradientDrawable cg = new GradientDrawable();
             cg.setCornerRadius(Glass.dp(activity, Glass.isM3(activity) ? 8 : 11));
-            cg.setColor((accent & 0x00FFFFFF) | 0x24000000);
+            int chipBg = Glass.mix(accent, 0xFFFFFFFF, 0.88f);
+            cg.setColor((chipBg & 0x00FFFFFF) | 0xFF000000);
             chip.setBackground(cg);
             footer.addView(chip);
         }
