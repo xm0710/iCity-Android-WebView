@@ -136,6 +136,14 @@ public class MainActivity extends NavActivity {
     private String pendingDirectTitle = "";
     private String pendingDirectText = "";
     private List<String> pendingDirectImages = new ArrayList<>();
+    // v0.49：首页发布框由原生内联面板接管（不是弹窗），位置跟随网页里的原发布框占位
+    private boolean inlineComposer = false;
+    private int inlineLeftPx = 0, inlineTopPx = 0, inlineWidthPx = 0;
+    private int inlineScrollAtSync = 0;
+    private int inlineLastContentH = 0;
+    private View composerHeaderRow;
+    // v0.49：提交时暂存给网页原发布框读取的图片路径（JS 桥按索引读取 Base64）
+    private volatile List<String> webStagePhotos = java.util.Collections.emptyList();
     // 非空表示本次发布来自「灵感 → 发送至日记」，成功后移除该灵感，失败则原样保留
     private String pendingInspirationId = "";
     private TextView pinButton;
@@ -242,6 +250,8 @@ public class MainActivity extends NavActivity {
         }, new TabHostController.Listener() {
             @Override
             public void onTabSelected(int tab) {
+                // v0.49：离开首页时收起原生内联发布框并恢复网页原发布框（不弹窗）
+                if (tab != TAB_HOME && inlineComposer) closeComposer();
                 // 独立底栏只更新选中状态（不随页面切换滑动）
                 if (tab == TAB_SETTINGS && settingsPage != null) settingsPage.onShown();
                 if (tab != TAB_SETTINGS && settingsPage != null) settingsPage.onHidden();
@@ -362,6 +372,9 @@ public class MainActivity extends NavActivity {
 
         setContentView(root);
         installMainBack();
+        // v0.49：升级后立刻刷新已添加的小部件（否则桌面仍显示旧布局/旧日期），并跟随键盘/布局变化重排内联发布框
+        refreshWidgets();
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateInlineComposerPosition());
 
         // 液态玻璃：页面每次重绘（滚动、切换、网页更新）时节流重新采样后方内容
         pageHost.getViewTreeObserver().addOnPreDrawListener(() -> {
@@ -978,6 +991,7 @@ public class MainActivity extends NavActivity {
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        composerHeaderRow = titleRow;
         composerTitle = panelTitle("发布日记");
         titleRow.addView(composerTitle, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1094,28 +1108,66 @@ public class MainActivity extends NavActivity {
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         alp.topMargin = dip(12);
+        panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (inlineComposer && (b - t) != (ob - ot)) syncInlineComposerHeight();
+        });
         panel.addView(actionRow, alp);
         return panel;
     }
 
-    /** v0.47：网页发布框的 JS 桥——只提供「打开本地发布面板」一个动作，且仅限 icity.ly 页面。 */
+    /** v0.49：网页发布框 JS 桥——内联编辑器开关、图片字节读取与提交结果回传（仅 icity.ly 页面调用）。 */
     private final class WebComposerBridge {
         @JavascriptInterface
         public void openComposer() {
             runOnUiThread(() -> {
                 if (webView == null) return;
                 if (!isCityUrl(webView.getUrl())) return;
-                openDirectComposer();
+                openInlineComposer();
             });
+        }
+
+        @JavascriptInterface
+        public void closeInlineComposer() {
+            runOnUiThread(() -> {
+                if (inlineComposer) closeComposer();
+            });
+        }
+
+        @JavascriptInterface
+        public int photoCount() {
+            return webStagePhotos.size();
+        }
+
+        @JavascriptInterface
+        public String photoName(int index) {
+            List<String> list = webStagePhotos;
+            if (index < 0 || index >= list.size()) return "";
+            return new File(list.get(index)).getName();
+        }
+
+        @JavascriptInterface
+        public String photoBase64(int index) {
+            List<String> list = webStagePhotos;
+            if (index < 0 || index >= list.size()) return "";
+            try {
+                byte[] bytes = java.nio.file.Files.readAllBytes(new File(list.get(index)).toPath());
+                return android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+            } catch (Throwable t) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void composerResult(final int ok, final String msg) {
+            runOnUiThread(() -> handleWebComposerResult(ok == 1, msg));
         }
     }
 
     /**
-     * v0.47：点首页网页发布框时不再聚焦网页输入框（网页输入框在部分机型上会发虚），
-     * 直接打开本地「直接发日记」面板，用原生输入框写标题/正文、选图调序；
-     * 点发布时由 performDirectPost 取站点发布框的接口与 CSRF，按同一套接口提交文字和图片。
+     * v0.49：点首页网页发布框 → 在网页原发布框的位置原位开出原生编辑器（不弹弹窗、不加遮罩）。
+     * 网页原框被宿主占位隐藏，页面在占位处留出与原生面板等高的空间；取消时恢复网页原框。
      */
-    private void openDirectComposer() {
+    private void openInlineComposer() {
         if (composerOpen) return;
         if (composerLayer == null) return;
         if (tabs != null && tabs.getCurrentTab() != TAB_HOME) tabs.selectTab(TAB_HOME, true);
@@ -1126,18 +1178,157 @@ public class MainActivity extends NavActivity {
         }
         if (webView != null) webView.clearFocus();
         composerOpen = true;
-        if (navBar != null) navBar.setPlusOpen(true);
-        composerMode = 0;
+        inlineComposer = true;
+        composerMode = 1;
         editingInspirationId = "";
         editingOldFiles.clear();
         composerMedia.clear();
         selectedMediaIndex = -1;
         savedComposer = false;
         if (pinButton != null) pinButton.setVisibility(View.GONE);
-        applyBackdropBlur(true);
+        if (composerScrim != null) composerScrim.setVisibility(View.GONE);
+        applyBackdropBlur(false);
         composerLayer.setVisibility(View.VISIBLE);
         modePanel.setVisibility(View.GONE);
-        beginComposer(1);
+        if (composerHeaderRow != null) composerHeaderRow.setVisibility(View.GONE);
+        if (composerPanel != null) {
+            composerPanel.setVisibility(View.VISIBLE);
+            composerPanel.setAlpha(1f);
+            composerPanel.setTranslationY(0f);
+            composerPanel.setScaleX(1f);
+            composerPanel.setScaleY(1f);
+        }
+        if (composerScroll != null) {
+            composerScroll.animate().cancel();
+            composerScroll.setVisibility(View.VISIBLE);
+            composerScroll.setAlpha(1f);
+            composerScroll.setTranslationY(0f);
+            composerScroll.setScaleX(1f);
+            composerScroll.setScaleY(1f);
+        }
+        composerTitle.setText("发布日记");
+        composerSubmit.setText("发布");
+        composerInput.setHint("写下这一刻，发布到 icity.ly…");
+        if (composerTitleInput != null) composerTitleInput.setText("");
+        if (composerInput != null) composerInput.setText("");
+        inlineLastContentH = 0;
+        rebuildMediaPreview();
+        // 先激活网页宿主（沿用网页原高度），拿到原发布框位置；布局后再按原生面板高度占位
+        if (webView != null) {
+            webView.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.setActive(true,0)",
+                    value -> {
+                        if (!inlineComposer) return;
+                        applyInlineRect(value);
+                        if (composerPanel != null) composerPanel.post(this::syncInlineComposerHeight);
+                    });
+        }
+        composerInput.requestFocus();
+        composerInput.postDelayed(() -> {
+            if (!composerOpen) return;
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(composerInput, InputMethodManager.SHOW_IMPLICIT);
+        }, 180);
+    }
+
+    /** 解析网页宿主 setActive/setHeight 返回的矩形，换算成原生面板相对 root 的位置。 */
+    private void applyInlineRect(String value) {
+        if (!inlineComposer || webView == null || root == null) return;
+        String json = DiaryScraper.unquote(value);
+        if (json == null || json.isEmpty()) return;
+        try {
+            JSONObject o = new JSONObject(json);
+            if (!o.optBoolean("ok", false)) return;
+            float density = getResources().getDisplayMetrics().density;
+            inlineLeftPx = Math.round((float) o.optDouble("left", 0) * density);
+            inlineWidthPx = Math.round((float) o.optDouble("width", 0) * density);
+            int topInWeb = Math.round((float) o.optDouble("top", 0) * density);
+            int[] wl = new int[2], rl = new int[2];
+            webView.getLocationInWindow(wl);
+            root.getLocationInWindow(rl);
+            inlineTopPx = (wl[1] - rl[1]) + topInWeb;
+            inlineScrollAtSync = webView.getScrollY();
+            updateInlineComposerPosition();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 按原生面板实际高度同步网页占位高度，并立刻重排原生面板位置。 */
+    private void syncInlineComposerHeight() {
+        if (!inlineComposer || composerPanel == null || webView == null) return;
+        int h = composerPanel.getHeight();
+        if (h <= 0) h = composerPanel.getMeasuredHeight();
+        if (h <= 0 || h == inlineLastContentH) return;
+        inlineLastContentH = h;
+        float density = getResources().getDisplayMetrics().density;
+        float hCss = h / density;
+        webView.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.setHeight(" + hCss + ")",
+                value -> {
+                    if (inlineComposer) applyInlineRect(value);
+                });
+    }
+
+    /** 让原生内联面板贴着网页原发布框的位置走（随 WebView 滚动、键盘弹出与内容增高实时重排）。 */
+    private void updateInlineComposerPosition() {
+        if (!inlineComposer || composerScroll == null || webView == null || root == null) return;
+        int scrollDelta = webView.getScrollY() - inlineScrollAtSync;
+        int top = inlineTopPx - scrollDelta;
+        int maxH = Math.max(dip(200), root.getHeight() - Math.max(0, top) - dip(12));
+        int desiredH = inlineLastContentH > 0 ? Math.min(inlineLastContentH, maxH) : ViewGroup.LayoutParams.WRAP_CONTENT;
+        int vis = top >= -dip(24) ? View.VISIBLE : View.INVISIBLE;
+        if (composerScroll.getVisibility() != vis) composerScroll.setVisibility(vis);
+        ViewGroup.LayoutParams raw = composerScroll.getLayoutParams();
+        if (!(raw instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
+        int wantGravity = Gravity.TOP | Gravity.START;
+        if (lp.gravity != wantGravity || lp.leftMargin != inlineLeftPx || lp.topMargin != top
+                || lp.rightMargin != 0 || lp.bottomMargin != 0 || lp.width != inlineWidthPx
+                || lp.height != desiredH) {
+            lp.gravity = wantGravity;
+            lp.leftMargin = inlineLeftPx;
+            lp.topMargin = top;
+            lp.rightMargin = 0;
+            lp.bottomMargin = 0;
+            lp.width = inlineWidthPx > 0 ? inlineWidthPx : ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = desiredH;
+            composerScroll.setLayoutParams(lp);
+        }
+    }
+
+    /** v0.49：网页原发布框提交结果回调（成功清草稿/刷新；失败提示并恢复网页原框可重试）。 */
+    private void handleWebComposerResult(boolean ok, String msg) {
+        pendingDirectPost = false;
+        String inspId = pendingInspirationId == null ? "" : pendingInspirationId;
+        List<String> imgs = new ArrayList<>(pendingDirectImages);
+        pendingInspirationId = "";
+        pendingDirectTitle = "";
+        pendingDirectText = "";
+        pendingDirectImages = new ArrayList<>();
+        webStagePhotos = java.util.Collections.emptyList();
+        if (ok) {
+            if (!inspId.isEmpty()) {
+                InspirationStore.delete(this, inspId);
+                if (inspirationPage != null) inspirationPage.refresh();
+            } else {
+                for (String p : imgs) InspirationStore.deleteQuietly(p);
+            }
+            Toast.makeText(this, "已发布", Toast.LENGTH_SHORT).show();
+            if (tabs != null) tabs.selectTab(TAB_HOME, true);
+            if (webView != null) {
+                webView.postDelayed(() -> {
+                    if (webView != null && isCityUrl(webView.getUrl())) webView.loadUrl(HOME_URL);
+                }, 1200);
+            }
+        } else {
+            if (inspId.isEmpty()) {
+                for (String p : imgs) InspirationStore.deleteQuietly(p);
+            }
+            Toast.makeText(this, msg == null || msg.trim().isEmpty() ? "发布失败，请稍后重试" : msg, Toast.LENGTH_LONG).show();
+            if (webView != null) {
+                webView.postDelayed(() -> {
+                    if (webView != null && isCityUrl(webView.getUrl())) webView.loadUrl(HOME_URL);
+                }, 500);
+            }
+        }
     }
 
     /** 加号点击：已打开则收起，否则弹出第一阶段选择面板。 */
@@ -1275,6 +1466,12 @@ public class MainActivity extends NavActivity {
             if (afterDiscard != null) afterDiscard.run();
             return;
         }
+        // v0.49：内联发布框收起时直接恢复网页原框，不再弹「放弃编辑」对话框
+        if (inlineComposer) {
+            closeComposer();
+            if (afterDiscard != null) afterDiscard.run();
+            return;
+        }
         if (!composerHasDirectDraft()) {
             closeComposer();
             if (afterDiscard != null) afterDiscard.run();
@@ -1360,6 +1557,8 @@ public class MainActivity extends NavActivity {
 
     private void closeComposer() {
         if (!composerOpen || composerLayer == null) return;
+        boolean wasInline = inlineComposer;
+        inlineComposer = false;
         composerOpen = false;
         if (navBar != null) navBar.setPlusOpen(false);
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
@@ -1367,15 +1566,37 @@ public class MainActivity extends NavActivity {
         if (composerInput != null) composerInput.clearFocus();
         if (composerTitleInput != null) composerTitleInput.clearFocus();
         applyBackdropBlur(false);
-        View hiding = modePanel != null && modePanel.getVisibility() == View.VISIBLE ? modePanel
-                : (composerScroll != null ? composerScroll : composerPanel);
-        if (hiding != null) {
-            hiding.animate().cancel();
-            hiding.animate().alpha(0f).translationY(dip(28)).setDuration(180).start();
+        if (wasInline) {
+            // v0.49：关闭原生内联编辑器，恢复网页原发布框并把面板恢复成底部弹层布局（供加号弹层复用）
+            if (webView != null) {
+                webView.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.setActive(false,0)", null);
+            }
+            if (composerScrim != null) composerScrim.setVisibility(View.VISIBLE);
+            if (composerHeaderRow != null) composerHeaderRow.setVisibility(View.VISIBLE);
+            if (composerScroll != null) {
+                composerScroll.animate().cancel();
+                composerScroll.setAlpha(1f);
+                composerScroll.setTranslationY(0f);
+                composerScroll.setScaleX(1f);
+                composerScroll.setScaleY(1f);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                lp.setMargins(dip(14), 0, dip(14), dip(94));
+                composerScroll.setLayoutParams(lp);
+            }
+            composerLayer.setVisibility(View.GONE);
+        } else {
+            View hiding = modePanel != null && modePanel.getVisibility() == View.VISIBLE ? modePanel
+                    : (composerScroll != null ? composerScroll : composerPanel);
+            if (hiding != null) {
+                hiding.animate().cancel();
+                hiding.animate().alpha(0f).translationY(dip(28)).setDuration(180).start();
+            }
+            composerLayer.postDelayed(() -> {
+                if (!composerOpen && composerLayer != null) composerLayer.setVisibility(View.GONE);
+            }, 190);
         }
-        composerLayer.postDelayed(() -> {
-            if (!composerOpen && composerLayer != null) composerLayer.setVisibility(View.GONE);
-        }, 190);
         // 未保存的新增草稿文件清理（编辑已有灵感时只删本次新加的文件）
         if (!savedComposer) {
             for (MediaItem m : composerMedia) {
@@ -1387,6 +1608,7 @@ public class MainActivity extends NavActivity {
         editingInspirationId = "";
         composerMode = 0;
         selectedMediaIndex = -1;
+        inlineLastContentH = 0;
         if (composerInput != null) composerInput.setText("");
         if (composerTitleInput != null) composerTitleInput.setText("");
         if (modePanel != null) modePanel.setVisibility(View.GONE);
@@ -1762,64 +1984,24 @@ public class MainActivity extends NavActivity {
         }
     }
 
-    /** 在首页 WebView 里读取站点发布框的 CSRF token 与接口地址，随后用登录 Cookie 提交。 */
+    /**
+     * v0.49：不再另走私有接口，而是生成脚本把标题/正文/图片回填进网页原本的发布框（title/content/photo-file），
+     * 再触发网页自己的「发布」按钮；结果由 JS 桥 composerResult 回调。
+     */
     private void performDirectPost() {
         if (!pendingDirectPost || webView == null) return;
         String url = webView.getUrl();
         if (!(isCityUrl(url) && ActionConfig.actionForUrl(url) == ActionConfig.HOME)) return;
-        String js = "(function(){var c=document.querySelector('.post-composer');if(!c)return '';"
-                + "var s=c.querySelector('.submit'),a=c.querySelector('.add-photo'),"
-                + "m=document.querySelector('meta[name=csrf-token]');"
-                + "return JSON.stringify({csrf:m?m.getAttribute('content'):'',"
-                + "submit:s?s.getAttribute('data-url'):'',photo:a?a.getAttribute('data-url'):'',"
-                + "ready:!!(s&&a&&s.getAttribute('data-url')&&a.getAttribute('data-url'))});})()";
-        webView.evaluateJavascript(js, value -> {
-            if (!pendingDirectPost) return;
-            String json = DiaryScraper.unquote(value);
-            if (json == null || json.isEmpty()) {
-                failPendingDirect("发布框还未加载完成，请稍后再试");
-                return;
-            }
-            try {
-                JSONObject o = new JSONObject(json);
-                String csrf = o.optString("csrf", "");
-                String submit = o.optString("submit", "");
-                String photo = o.optString("photo", "");
-                if (!o.optBoolean("ready", false) || csrf.isEmpty()
-                        || submit.isEmpty() || photo.isEmpty()) {
-                    failPendingDirect("找不到发布框，请确认已登录并停留在首页");
-                    return;
-                }
-                final String title = pendingDirectTitle == null ? "" : pendingDirectTitle;
-                final String text = pendingDirectText;
-                final List<String> imgs = new ArrayList<>(pendingDirectImages);
-                final String sourceInspirationId = pendingInspirationId == null ? "" : pendingInspirationId;
-                pendingDirectPost = false;
-                pendingInspirationId = "";
-                pendingDirectTitle = "";
-                pendingDirectText = "";
-                pendingDirectImages = new ArrayList<>();
-                String cookie = CookieManager.getInstance().getCookie("https://icity.ly");
-                Toast.makeText(this, "正在发布日记…", Toast.LENGTH_SHORT).show();
-                ICityPoster.post(cookie, csrf, submit, photo, title, text, imgs, (ok, msg) -> runOnUiThread(() -> {
-                    Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
-                    if (!sourceInspirationId.isEmpty()) {
-                        if (ok) {
-                            InspirationStore.delete(MainActivity.this, sourceInspirationId);
-                            if (inspirationPage != null) inspirationPage.refresh();
-                        }
-                    } else {
-                        for (String p : imgs) InspirationStore.deleteQuietly(p);
-                    }
-                    if (ok) {
-                        if (tabs != null) tabs.selectTab(TAB_HOME, true);
-                        webView.loadUrl(HOME_URL);
-                    }
-                }));
-            } catch (Exception e) {
-                failPendingDirect("发布失败，请稍后重试");
-            }
-        });
+        final String title = pendingDirectTitle == null ? "" : pendingDirectTitle;
+        final String text = pendingDirectText == null ? "" : pendingDirectText;
+        final List<String> imgs = new ArrayList<>(pendingDirectImages);
+        webStagePhotos = java.util.Collections.unmodifiableList(new ArrayList<>(imgs));
+        pendingDirectPost = false;
+        if (inlineComposer) closeComposer();
+        webView.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.setActive(false,0)", null);
+        String js = WebComposerInjector.buildScript(title, text);
+        Toast.makeText(this, "正在发布日记…", Toast.LENGTH_SHORT).show();
+        webView.evaluateJavascript(js, value -> Log.d(TAG, "web composer fill: " + value));
     }
 
     private void failPendingDirect(String msg) {
@@ -2044,8 +2226,10 @@ public class MainActivity extends NavActivity {
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setNestedScrollingEnabled(false);
         webView.setScrollbarFadingEnabled(true);
-        webView.getViewTreeObserver().addOnScrollChangedListener(
-                () -> lastWebScrollAt = SystemClock.uptimeMillis());
+        webView.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            lastWebScrollAt = SystemClock.uptimeMillis();
+            if (inlineComposer) updateInlineComposerPosition();
+        });
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
@@ -2106,6 +2290,12 @@ public class MainActivity extends NavActivity {
                     // v1.14：M3 主题下给网页原生 UI 注入皮肤（其余主题移除，保持网页原色）
                     WebTheme.apply(MainActivity.this, view);
                     applyWebBottomSpacer(view);
+                    // v0.49：首页标记原生内联发布框宿主（隐藏网页原框内容由点击后的 setActive 控制）
+                    if (ActionConfig.actionForUrl(url) == ActionConfig.HOME) {
+                        view.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.ensure()", null);
+                    } else if (inlineComposer) {
+                        closeComposer();
+                    }
                     view.evaluateJavascript(LoginState.PROBE_JS,
                             value -> LoginState.onProbeResult(getApplicationContext(), value));
                     // v1.19：若刚从其它标签页来发日记，首页加载完成后自动提交

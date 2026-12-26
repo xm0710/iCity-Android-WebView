@@ -19,11 +19,13 @@ public final class WebTheme {
     public static void apply(Context c, WebView webView) {
         if (webView == null) return;
         String theme = c != null ? ThemeManager.themeOf(c) : WidgetProvider.THEME_NATIVE;
+        String style = c != null ? UiStyle.current(c) : UiStyle.EXPRESSIVE;
         String js;
-        if (WebThemeCss.shouldApply(theme)) {
+        // v0.49：6 套 UI 风格都作用到网页（不只看旧 M3 主题；默认 1 号也会真正换掉网页样式与字阶）
+        if (WebThemeCss.shouldApply(theme) || WebThemeCss.shouldApplyStyle(style)) {
             // v1.15：网页皮肤跟随主题颜色方案（默认海蓝与 v1.14 完全一致）
             String color = c != null ? ThemeManager.colorOf(c) : ThemeColors.DEFAULT;
-            String css = WebThemeCss.buildCss(
+            String css = WebThemeCss.buildCssForStyle(style,
                     ThemeColors.hexPrimary(color), ThemeColors.hexPrimaryContainer(color),
                     ThemeColors.hexOnPrimaryContainer(color), ThemeColors.hexPrimaryDark(color),
                     ThemeColors.hexPrimaryDarker(color));
@@ -56,9 +58,8 @@ public final class WebTheme {
      *  v0.47：网页主发布框点击/聚焦改为唤起本地发布面板（window.iCityNative.openComposer），不再在网页里打字。 */
     public static String buildComposerEnhanceScript() {
         String fixCss = "html,body{overscroll-behavior-y:none !important;}"
-                + "body.icty{font-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"Noto Sans SC\",\"Microsoft YaHei\",sans-serif !important;}"
                 + "ul.posts-list>li>.line:not(:has(>a.user)),ul.activities-list>li>.line:not(:has(>a.user)){display:flex !important;flex-direction:column !important;align-items:stretch !important;width:100% !important;}"
-                + "ul.posts-list>li>.line:not(:has(>a.user))>.comment,ul.activities-list>li>.line:not(:has(>a.user))>.comment{order:1 !important;width:100% !important;box-sizing:border-box !important;font-size:16px !important;line-height:1.6 !important;color:#333333 !important;padding:8px 4px 6px 0 !important;}"
+                + "ul.posts-list>li>.line:not(:has(>a.user))>.comment,ul.activities-list>li>.line:not(:has(>a.user))>.comment{order:1 !important;width:100% !important;box-sizing:border-box !important;padding:8px 4px 6px 0 !important;}"
                 + "ul.posts-list>li>.line:not(:has(>a.user))>.photos,ul.activities-list>li>.line:not(:has(>a.user))>.photos{order:2 !important;width:80% !important;max-width:80% !important;margin:10px auto 16px auto !important;box-sizing:border-box !important;display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;align-items:start !important;padding:12px 0 6px 0 !important;}"
                 + "ul.posts-list>li>.line:not(:has(>a.user))>.photos.oo,ul.activities-list>li>.line:not(:has(>a.user))>.photos.oo,"
                 + "ul.posts-list>li>.line:not(:has(>a.user))>.photos.ov,ul.activities-list>li>.line:not(:has(>a.user))>.photos.ov,"
@@ -111,7 +112,11 @@ public final class WebTheme {
                 + "ul.posts-list>li .expand>.cntr .close,ul.activities-list>li .expand>.cntr .close,ul.replies-list>li .expand>.cntr .close{display:none !important;}"
                 + "ul.posts-list>li .expand>.cntr,ul.activities-list>li .expand>.cntr,ul.replies-list>li .expand>.cntr{padding-left:24px !important;}"
                 + ".icity-collapse{display:flex !important;align-items:center !important;justify-content:flex-start !important;width:100% !important;border:0 !important;background:transparent !important;color:#999999 !important;font-size:12px !important;line-height:1.4 !important;padding:4px 0 10px 24px !important;margin:0 !important;cursor:pointer !important;box-shadow:none !important;}"
-                + ".icity-collapse:before{content:\"\\2039\" !important;display:inline-block !important;transform:rotate(90deg) !important;margin-right:5px !important;font-size:13px !important;line-height:1 !important;}";
+                + ".icity-collapse:before{content:\"\\2039\" !important;display:inline-block !important;transform:rotate(90deg) !important;margin-right:5px !important;font-size:13px !important;line-height:1 !important;}"
+                // v0.49：首页原生内联发布框宿主——占住网页发布框原位，高度由原生面板同步，内容隐藏
+                + ".post-composer.dropdown.icity-inline-host{cursor:pointer !important;}"
+                + ".post-composer.dropdown.icity-inline-host.icity-inline-active{background:transparent !important;border-color:transparent !important;box-shadow:none !important;overflow:hidden !important;}"
+                + ".post-composer.dropdown.icity-inline-host.icity-inline-active>*{visibility:hidden !important;pointer-events:none !important;}";
         String fixCssJs = fixCss.replace("\\", "\\\\").replace("'", "\\'");
         return "(function(){try{"
                 + "var id='icity-app-web-fix';"
@@ -122,10 +127,23 @@ public final class WebTheme {
                 // 点击/聚焦时拦截并唤起本地发布面板，原生输入不发虚；发布时仍走站点发布接口。
                 + "if(!window.__icityWebCompose){window.__icityWebCompose=true;"
                 + "var __icBusy=false;"
-                + "function __icCompose(ev){try{var t=ev.target;if(!t||!t.closest)return;var c=t.closest('.post-composer.dropdown');if(!c||c.classList.contains('reply'))return;ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();if(ev.type==='focusin'&&t.blur){try{t.blur();}catch(e1){}}if(__icBusy)return;__icBusy=true;setTimeout(function(){__icBusy=false;},450);try{if(window.iCityNative&&window.iCityNative.openComposer)window.iCityNative.openComposer();}catch(e2){}}catch(e3){}}"
+                + "function __icCompose(ev){try{var t=ev.target;if(!t||!t.closest)return;"
+                // v0.49：提交时由脚本回填后触发网页自己的 .submit；这些操作按钮不拦截
+                + "if(t.closest('.actions')||t.closest('.submit')||t.closest('.add-photo')||t.closest('.photo-file')||t.closest('.remove')||t.closest('.privacy'))return;"
+                + "var c=t.closest('.post-composer.dropdown:not(.reply)');"
+                + "if(!c){if(ev.type==='click'||ev.type==='mousedown'){var ha=document.querySelector('.post-composer.dropdown.icity-inline-active');if(ha){try{if(window.iCityNative&&window.iCityNative.closeInlineComposer)window.iCityNative.closeInlineComposer();}catch(e0){}}}return;}"
+                + "ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();if(ev.type==='focusin'&&t.blur){try{t.blur();}catch(e1){}}if(__icBusy)return;__icBusy=true;setTimeout(function(){__icBusy=false;},450);try{if(window.iCityNative&&window.iCityNative.openComposer)window.iCityNative.openComposer();}catch(e2){}}catch(e3){}}"
                 + "document.addEventListener('mousedown',__icCompose,true);"
                 + "document.addEventListener('click',__icCompose,true);"
-                + "document.addEventListener('focusin',__icCompose,true);}"
+                + "document.addEventListener('focusin',__icCompose,true);"
+                // v0.49：原生内联发布框宿主控制（激活时隐藏网页原框内容并按原生面板高度占位；取消/提交后恢复网页原框）
+                + "window.__icityInlineHost=(function(){"
+                + "function host(){return document.querySelector('.post-composer.dropdown:not(.reply)')||document.querySelector('.post-composer:not(.reply)');}"
+                + "function rect(el){var r=el.getBoundingClientRect();return {ok:!!el,top:r.top,left:r.left,width:r.width,height:r.height,scrollY:(window.scrollY||document.documentElement.scrollTop||0),vh:(window.innerHeight||0)};}"
+                + "function ensure(){var el=host();if(!el)return JSON.stringify({ok:false});el.classList.add('icity-inline-host');return JSON.stringify(rect(el));}"
+                + "function setActive(on,hCss){var el=host();if(!el)return JSON.stringify({ok:false});el.classList.add('icity-inline-host');if(on){el.classList.add('icity-inline-active');if(hCss&&hCss>0){el.style.height=hCss+'px';}}else{el.classList.remove('icity-inline-active');el.style.height='';}return JSON.stringify(rect(el));}"
+                + "function setHeight(hCss){var el=host();if(!el)return JSON.stringify({ok:false});if(hCss&&hCss>0){el.style.height=hCss+'px';}return JSON.stringify(rect(el));}"
+                + "return {ensure:ensure,setActive:setActive,setHeight:setHeight,rect:function(){var el=host();return JSON.stringify(el?rect(el):{ok:false});}};})();}"
                 + "if(window.jQuery){try{window.jQuery(document).off('keyup.ic.post-composer-reply','.post-composer.reply .content');}catch(e0){}}"
                 + "if(window.__icityReplyGrow){return 'ok';}window.__icityReplyGrow=true;"
                 + "function grow(el){"

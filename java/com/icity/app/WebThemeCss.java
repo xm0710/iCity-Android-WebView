@@ -103,6 +103,181 @@ public final class WebThemeCss {
         return out;
     }
 
+
+    /** v0.49：6 套 UI 风格都作用到网页内容（不再只有旧 M3）。 */
+    public static boolean shouldApplyStyle(String style) {
+        if (style == null) return false;
+        return "expressive".equals(style) || "glass".equals(style) || "editorial".equals(style)
+                || "bento".equals(style) || "journal".equals(style) || "icity".equals(style);
+    }
+
+    /** v0.49：按 UI 风格生成网页皮肤；expressive 继续用原 M3 详细皮肤，其余 5 套用统一定制模板。 */
+    public static String buildCssForStyle(String style, String primary, String primaryContainer,
+                                          String onPrimaryContainer, String primaryDark, String primaryDarker) {
+        if (style == null || "expressive".equals(style)) {
+            return buildCss(primary, primaryContainer, onPrimaryContainer, primaryDark, primaryDarker);
+        }
+        String out = themedCss(style);
+        String p = primary == null || primary.isEmpty() ? "#415F91" : primary;
+        String pc = primaryContainer == null || primaryContainer.isEmpty() ? "#D6E3FF" : primaryContainer;
+        String opc = onPrimaryContainer == null || onPrimaryContainer.isEmpty() ? "#001B3E" : onPrimaryContainer;
+        String pd = primaryDark == null || primaryDark.isEmpty() ? "#34496F" : primaryDark;
+        String pdd = primaryDarker == null || primaryDarker.isEmpty() ? "#293B5B" : primaryDarker;
+        if ("glass".equals(style) || "bento".equals(style)) {
+            out = out.replace("{{P}}", p).replace("{{PC}}", pc).replace("{{OPC}}", opc)
+                    .replace("{{PD}}", pd).replace("{{PDD}}", pdd);
+        } else {
+            out = out.replace("{{P}}", p).replace("{{PC}}", pc).replace("{{OPC}}", opc)
+                    .replace("{{PD}}", pd).replace("{{PDD}}", pdd);
+        }
+        return out;
+    }
+
+    private static String themedCss(String style) {
+        String bg, bg2, card, border, text, sub, hint, accent, accentSoft, accentText, radius, ctrlRadius;
+        String bodyFont, headFont, cardExtra, buttonExtra, extra;
+        if ("glass".equals(style)) {
+            bg = "linear-gradient(180deg,#EAF4FF 0%,#F3F1FF 52%,#E8F7F6 100%)";
+            bg2 = "rgba(255,255,255,0.42)";
+            card = "rgba(255,255,255,0.62)";
+            border = "rgba(255,255,255,0.82)";
+            text = "#14213A"; sub = "#586988"; hint = "#7C8BA6";
+            accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
+            radius = "22px"; ctrlRadius = "18px";
+            bodyFont = "system-ui,-apple-system,\"MiSans\",\"HarmonyOS Sans SC\",\"Noto Sans SC\",sans-serif";
+            headFont = bodyFont;
+            cardExtra = "backdrop-filter:blur(18px) saturate(160%) !important;-webkit-backdrop-filter:blur(18px) saturate(160%) !important;box-shadow:0 10px 30px rgba(69,108,170,0.14) !important;";
+            buttonExtra = "box-shadow:0 6px 18px rgba(60,120,200,0.25) !important;";
+            extra = ".navbar-major{background:rgba(255,255,255,0.55) !important;backdrop-filter:blur(18px) saturate(160%) !important;-webkit-backdrop-filter:blur(18px) saturate(160%) !important;}"
+                    + ".mw-box.tp>ul.nav-wm{background:rgba(255,255,255,0.55) !important;backdrop-filter:blur(18px) !important;}"
+                    + ".post-composer.dropdown .title-cntr,.post-composer.dropdown .content-cntr{background:rgba(255,255,255,0.55) !important;}";
+        } else if ("editorial".equals(style)) {
+            bg = "#F7F3EC"; bg2 = "#EFE9DD"; card = "#FCFAF5"; border = "#D9D0BF";
+            text = "#1B1917"; sub = "#6C655A"; hint = "#928A7D";
+            accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
+            radius = "2px"; ctrlRadius = "2px";
+            bodyFont = "\"Songti SC\",\"Noto Serif SC\",Georgia,\"Times New Roman\",serif";
+            headFont = bodyFont;
+            cardExtra = "box-shadow:none !important;";
+            buttonExtra = "border-radius:2px !important;letter-spacing:0.06em !important;";
+            extra = ".navbar-major{border-bottom:2px solid #1B1917 !important;}"
+                    + ".mw-box>.box-head h2,.mw-box>.box-head h2 a,ul.posts-list>li a.user{font-weight:700 !important;letter-spacing:0.02em !important;}"
+                    + "ul.posts-list>li .line .comment{font-size:16px !important;line-height:1.85 !important;}"
+                    + "ul.posts-list>li .meta{font-style:italic !important;}"
+                    + "ul.nav-wm>li>a{border-radius:0 !important;border-bottom:2px solid transparent !important;letter-spacing:0.08em !important;}"
+                    + "ul.nav-wm>li.active>a{border-bottom-color:#1B1917 !important;background:transparent !important;color:#1B1917 !important;}"
+                    + ".post-composer.dropdown .actions a.btn{border-radius:2px !important;letter-spacing:0.06em !important;}";
+        } else if ("bento".equals(style)) {
+            bg = "#FFF6EC"; bg2 = "#FFFFFF"; card = "#FFFFFF"; border = "#1F1F1F";
+            text = "#1A1A1A"; sub = "#494949"; hint = "#777777";
+            accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
+            radius = "24px"; ctrlRadius = "18px";
+            bodyFont = "system-ui,-apple-system,\"MiSans\",\"Noto Sans SC\",sans-serif";
+            headFont = bodyFont;
+            cardExtra = "box-shadow:3px 3px 0 #1F1F1F !important;border-width:2px !important;";
+            buttonExtra = "border-radius:16px !important;box-shadow:3px 3px 0 #1F1F1F !important;font-weight:800 !important;";
+            extra = ".mw-box.tp>.cntr>ul.posts-list>li:nth-child(3n+1){background:#FFE3C7 !important;}"
+                    + ".mw-box.tp>.cntr>ul.posts-list>li:nth-child(3n+2){background:#DDF3EA !important;}"
+                    + ".mw-box.tp>.cntr>ul.posts-list>li:nth-child(3n){background:#E6E1FF !important;}"
+                    + ".mw-box>.box-head h2,.mw-box>.box-head h2 a,ul.posts-list>li a.user{font-weight:800 !important;color:#111 !important;}"
+                    + ".post-composer.dropdown{background:#FFE08A !important;border:2px solid #1F1F1F !important;box-shadow:3px 3px 0 #1F1F1F !important;}"
+                    + "ul.nav-wm>li>a{border-radius:14px !important;font-weight:700 !important;}"
+                    + "ul.nav-wm>li.active>a{background:#FFE08A !important;color:#111 !important;box-shadow:2px 2px 0 #1F1F1F !important;}";
+        } else if ("journal".equals(style)) {
+            bg = "#FFF9EF"; bg2 = "#FBF1DF"; card = "#FFFDF8"; border = "#E2CFB3";
+            text = "#4A382A"; sub = "#8B6F58"; hint = "#A89480";
+            accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
+            radius = "18px"; ctrlRadius = "16px";
+            bodyFont = "\"Kaiti SC\",\"STKaiti\",\"Yuanti SC\",\"PingFang SC\",system-ui,sans-serif";
+            headFont = bodyFont;
+            cardExtra = "border-style:dashed !important;border-width:1.5px !important;box-shadow:0 3px 0 rgba(180,140,90,0.12) !important;";
+            buttonExtra = "box-shadow:0 3px 0 rgba(150,100,60,0.25) !important;";
+            extra = "html,body,body.icty{background-color:#FFF9EF !important;background-image:radial-gradient(#EBD9BD 0.8px,transparent 0.8px) !important;background-size:16px 16px !important;}"
+                    + ".navbar-major{background:rgba(255,249,239,0.94) !important;border-bottom:1px dashed #E2CFB3 !important;}"
+                    + "ul.posts-list>li a.user{color:#7A5236 !important;font-weight:700 !important;}"
+                    + ".post-composer.dropdown{background:#FFFDF8 !important;border:1.5px dashed #D9BE99 !important;}"
+                    + "ul.nav-wm>li.active>a{background:#F5E3C8 !important;color:#5A3E28 !important;}";
+        } else { // icity 原版应用风
+            bg = "#F2F4F8"; bg2 = "#FFFFFF"; card = "#FFFFFF"; border = "#E4E8EF";
+            text = "#1F2329"; sub = "#646A73"; hint = "#8F959E";
+            accent = "{{P}}"; accentSoft = "{{PC}}"; accentText = "{{OPC}}";
+            radius = "14px"; ctrlRadius = "12px";
+            bodyFont = "\"MiSans\",system-ui,-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif";
+            headFont = bodyFont;
+            cardExtra = "box-shadow:none !important;";
+            buttonExtra = "border-radius:10px !important;";
+            extra = ".navbar-major{background:#FFFFFF !important;border-bottom:1px solid #E8ECF2 !important;}"
+                    + ".mw-box>.wide-link{background:#EAF3FD !important;color:#3C8DDE !important;}"
+                    + "ul.nav-wm>li>a{border-radius:10px !important;}"
+                    + "ul.nav-wm>li.active>a{background:#EAF3FD !important;color:#3C8DDE !important;}"
+                    + ".post-composer.dropdown{background:#FFFFFF !important;border:1px solid #E4E8EF !important;}"
+                    + ".post-composer.dropdown .actions a.btn{background:#3C8DDE !important;color:#FFFFFF !important;border-radius:10px !important;}"
+                    + ".btn-primary,.btn-success{background-color:#3C8DDE !important;border-radius:10px !important;}"
+                    + ".btn-default:not(.btn-primary){background-color:#EAF3FD !important;color:#2E78C4 !important;border-radius:10px !important;}";
+        }
+        StringBuilder b = new StringBuilder(12288);
+        b.append("/* v0.49 theme: ").append(style).append(" */\n");
+        b.append("html{color-scheme:light;}\n");
+        b.append("html,body,body.icty{background:").append(bg).append(" !important;color:").append(text).append(" !important;font-family:").append(bodyFont).append(" !important;font-size:15px !important;line-height:1.65 !important;-webkit-text-size-adjust:100% !important;}\n");
+        b.append("body.icty a{color:").append(accent).append(" !important;}\n");
+        b.append("body.icty input,body.icty textarea,body.icty select,body.icty button{font-family:inherit !important;}\n");
+        b.append(".navbar-major{background:").append(card).append(" !important;box-shadow:none !important;border-bottom:1px solid ").append(border).append(" !important;}\n");
+        b.append(".navbar-major .navbar-nav>li>a,.navbar-major .navbar-nav>li>a>i.fic{color:").append(sub).append(" !important;}\n");
+        b.append(".navbar-major .navbar-nav>li>a:hover,.navbar-major .navbar-nav>li.active>a,.navbar-major .navbar-nav>li>a:hover>i.fic,.navbar-major .navbar-nav>li.active>a>i.fic{color:").append(accent).append(" !important;}\n");
+        b.append(".dropdown-menu,.navbar-major .navbar-nav .dropdown-menu{background:").append(card).append(" !important;border:1px solid ").append(border).append(" !important;border-radius:").append(radius).append(" !important;box-shadow:0 8px 24px rgba(25,28,32,0.12) !important;padding:6px !important;}\n");
+        b.append(".dropdown-menu>li>a,.navbar-major .navbar-nav .dropdown-menu>li>a{color:").append(text).append(" !important;border-radius:10px !important;padding:8px 14px !important;}\n");
+        b.append(".dropdown-menu>li>a:hover,.dropdown-menu>li>a:focus,.navbar-major .navbar-nav .dropdown-menu>li>a:hover{background:").append(accentSoft).append(" !important;color:").append(accentText).append(" !important;}\n");
+        b.append(".breadcrumb>li,.breadcrumb>li a{color:").append(hint).append(" !important;}\n.breadcrumb>.active{color:").append(text).append(" !important;}\n");
+        b.append(".mw-box{background:").append(card).append(" !important;border:1px solid ").append(border).append(" !important;border-radius:").append(radius).append(" !important;").append(cardExtra).append("}\n");
+        b.append(".mw-box.tp{background:transparent !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;}\n");
+        b.append(".mw-box>.box-head,.mw-box>ul.nav-wm{background-image:none !important;background-color:transparent !important;filter:none !important;border-bottom:1px solid ").append(border).append(" !important;}\n");
+        b.append(".mw-box>.box-head h2,.mw-box>.box-head h2 a{color:").append(text).append(" !important;font-family:").append(headFont).append(" !important;}\n");
+        b.append(".mw-box .wide-link{background:").append(accentSoft).append(" !important;color:").append(accent).append(" !important;font-weight:600 !important;}\n");
+        b.append(".mw-box .wide-link.wl-bottom{border-radius:0 0 ").append(radius).append(" ").append(radius).append(" !important;}\n");
+        b.append(".mw-box.tp>ul.nav-wm{background:").append(card).append(" !important;border:1px solid ").append(border).append(" !important;border-radius:").append(radius).append(" !important;box-shadow:none !important;margin:0 0 12px 0 !important;}\n");
+        b.append("ul.nav-wm>li+li:before{display:none !important;}\n");
+        b.append("ul.nav-wm>li>a{color:").append(sub).append(" !important;font-weight:600 !important;margin:6px !important;padding:8px 8px !important;border-radius:999px !important;}\n");
+        b.append("ul.nav-wm>li>a:hover,ul.nav-wm>li>a:focus{background:").append(accentSoft).append(" !important;color:").append(accentText).append(" !important;}\n");
+        b.append("ul.nav-wm>li.active>a{background:").append(accentSoft).append(" !important;color:").append(accentText).append(" !important;font-weight:700 !important;}\n");
+        b.append(".mw-box.tp>.cntr>ul.posts-list>li,.mw-box.tp>.cntr>ul.activities-list>li,.mw-box.tp>.cntr>ul.notifications-list>li,.mw-box.tp>.cntr>ul.replies-list>li{background:").append(card).append(" !important;border:1px solid ").append(border).append(" !important;border-radius:").append(radius).append(" !important;").append(cardExtra).append("margin-bottom:10px !important;}\n");
+        b.append(".mw-box.tp>.cntr>ul.posts-list>li:after,.mw-box.tp>.cntr>ul.activities-list>li:after,.mw-box.tp>.cntr>ul.notifications-list>li:after,.mw-box.tp>.cntr>ul.replies-list>li:after{display:none !important;}\n");
+        b.append("ul.posts-list>li+li:before,ul.activities-list>li+li:before,ul.notifications-list>li+li:before,ul.replies-list>li+li:before{display:none !important;}\n");
+        b.append("ul.posts-list>li a.user,ul.activities-list>li a.user{color:").append(text).append(" !important;font-weight:700 !important;font-size:15px !important;}\n");
+        b.append("ul.posts-list>li a.user span,ul.activities-list>li a.user span{color:").append(hint).append(" !important;font-weight:400 !important;font-size:13px !important;}\n");
+        b.append("ul.posts-list>li .line .comment,ul.activities-list>li .line .comment{color:").append(text).append(" !important;font-size:15px !important;line-height:1.75 !important;padding:6px 4px 6px 0 !important;}\n");
+        b.append("ul.posts-list>li .line .comment .grey{color:").append(hint).append(" !important;}\n");
+        b.append("ul.posts-list>li .meta,ul.activities-list>li .meta,ul.posts-list>li .meta a,ul.posts-list>li .meta>span,ul.posts-list>li .meta>div,ul.posts-list>li .meta time{color:").append(sub).append(" !important;font-size:12px !important;line-height:30px !important;}\n");
+        b.append("ul.posts-list>li .meta>a.liked i.fic{color:#D64545 !important;}ul.posts-list>li .meta>a.commented i.fic{color:").append(accent).append(" !important;}\n");
+        b.append("ul.posts-list>li .photos{gap:6px !important;padding:8px 0 4px 0 !important;}ul.posts-list>li .photos .photo-one,ul.posts-list>li .photos .photo-one img{border-radius:").append(ctrlRadius).append(" !important;}\n");
+        b.append(".mw-box.tp>.cntr>ul.posts-list>li.day-cut,.mw-box.tp>.cntr>ul.activities-list>li.day-cut{background:transparent !important;border:0 !important;box-shadow:none !important;margin:2px 0 4px 0 !important;padding:8px 14px 2px 14px !important;text-align:left !important;font-size:12px !important;font-weight:800 !important;color:").append(accent).append(" !important;letter-spacing:0.06em !important;}\n");
+        b.append("ul.posts-list>li.day-cut i.fic-ic-dot{display:none !important;}\n");
+        b.append("ul.posts-list>li .expand{background:").append(bg2).append(" !important;border-radius:0 0 ").append(radius).append(" ").append(radius).append(" !important;}\nul.replies-list>li,ul.replies-list>li a.user{color:").append(text).append(" !important;}\n");
+        // 发布框（网页原框；原生内联编辑时被宿主占位隐藏）
+        b.append(".post-composer.dropdown{background:").append(card).append(" !important;border:1px solid ").append(border).append(" !important;border-radius:").append(radius).append(" !important;box-shadow:none !important;margin-bottom:12px !important;}\n");
+        b.append(".post-composer.dropdown .title-cntr:after{border-bottom:1px solid ").append(border).append(" !important;}\n");
+        b.append(".post-composer input.title,.post-composer input.content,.post-composer textarea.content{color:").append(text).append(" !important;font-size:15px !important;}\n");
+        b.append(".post-composer input.title::-webkit-input-placeholder,.post-composer input.content::-webkit-input-placeholder,.post-composer textarea.content::-webkit-input-placeholder{color:").append(hint).append(" !important;}\n");
+        b.append(".post-composer.dropdown input.title,.post-composer.dropdown input.content,.post-composer.dropdown textarea.content{transform:none !important;transition:none !important;-webkit-transition:none !important;filter:none !important;will-change:auto !important;}\n");
+        b.append(".post-composer.dropdown .actions a.action,.post-composer.dropdown .actions a.btn{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:8px !important;height:40px !important;box-sizing:border-box !important;border-radius:").append(ctrlRadius).append(" !important;padding:0 18px !important;line-height:1 !important;margin:0 6px !important;font-size:14px !important;font-weight:700 !important;box-shadow:none !important;text-shadow:none !important;background-image:none !important;}\n");
+        b.append(".post-composer.dropdown .actions a.btn.submit{background:").append(accent).append(" !important;color:#FFFFFF !important;}\n");
+        b.append(".post-composer.dropdown .actions a.btn-default{background:").append(accentSoft).append(" !important;color:").append(accentText).append(" !important;}\n");
+        b.append(".post-composer.reply .content-cntr{border:1px solid ").append(border).append(" !important;border-radius:").append(ctrlRadius).append(" !important;background:").append(card).append(" !important;}\n");
+        b.append(".post-composer.reply input.content,.post-composer.reply textarea.content{background:").append(card).append(" !important;color:").append(text).append(" !important;}\n");
+        b.append(".btn{background-image:none !important;border:0 !important;border-radius:999px !important;box-shadow:none !important;text-shadow:none !important;font-weight:700 !important;padding:9px 18px !important;font-size:14px !important;}\n");
+        b.append(".btn-primary,.btn-success{background-color:").append(accent).append(" !important;color:#FFFFFF !important;").append(buttonExtra).append("}\n");
+        b.append(".btn-primary:hover,.btn-primary:focus,.btn-primary:active,.btn-success:hover,.btn-success:focus,.btn-success:active{background-color:").append(accent).append(" !important;color:#FFFFFF !important;opacity:0.9 !important;}\n");
+        b.append(".btn-default:not(.btn-primary){background-color:").append(accentSoft).append(" !important;color:").append(accentText).append(" !important;}\n");
+        b.append(".btn-link{background:transparent !important;color:").append(accent).append(" !important;}\n");
+        b.append(".form-control{background:").append(bg2).append(" !important;border:1px solid ").append(border).append(" !important;border-radius:").append(ctrlRadius).append(" !important;box-shadow:none !important;color:").append(text).append(" !important;min-height:44px !important;padding:10px 14px !important;font-size:15px !important;}\n");
+        b.append(".form-control:focus{background:").append(card).append(" !important;border-color:").append(accent).append(" !important;outline:none !important;}\n");
+        b.append(".form-control::-webkit-input-placeholder{color:").append(hint).append(" !important;}\n.help-block{color:").append(hint).append(" !important;}\n");
+        b.append(".login-box{background:").append(card).append(" !important;border:1px solid ").append(border).append(" !important;border-radius:").append(radius).append(" !important;padding:24px !important;box-shadow:none !important;max-width:340px !important;}\n");
+        b.append(".login-box .btn{font-size:15px !important;width:100% !important;padding:12px 18px !important;}\n");
+        b.append("#user-header .nickname{color:").append(text).append(" !important;font-weight:700 !important;}\n#user-header .username,#user-header .bio,#user-header>ul.tps,#user-header>ul.tps a{color:").append(sub).append(" !important;}\n.foot,.foot a{color:").append(hint).append(" !important;}\n");
+        b.append(extra).append("\n");
+        return b.toString();
+    }
+
     private static final String CSS =
             // ---------- 基础：M3 surface / onSurface / 字体 ----------
             "html{color-scheme:light;}\n"
