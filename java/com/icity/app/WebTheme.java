@@ -177,6 +177,7 @@ public final class WebTheme {
                 + "body.icty .navbar-brand>a.icty-sprt-c1-logo::before{content:\"\" !important;display:inline-block !important;width:6px !important;height:6px !important;border-radius:50% !important;background:var(--ic-brand-accent,#B79A73) !important;box-shadow:0 0 0 3px rgba(255,255,255,.72) !important;margin:0 !important;flex:0 0 auto !important;}"
                 + "body.icty .navbar-brand>a.icty-sprt-c1-logo::after{content:\"\" !important;display:inline-block !important;width:10px !important;height:2px !important;border-radius:999px !important;background:var(--ic-brand-accent,#B79A73) !important;opacity:.55 !important;margin-left:1px !important;transform:translateY(1.5px) !important;flex:0 0 auto !important;}"
                 + "body.icty .post-composer.dropdown:not(.reply){margin-top:14px !important;}"
+                + "body.icty .post-composer.dropdown:not(.reply)+.mw-box{margin-top:14px !important;}"
                 + "body.icty ul.posts-list>li a.user{font-family:system-ui,-apple-system,MiSans,HarmonyOS Sans SC,Noto Sans SC,sans-serif !important;font-weight:600 !important;letter-spacing:0 !important;color:#6E6459 !important;opacity:1 !important;}"
                 + "body.icty ul.posts-list>li a.user span{font-family:inherit !important;font-weight:400 !important;color:#A39686 !important;opacity:1 !important;}";
         // v0.51：未登录欢迎页 / 登录页精简为干净的 App 登录界面（所有主题共用，仅取当前主题色与圆角）
