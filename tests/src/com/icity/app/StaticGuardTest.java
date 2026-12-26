@@ -1006,8 +1006,8 @@ final class StaticGuardTest {
         String test = read("test.sh");
         String changes = read("v0.18-changes.md");
         Assert.ok("v1.18 公告存在（五槽位悬浮胶囊/毛玻璃/26px 历史记录保留），当前版本已升级 1.30",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("悬浮胶囊导航") && changes.contains("26px"));
         Assert.ok("v1.19 加号仍保留 26px 背景模糊与毛玻璃面板，并升级为选择「直接发日记 / 保存灵感」两阶段",
                 main.contains("buildComposerPanel()") && main.contains("buildModePanel()")
@@ -1040,8 +1040,8 @@ final class StaticGuardTest {
         String diary = read(PKG + "DiaryPage.java");
         String settings = read(PKG + "SettingsPage.java");
         Assert.ok("v1.19 公告/详情 Activity/灵感布局存在（当前版本已升级 1.30）",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && manifest.contains(".InspirationDetailActivity")
                         && changes.contains("独立悬浮底部导航栏") && changes.contains("灵感")
                         && inspXml.contains("还没有灵感"));
@@ -1103,8 +1103,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.20-changes.md");
         Assert.ok("v1.20 公告存在（当前版本已升级 1.30）",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("外观") && changes.contains("液态玻璃"));
         Assert.ok("设置页「外观」入口保留主题与颜色，并恢复「导航栏」风格选项（液态玻璃 / 经典胶囊）",
                 settingsXml.contains("android:text=\"外观\"")
@@ -1156,8 +1156,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.21-changes.md");
         Assert.ok("v1.21 版本守卫（当前版本已升级 1.30）且公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("液态玻璃") && changes.contains("12 套"));
         Assert.ok("v1.24 按开发文档重做加号位置：居中悬浮并轻微上浮，不再沿用旧版对齐计算",
                 bottomNav.contains("Gravity.TOP | Gravity.CENTER_HORIZONTAL")
@@ -1190,8 +1190,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.22-changes.md");
         Assert.ok("v1.22 版本守卫（当前版本已升级 1.30）且公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("AndroidLiquidGlass") && changes.contains("LayerBackdrop"));
         Assert.ok("v1.22 背景采样方案已被 v1.24 按开发文档替换",
                 read("v0.24-changes.md").contains("不建议") && read("v0.24-changes.md").contains("稳定"));
@@ -1208,8 +1208,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.23-changes.md");
         Assert.ok("v1.23 版本 1.23 / versionCode 24 且公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("6 套") && changes.contains("纯黑"));
         Assert.ok("预设主题色精简回 6 套，旧的附加 6 色移除",
                 themeColors.contains("\"blue\", \"green\", \"teal\", \"purple\", \"orange\", \"rose\"")
@@ -1250,8 +1250,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.24-changes.md");
         Assert.ok("当前版本 1.30 / versionCode 31，v1.24 公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("开发文档") && changes.contains("稳定半透明材质")
                         && changes.contains("不建议"));
         Assert.ok("v1.24 清空旧实现后按开发文档重做，之后恢复经典胶囊 + 液态玻璃两种材质选项",
@@ -1295,8 +1295,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.25-changes.md");
         Assert.ok("当前版本 1.30 / versionCode 31，v1.25 公告存在（推包说明）",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("开发文档") && changes.contains("悬浮") && changes.contains("留白"));
         Assert.ok("v1.25 悬浮底栏：独立组件 + 两种材质（经典胶囊 / 液态玻璃）+ 主题/安全区适配",
                 bottomNav.contains("public final class BottomNavBar extends FrameLayout")
@@ -1355,8 +1355,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.26-changes.md");
         Assert.ok("v1.26 公告存在（恢复导航栏设置 + 液态玻璃），当前版本 1.30 / versionCode 31",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("AndroidLiquidGlass") && changes.contains("导航栏")
                         && changes.contains("阴影"));
     }
@@ -1371,9 +1371,9 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.27-changes.md");
         Assert.ok("v1.27 公告存在（选中镜片 + 液态玻璃动效），当前版本 1.30 / versionCode 31",
-                manifest.contains("android:versionName=\"0.49.9\"")
-                        && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"")
+                        && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("镜片") && changes.contains("动效") && changes.contains("回弹"));
         Assert.ok("选中态改为单枚可滑动镜片：液态玻璃用高光玻璃泡，经典胶囊用品牌色胶囊",
                 bottomNav.contains("private final View indicator")
@@ -1423,9 +1423,9 @@ final class StaticGuardTest {
         String v128 = read("v0.28-changes.md");
         String changes = read("v0.29-changes.md");
         Assert.ok("v1.28 公告存在（贴图残留修复），v1.29 公告存在（材质对称 + 动效再放慢），当前版本 1.30 / versionCode 31",
-                manifest.contains("android:versionName=\"0.49.9\"")
-                        && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"")
+                        && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && v128.contains("贴图") && v128.contains("动效")
                         && changes.contains("对称") && changes.contains("动效") && changes.contains("放慢"));
         Assert.ok("空白页采样（均匀纯色）视为有效背景正常刷新，不再丢弃导致残留上一页贴图",
@@ -1463,9 +1463,9 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.30-changes.md");
         Assert.ok("v1.30 版本 1.30 / versionCode 31 且公告存在（镜片对齐修复）",
-                manifest.contains("android:versionName=\"0.49.9\"")
-                        && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"")
+                        && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("镜片") && changes.contains("对齐") && changes.contains("裁"));
         Assert.ok("选中镜片不再重复加胶囊 padding：topMargin 为 0（竖直居中），targetX 只算相对布局左缘的差值 + 分类项偏移 + 缩进",
                 bottomNav.contains("indLp.topMargin = 0;")
@@ -1486,8 +1486,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.31-changes.md");
         Assert.ok("v0.31 版本 0.31 / versionCode 32 且公告存在（版号切换为 v0.xx）",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("0.31") && changes.contains("灵感"));
         Assert.ok("小部件额头统一为「icity·我的日记」（4 套布局 + 运行时 + 预览 + 存图）",
                 read(PKG + "WidgetProvider.java").contains("WIDGET_TITLE = \"icity·我的日记\"")
@@ -1531,8 +1531,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.32-changes.md");
         Assert.ok("当前版本 0.37 / versionCode 38 且 v0.32 公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("0.32") && changes.contains("放弃编辑"));
         Assert.ok("灵感页顶部恢复大号「灵感」标题，小字状态提示跟在下方",
                 inspXml.contains("android:text=\"灵感\"") && inspXml.contains("android:textSize=\"30sp\"")
@@ -1590,8 +1590,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.33-changes.md");
         Assert.ok("当前版本 0.37 / versionCode 38 且 v0.33 公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.33") && changes.contains("放弃编辑") && changes.contains("原帖"));
         Assert.ok("放弃编辑弹窗改为圆角白底 + M3 胶囊按钮（主操作实心 / 次操作浅蓝 / 危险浅红）",
                 main.contains("setOnShowListener(d -> styleDiscardDialog(dialog))")
@@ -1642,8 +1642,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.34-changes.md");
         Assert.ok("v0.34 特性：当前版本 0.37 / versionCode 38 且 v0.34 公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.34") && changes.contains("卡顿")
                         && changes.contains("并排") && changes.contains("图标"));
         Assert.ok("首页 WebView 滚动时暂停玻璃背景快照，停下后再补采样",
@@ -1678,8 +1678,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.35-changes.md");
         Assert.ok("v0.35 修复公告存在，当前版本 0.37 / versionCode 38",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.35") && changes.contains("两列") && changes.contains("偏"));
         Assert.ok("修复 .line 选择器误命中：只作用于不含 a.user 的详情页 .line，多图两列、图片 80% 宽居中",
                 theme.contains("align-items:stretch !important;width:100% !important;")
@@ -1701,8 +1701,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.36-changes.md");
         Assert.ok("v0.36 历史修复公告存在，当前版本 0.37 / versionCode 38 且首页/按钮修复公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.36") && changes.contains("首页")
                         && changes.contains("头像") && changes.contains("居中"));
         Assert.ok("首页信息流 .line 不被强制竖排/通栏（所有日记详情规则都带 :not(:has(>a.user))）",
@@ -1731,8 +1731,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.37-changes.md");
         Assert.ok("v0.37 版本 0.37 / versionCode 38 且更新公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.37") && changes.contains("悬浮")
                         && changes.contains("两列") && changes.contains("箭头"));
         Assert.ok("灵感卡片与日记卡片同宽同尺寸，右缘内侧悬浮毛玻璃左箭头位于最高图层，点击向左弹出自定义卡片菜单",
@@ -1782,8 +1782,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.38-changes.md");
         Assert.ok("v0.38 版本 0.38 / versionCode 39 且更新公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.38") && changes.contains("毛玻璃") && changes.contains("吸底"));
         Assert.ok("灵感箭头嵌入卡片内部、细线左箭头、毛玻璃背景与按压缩放反馈，菜单自绘卡片 + 删除警示色 + 弹出动画",
                 insp.contains("card.setPadding(hPad, vPad, hPad, vPad)")
@@ -1848,8 +1848,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.39-changes.md");
         Assert.ok("v0.39 版本 0.39 / versionCode 40 且更新公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.39") && changes.contains("三列") && changes.contains("返回"));
         Assert.ok("删除被主题色晕染的「灵感」标签，卡片右内边距恢复与日记一致",
                 !insp.contains("tag.setText(\"灵感\")")
@@ -1899,8 +1899,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.40-changes.md");
         Assert.ok("v0.40 版本 0.40 / versionCode 41 且更新公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.40") && changes.contains("评论") && changes.contains("照片"));
         Assert.ok("首页评论回复区排版仅作用域到详情页，避免信息流展开评论错乱",
                 theme.contains(".icity-detail ul.replies-list>li{position:relative !important;")
@@ -1954,8 +1954,8 @@ final class StaticGuardTest {
         String build = read("build.sh");
         String changes = read("v0.41-changes.md");
         Assert.ok("v0.41 版本 0.41 / versionCode 42 且更新公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.41"));
         Assert.ok("展开评论时点赞不再被站点绝对定位挪走（position:static 回正）",
                 theme.contains("ul.posts-list>li.expanded>.meta-bottom a.like")
@@ -1987,8 +1987,8 @@ String manifest = read("AndroidManifest.xml");
 String build = read("build.sh");
 String changes = read("v0.42-changes.md");
 Assert.ok("v0.42 版本 0.42 / versionCode 43 且更新公告存在",
-manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-&& build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+&& build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
 && changes.contains("v0.42"));
 Assert.ok("展开评论点赞回正覆盖 .meta / .meta-top / .meta-bottom（首页信息流 like 在 .meta 里）",
 theme.contains("ul.posts-list>li.expanded>.meta a.like")
@@ -2013,8 +2013,8 @@ String manifest = read("AndroidManifest.xml");
 String build = read("build.sh");
 String changes = read("v0.43-changes.md");
 Assert.ok("v0.43 版本 0.43 / versionCode 44 且更新公告存在",
-manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-&& build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+&& build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
 && changes.contains("v0.43"));
 Assert.ok("展开评论区隐藏点赞者名单行（.expand .likes），去掉中间残留的昵称",
 theme.contains("ul.posts-list>li.expanded .expand .likes")
@@ -2033,8 +2033,8 @@ String manifest = read("AndroidManifest.xml");
 String build = read("build.sh");
 String changes = read("v0.44-changes.md");
 Assert.ok("v0.44 版本 0.44 / versionCode 45 且更新公告存在",
-manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-&& build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+&& build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
 && changes.contains("v0.44"));
 Assert.ok("隐藏展开区下方重复的大「收起」箭头（.expand>.cntr .close）",
 theme.contains("ul.posts-list>li .expand>.cntr .close")
@@ -2054,8 +2054,8 @@ String manifest = read("AndroidManifest.xml");
 String build = read("build.sh");
 String changes = read("v0.45-changes.md");
 Assert.ok("v0.45 版本 0.45 / versionCode 46 且更新公告存在",
-manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-&& build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+&& build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
 && changes.contains("v0.45"));
 Assert.ok("网页字体栈以 system-ui 开头（小米默认即 MiSans），MiSans 紧随其后",
 css.contains("font-family:system-ui,-apple-system,\\\"MiSans\\\",\\\"MiSans VF\\\",\\\"MiSans Normal\\\""));
@@ -2078,8 +2078,8 @@ css.contains(".post-composer.dropdown input.title,.post-composer.dropdown input.
         String build = read("build.sh");
         String changes = read("v0.46-changes.md");
         Assert.ok("v0.46 版本 0.46 / versionCode 47 且更新公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.46"));
         Assert.ok("加号发布面板新增「标题 (可选)」输入框，与站点发布框一致",
                 main.contains("composerTitleInput = new EditText(this);")
@@ -2135,8 +2135,8 @@ css.contains(".post-composer.dropdown input.title,.post-composer.dropdown input.
         String build = read("build.sh");
         String changes = read("v0.47-changes.md");
         Assert.ok("v0.47 版本 0.47 / versionCode 48 且更新公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.47"));
         Assert.ok("MainActivity 注册 iCityNative JS 桥，只暴露 openComposer 且仅限 icity.ly 页面",
                 main.contains("import android.webkit.JavascriptInterface;")
@@ -2184,8 +2184,8 @@ css.contains(".post-composer.dropdown input.title,.post-composer.dropdown input.
         String build = read("build.sh");
         String changes = read("v0.48-changes.md");
         Assert.ok("v0.48 版本 0.48 / versionCode 49 且更新公告存在",
-                manifest.contains("android:versionName=\"0.49.9\"") && manifest.contains("android:versionCode=\"59\"")
-                        && build.contains("VERSION_NAME:-0.49.9") && build.contains("VERSION_CODE:-59")
+                manifest.contains("android:versionName=\"0.49.10\"") && manifest.contains("android:versionCode=\"60\"")
+                        && build.contains("VERSION_NAME:-0.49.10") && build.contains("VERSION_CODE:-60")
                         && changes.contains("v0.48") && changes.contains("界面风格"));
 
         // 5 套新风格 + iCity 原版风
@@ -2249,17 +2249,17 @@ css.contains(".post-composer.dropdown input.title,.post-composer.dropdown input.
                         && main.contains("buildOrderButton(R.drawable.ic_v2_arrow_left")
                         && main.contains("AppIcons.setIconOnly(play, R.drawable.ic_v2_play")
                         && !main.contains("attachButton.setText(\"＋"));
-        Assert.ok("v0.49.9 首页内联编辑框先定位再展开，播放高度展开动画并同步网页占位过渡",
+        Assert.ok("v0.49.10 首页内联编辑框先定位再展开，播放高度展开动画并同步网页占位过渡",
                 main.contains("import android.animation.ValueAnimator")
                         && main.contains("private void startInlineExpand()")
                         && main.contains("inlineRectReady")
                         && main.contains("ValueAnimator.ofInt(startH, targetH)")
                         && main.contains("composerScroll.setVisibility(View.INVISIBLE)")
-                        && read(PKG + "WebTheme.java").contains("transition:height .28s cubic-bezier(.2,0,0,1)"));
-        Assert.ok("v0.49.9 icity 风格不再写死蓝色选中/按钮；首页发布框未展开时收成单行并在激活时锁定起始高度",
+                        && read(PKG + "WebTheme.java").contains("transition:height .22s cubic-bezier(.2,0,0,1)"));
+        Assert.ok("v0.49.10 icity 风格不再写死蓝色选中/按钮；首页发布框未展开时收成单行并在激活时锁定起始高度",
                 !read(PKG + "WebThemeCss.java").contains("li.active>a{background:#EAF3FD")
                         && !read(PKG + "WebThemeCss.java").contains("actions a.btn{background:#3C8DDE")
-                        && read(PKG + "WebTheme.java").contains(".post-composer.dropdown.icity-inline-host:not(.icity-inline-active){height:52px !important;")
+                        && read(PKG + "WebTheme.java").contains(".post-composer.dropdown:not(.reply):not(.icity-inline-active){height:54px !important;")
                         && read(PKG + "WebTheme.java").contains("var cur=el.getBoundingClientRect().height")
                         && read(PKG + "WebTheme.java").contains("window.__icityInlineHost.ensure();"));
         Assert.ok("日记页同步、灵感弹出菜单、账号卡片图标改用矢量图标",
@@ -2314,7 +2314,7 @@ css.contains(".post-composer.dropdown input.title,.post-composer.dropdown input.
                         && !read("res/layout/widget_gxt_layout_light.xml").contains("<TextClock"));
     }
 
-// ---------- v0.49.9 首页发布区重构 + 键盘避让 + 滚动缩略底栏 + 骨架屏 ----------
+// ---------- v0.49.10 首页发布区重构 + 键盘避让 + 滚动缩略底栏 + 骨架屏 ----------
 
     private static void v0499Guards() {
         String main = read(PKG + "MainActivity.java");
@@ -2322,7 +2322,7 @@ css.contains(".post-composer.dropdown input.title,.post-composer.dropdown input.
         String theme = read(PKG + "WebTheme.java");
         String injector = read(PKG + "WebComposerInjector.java");
         String skel = read(PKG + "HomeSkeletonView.java");
-        Assert.ok("v0.49.9 发布区两按钮等宽等高同一行、发布靠右、公开权限在正文与按钮行之间",
+        Assert.ok("v0.49.10 发布区两按钮等宽等高同一行、发布靠右、公开权限在正文与按钮行之间",
                 main.contains("LinearLayout.LayoutParams attLp = new LinearLayout.LayoutParams(0, dip(46), 1f);")
                         && main.contains("LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(0, dip(46), 1f);")
                         && main.contains("subLp.leftMargin = dip(10);")
@@ -2331,30 +2331,34 @@ css.contains(".post-composer.dropdown input.title,.post-composer.dropdown input.
                         && main.indexOf("panel.addView(privacyRow") < main.indexOf("panel.addView(actionRow")
                         && main.indexOf("actionRow.addView(attachButton") < main.indexOf("actionRow.addView(composerSubmit")
                         && main.contains("showPrivacyDialog()") && main.contains("setPrivacyLevel(1)"));
-        Assert.ok("v0.49.9 可见范围（公开/仅好友/私密）同步到网页发布框 privacy 值",
+        Assert.ok("v0.49.10 可见范围（公开/仅好友/私密）同步到网页发布框 privacy 值",
                 main.contains("WebComposerInjector.buildScript(title, text, privacy)")
                         && injector.contains("buildScript(String title, String text, int privacy)")
                         && injector.contains("applyPrivacy()")
                         && injector.contains("data('value',[String(privacy)])"));
-        Assert.ok("v0.49.9 键盘弹起隐藏底栏，正文输入框权重占满可见区域，收起恢复 3~6 行",
+        Assert.ok("v0.49.10 键盘弹起隐藏底栏，正文输入框权重占满可见区域，收起恢复 3~6 行",
                 main.contains("onImeInsetsChanged(") && main.contains("WindowInsets.Type.ime()")
                         && main.contains("setNavBarImeHidden(") && main.contains("applyComposerKeyboardMode(true)")
                         && main.contains("applyInputFill(true)") && main.contains("composerInput.setMinLines(3);")
                         && main.contains("composerInput.setMaxLines(6);")
                         && main.contains("composerInput.setMinHeight(dip(72));"));
-        Assert.ok("v0.49.9 内容流向下滑动底栏缩略为图标胶囊，向上/到顶平滑恢复",
+        Assert.ok("v0.49.10 内容流向下滑动底栏缩略为图标胶囊，向上/到顶平滑恢复",
                 nav.contains("public void setCompact(boolean compact, boolean animate)")
                         && nav.contains("COMPACT_CAPSULE_HEIGHT_DP = 54")
                         && nav.contains("labels[i].setVisibility(compactFrac >= 0.999f ? View.INVISIBLE : View.VISIBLE);")
                         && main.contains("onWebScroll(final int y)") && main.contains("handleWebFeedScroll(y)")
+                        && !main.contains("handleWebFeedScroll(webView.getScrollY())")
                         && main.contains("setBottomNavCompact(true, true)")
                         && theme.contains("iCityNative.onWebScroll(y)")
-                        && theme.contains("catch(eh){}}"));
-        Assert.ok("v0.49.9 首页骨架屏同构占位（#F0F0F0 流光）与首次进入/下拉刷新触发、淡出过渡",
+                        && theme.contains("window.__icityInlineHost.ensure()"));
+        Assert.ok("v0.49.10/0.49.10 首页骨架屏按当前皮肤绘制卡片/虚线/选中胶囊/3x3 流光，并保留淡出过渡",
                 skel.contains("COLOR_LIGHT = 0xFFF0F0F0")
                         && skel.contains("shimmerAnim = ValueAnimator.ofFloat(0f, 1f);")
                         && skel.contains("shimmerAnim.setDuration(1100L);")
-                        && skel.contains("drawBlock(canvas, margin, top, contentW, composerH, 16f * d);")
+                        && skel.contains("drawCard(canvas, margin, top, margin + contentW, top + composerH, 20f * d, cardFill, cardStroke);")
+                        && skel.contains("drawFeedCard(canvas, margin, feedTop, contentW)")
+                        && skel.contains("UiStyle.isJournal(context)")
+                        && skel.contains("dotColor = 0xFFEBD9BD")
                         && main.contains("homeSkeleton = new HomeSkeletonView(this)")
                         && main.contains("showHomeSkeletonImmediate()") && main.contains("fadeOutHomeSkeleton()")
                         && main.contains("setDuration(220L)") && main.contains(".alpha(1f).setDuration(260L)")
@@ -2362,6 +2366,33 @@ css.contains(".post-composer.dropdown input.title,.post-composer.dropdown input.
                         && main.contains("refreshHomeWithSkeleton()")
                         && main.contains("setupHomePullRefresh()")
                         && main.contains("dy > dip(72) && Math.abs(dy) > Math.abs(dx) * 1.45f"));
+        Assert.ok("v0.49.10 顶部「日记/朋友/通知」上滑缩略为居中图标胶囊、下滑恢复",
+                theme.contains("window.__icityTopTabs")
+                        && theme.contains("icity-tabs-compact")
+                        && theme.contains(".mw-box.tp>ul.nav-wm.nav-home.icity-tabs-compact{display:flex !important;")
+                        && theme.contains("height:54px !important;min-height:54px !important;max-height:54px !important")
+                        && theme.contains("flex:0 0 36px !important")
+                        && theme.contains("background:transparent !important")
+                        && theme.contains("mask-image:url(data:image/svg+xml")
+                        && main.contains("setTopTabsCompact(boolean compact, boolean instant)")
+                        && main.contains("window.__icityTopTabs&&window.__icityTopTabs.setCompact(")
+                        && main.contains("setTopTabsCompact(true, true)")
+                        && main.contains("resetTopTabsOnPage()")
+                        && theme.contains("__icityTopTabs.ensure()"));
+        Assert.ok("v0.49.10 折叠发布框不再时大时小：通用 54px 收缩规则 + 重复注入补类 + 关闭后拒绝迟到 setHeight",
+                theme.contains(".post-composer.dropdown:not(.reply):not(.icity-inline-active){height:54px !important;")
+                        && theme.contains("el.classList.contains('icity-inline-active')&&hCss&&hCss>0")
+                        && theme.contains("if(!el.classList.contains('icity-inline-active'))el.style.height=''")
+                        && theme.contains("WebTheme.apply 会被重复调用")
+                        && theme.contains("window.__icityTopTabs.ensure();}catch(et){}")
+                        && theme.contains("justify-content:space-between !important")
+                        && theme.contains("actions a.submit{margin-left:auto !important;float:none !important;}"));
+        Assert.ok("v0.49.10 可见范围改为灰体半透明小字格，不再占整条胶囊",
+                main.contains("privacyRow.setBackground(new RippleDrawable(ColorStateList.valueOf(0x1A000000), null, null));")
+                        && main.contains("(Glass.textSecondary(this) & 0x00FFFFFF) | 0x99000000")
+                        && main.contains("privacyLabel.setTextSize(12)")
+                        && main.contains("ViewGroup.LayoutParams.WRAP_CONTENT, dip(28));")
+                        && main.contains("prlp.gravity = Gravity.START;"));
     }
 
 // ---------- 历届公告统一模板 ----------

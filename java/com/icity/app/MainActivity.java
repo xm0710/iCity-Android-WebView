@@ -147,6 +147,7 @@ public class MainActivity extends NavActivity {
     private float pullDownX = 0f, pullDownY = 0f;
     private int lastHomeScrollY = 0;
     private boolean bottomNavCompact = false;
+    private boolean topTabsCompact = false;
     private View composerScrim;
     private boolean composerOpen = false;
     private int composerMode = 0; // 0 未选；1 直接发日记；2 保存灵感
@@ -279,8 +280,9 @@ public class MainActivity extends NavActivity {
                     if (inlineComposer) closeComposer();
                     dismissHomeSkeletonImmediate();
                     setBottomNavCompact(false, false);
+                    setTopTabsCompact(false, false);
                 } else if (webView != null) {
-                    lastHomeScrollY = webView.getScrollY();
+                    lastHomeScrollY = 0;
                 }
                 // 独立底栏只更新选中状态（不随页面切换滑动）
                 if (tab == TAB_SETTINGS && settingsPage != null) settingsPage.onShown();
@@ -1060,35 +1062,41 @@ public class MainActivity extends NavActivity {
         ilp.topMargin = dip(8);
         panel.addView(composerInput, ilp);
 
-        // v0.49.9：可见范围按钮（公开 / 仅好友 / 私密）——紧贴正文输入框下方、操作行上方
+        // v0.49.10：可见范围（公开 / 仅好友 / 私密）——紧贴正文输入框下方的小号灰体半透明文字格，点开再选
         privacyRow = new LinearLayout(this);
         privacyRow.setOrientation(LinearLayout.HORIZONTAL);
         privacyRow.setGravity(Gravity.CENTER_VERTICAL);
-        privacyRow.setPadding(dip(12), 0, dip(10), 0);
+        privacyRow.setPadding(dip(6), 0, dip(8), 0);
         privacyRow.setClickable(true);
         privacyRow.setFocusable(true);
-        privacyRow.setBackground(Glass.ghostButton(this));
+        privacyRow.setBackground(new RippleDrawable(ColorStateList.valueOf(0x1A000000), null, null));
+        int privacyColor = (Glass.textSecondary(this) & 0x00FFFFFF) | 0x99000000;
+        int privacyIconColor = (Glass.textSecondary(this) & 0x00FFFFFF) | 0x80000000;
         ImageView privacyIcon = new ImageView(this);
-        AppIcons.set(privacyIcon, R.drawable.ic_v2_globe, Glass.textSecondary(this));
-        privacyRow.addView(privacyIcon, new LinearLayout.LayoutParams(dip(17), dip(17)));
+        AppIcons.set(privacyIcon, R.drawable.ic_v2_globe, privacyIconColor);
+        privacyRow.addView(privacyIcon, new LinearLayout.LayoutParams(dip(13), dip(13)));
         privacyLabel = new TextView(this);
         privacyLabel.setText("公开");
-        privacyLabel.setTextSize(13);
-        privacyLabel.setTextColor(Glass.textPrimary(this));
-        privacyLabel.setTypeface(UiStyle.typeface(this, false, true));
+        privacyLabel.setTextSize(12);
+        privacyLabel.setTextColor(privacyColor);
+        privacyLabel.setTypeface(UiStyle.typeface(this, false, false));
         privacyLabel.setSingleLine(true);
+        privacyLabel.setIncludeFontPadding(false);
         LinearLayout.LayoutParams plLabelLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        plLabelLp.leftMargin = dip(8);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plLabelLp.leftMargin = dip(4);
         privacyRow.addView(privacyLabel, plLabelLp);
         ImageView privacyChevron = new ImageView(this);
-        AppIcons.set(privacyChevron, R.drawable.ic_v2_chevron_right, Glass.textHint(this));
-        privacyRow.addView(privacyChevron, new LinearLayout.LayoutParams(dip(16), dip(16)));
+        AppIcons.set(privacyChevron, R.drawable.ic_v2_chevron_right, privacyIconColor);
+        LinearLayout.LayoutParams plChevLp = new LinearLayout.LayoutParams(dip(12), dip(12));
+        plChevLp.leftMargin = dip(1);
+        privacyRow.addView(privacyChevron, plChevLp);
         privacyRow.setContentDescription("可见范围：公开");
         privacyRow.setOnClickListener(v -> showPrivacyDialog());
         LinearLayout.LayoutParams prlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dip(40));
-        prlp.topMargin = dip(8);
+                ViewGroup.LayoutParams.WRAP_CONTENT, dip(28));
+        prlp.topMargin = dip(4);
+        prlp.gravity = Gravity.START;
         panel.addView(privacyRow, prlp);
 
         // v0.49.9：添加照片 / 发布 同一行、等宽等高（各占 50%，发布按钮严格贴右）
@@ -1239,6 +1247,7 @@ public class MainActivity extends NavActivity {
         setNavBarImeHidden(visible);
         if (visible) {
             setBottomNavCompact(false, false);
+            setTopTabsCompact(false, false);
             if (composerOpen) applyComposerKeyboardMode(true);
         } else if (composerOpen) {
             applyComposerKeyboardMode(false);
@@ -1413,7 +1422,31 @@ public class MainActivity extends NavActivity {
         navBar.setCompact(compact, animate);
     }
 
-    /** 内容流滚动方向：向下收起底栏为图标胶囊，反向向上/回到顶部恢复完整尺寸。 */
+    /** v0.49.10：网页顶部「日记 / 朋友 / 通知」缩略为居中图标胶囊。 */
+    private void setTopTabsCompact(boolean compact, boolean instant) {
+        if (topTabsCompact == compact) return;
+        topTabsCompact = compact;
+        if (webView != null) {
+            webView.evaluateJavascript("window.__icityTopTabs&&window.__icityTopTabs.setCompact("
+                    + (compact ? "true" : "false") + "," + (instant ? "true" : "false") + ")", null);
+        }
+    }
+
+    /** 新页面/切回首页时同步清掉顶部标签缩略态（不等下一次滚动）。 */
+    private void resetTopTabsOnPage() {
+        topTabsCompact = false;
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "window.__icityTopTabs&&window.__icityTopTabs.refresh(false)", null);
+        }
+    }
+
+    /**
+     * v0.49.9 / v0.49.10 内容流滚动方向：
+     * - 向下浏览（scrollY 增大）：底栏缩成图标，顶部标签恢复完整；
+     * - 向上回滑（scrollY 减小）：顶部「日记 / 朋友 / 通知」缩成图标，底栏恢复完整；
+     * - 回到顶部：两者都恢复完整。
+     */
     private void handleWebFeedScroll(int y) {
         if (tabs == null || tabs.getCurrentTab() != TAB_HOME || composerOpen || imeVisible || homeSkeletonShowing) {
             lastHomeScrollY = y;
@@ -1423,10 +1456,13 @@ public class MainActivity extends NavActivity {
         lastHomeScrollY = y;
         if (y <= dip(6)) {
             setBottomNavCompact(false, true);
+            setTopTabsCompact(false, true);
         } else if (dy >= dip(4)) {
             setBottomNavCompact(true, true);
+            setTopTabsCompact(false, true);
         } else if (dy <= -dip(4)) {
             setBottomNavCompact(false, true);
+            setTopTabsCompact(true, true);
         }
     }
 
@@ -1507,6 +1543,8 @@ public class MainActivity extends NavActivity {
             settingsPage.collapseCard();
         }
         if (webView != null) webView.clearFocus();
+        setBottomNavCompact(false, false);
+        setTopTabsCompact(false, false);
         composerOpen = true;
         inlineComposer = true;
         composerMode = 1;
@@ -2044,6 +2082,7 @@ public class MainActivity extends NavActivity {
         if (composerPanel != null) composerPanel.setVisibility(View.GONE);
         if (composerScroll != null) composerScroll.setVisibility(View.GONE);
         setBottomNavCompact(false, false);
+        setTopTabsCompact(false, false);
         if (!imeVisible && navBar != null && navBar.getVisibility() != View.VISIBLE) {
             setNavBarImeHidden(false);
         }
@@ -2615,6 +2654,9 @@ public class MainActivity extends NavActivity {
         if (webView != null) webView.animate().cancel();
         homeSkeletonShowing = true;
         homeSkeletonShownAt = SystemClock.uptimeMillis();
+        lastHomeScrollY = 0;
+        setBottomNavCompact(false, false);
+        setTopTabsCompact(false, false);
         homeSkeleton.setVisibility(View.VISIBLE);
         homeSkeleton.setAlpha(1f);
         if (webView != null) webView.setAlpha(0f);
@@ -2758,8 +2800,7 @@ public class MainActivity extends NavActivity {
         webView.getViewTreeObserver().addOnScrollChangedListener(() -> {
             lastWebScrollAt = SystemClock.uptimeMillis();
             if (inlineComposer) updateInlineComposerPosition();
-            // v0.49.9：内容流向下滑动缩略底栏，向上滑动恢复；桥接脚本不可用时这里仍可兜底
-            if (!homeSkeletonShowing) handleWebFeedScroll(webView.getScrollY());
+            // v0.49.10：滚动方向统一只由注入脚本的 window.scrollY（CSS 像素）驱动，避免与 WebView 原生像素滚动值两套刻度互相打架
         });
         setupHomePullRefresh();
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
@@ -2809,6 +2850,9 @@ public class MainActivity extends NavActivity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 ActionExecutor.onPageChanged();
+                lastHomeScrollY = 0;
+                setBottomNavCompact(false, false);
+                topTabsCompact = false;
                 if (homeSkeletonPending && isHomeUrl(url)) showHomeSkeletonImmediate();
             }
 
@@ -2826,6 +2870,7 @@ public class MainActivity extends NavActivity {
                     // v0.49：首页标记原生内联发布框宿主（隐藏网页原框内容由点击后的 setActive 控制）
                     if (ActionConfig.actionForUrl(url) == ActionConfig.HOME) {
                         view.evaluateJavascript("window.__icityInlineHost&&window.__icityInlineHost.ensure()", null);
+                        resetTopTabsOnPage();
                     } else if (inlineComposer) {
                         closeComposer();
                     }
