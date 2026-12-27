@@ -186,6 +186,13 @@ public class MainActivity extends NavActivity {
     private boolean inlineAnimating = false;
     private ValueAnimator inlineExpandAnim;
     private View composerHeaderRow;
+    // v0.56：原站登录页账号/密码原生输入面板（WebView 网页输入框易发虚）
+    private FrameLayout loginLayer;
+    private LinearLayout loginPanel;
+    private EditText loginUserInput;
+    private EditText loginPassInput;
+    private TextView loginError;
+    private boolean loginPanelOpen = false;
     // v0.49：提交时暂存给网页原发布框读取的图片路径（JS 桥按索引读取 Base64）
     private volatile List<String> webStagePhotos = java.util.Collections.emptyList();
     // 非空表示本次发布来自「灵感 → 发送至日记」，成功后移除该灵感，失败则原样保留
@@ -288,6 +295,13 @@ public class MainActivity extends NavActivity {
                     }
 
                     @Override
+                    public void openAccountSettings() {
+                        // v0.58：作为二级页推入，不切回首页标签、不显示底部导航栏
+                        NavTransitions.push(MainActivity.this,
+                                new Intent(MainActivity.this, AccountSettingsActivity.class));
+                    }
+
+                    @Override
                     public void onAccountCleared() {
                         clearAccountScopedData(true);
                     }
@@ -300,6 +314,7 @@ public class MainActivity extends NavActivity {
             public void onTabSelected(int tab) {
                 // v0.49：离开首页时收起原生内联发布框并恢复网页原发布框（不弹窗）
                 if (tab != TAB_HOME) {
+                    if (loginPanelOpen) closeNativeLogin();
                     if (inlineComposer) closeComposer();
                     cancelHomePullRefresh(false);
                     dismissHomeSkeletonImmediate();
@@ -448,6 +463,22 @@ public class MainActivity extends NavActivity {
         composerScroll.setVisibility(View.GONE);
         composerLayer.setVisibility(View.GONE);
         root.addView(composerLayer, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // v0.56：原站登录页的原生输入面板（叠在网页与发布面板之上）
+        loginLayer = new FrameLayout(this);
+        View loginScrim = new View(this);
+        loginScrim.setBackgroundColor(0x66000000);
+        loginScrim.setOnClickListener(v -> closeNativeLogin());
+        loginLayer.addView(loginScrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        loginPanel = buildLoginPanel();
+        FrameLayout.LayoutParams loginLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        loginLp.setMargins(dip(14), 0, dip(14), dip(24));
+        loginLayer.addView(loginPanel, loginLp);
+        loginLayer.setVisibility(View.GONE);
+        root.addView(loginLayer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
@@ -1676,6 +1707,16 @@ public class MainActivity extends NavActivity {
             });
         }
 
+        /** v0.56：原站登录页输入框被点击时，唤起原生登录面板。 */
+        @JavascriptInterface
+        public void openLogin() {
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                if (!isCityUrl(webView.getUrl())) return;
+                showNativeLogin();
+            });
+        }
+
         @JavascriptInterface
         public void closeInlineComposer() {
             runOnUiThread(() -> {
@@ -1726,6 +1767,189 @@ public class MainActivity extends NavActivity {
         public void onWebScroll(final int y) {
             runOnUiThread(() -> handleWebFeedScroll(y));
         }
+    }
+
+    /** v0.56：原站 icity.ly 登录页的原生输入面板，提交时把账号密码回填原表单并点击原登录按钮。 */
+    private LinearLayout buildLoginPanel() {
+        LinearLayout panel = panelSurface();
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(panelTitle("登录 iCity"), new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView close = new TextView(this);
+        AppIcons.setIconOnly(close, R.drawable.ic_v2_close, Glass.textSecondary(this), 18);
+        close.setContentDescription("关闭登录面板");
+        close.setOnClickListener(v -> closeNativeLogin());
+        titleRow.addView(close, new LinearLayout.LayoutParams(dip(32), dip(32)));
+        panel.addView(titleRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView sub = new TextView(this);
+        sub.setText("账号和密码由原生输入框填写，避免网页输入发虚；点击登录会提交到 icity.ly 原登录页。");
+        sub.setTextSize(12);
+        sub.setTextColor(Glass.textSecondary(this));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dip(6);
+        panel.addView(sub, slp);
+
+        loginUserInput = new EditText(this);
+        loginUserInput.setHint("用户名或邮箱");
+        loginUserInput.setHintTextColor(Glass.textHint(this));
+        loginUserInput.setTextColor(Glass.textPrimary(this));
+        loginUserInput.setTextSize(16);
+        loginUserInput.setTypeface(UiStyle.typeface(this, false, true));
+        loginUserInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        loginUserInput.setSingleLine(true);
+        loginUserInput.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+        loginUserInput.setPadding(dip(14), dip(12), dip(14), dip(12));
+        loginUserInput.setBackground(Glass.field(this));
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ulp.topMargin = dip(14);
+        panel.addView(loginUserInput, ulp);
+
+        loginPassInput = new EditText(this);
+        loginPassInput.setHint("密码");
+        loginPassInput.setHintTextColor(Glass.textHint(this));
+        loginPassInput.setTextColor(Glass.textPrimary(this));
+        loginPassInput.setTextSize(16);
+        loginPassInput.setTypeface(UiStyle.typeface(this, false, true));
+        loginPassInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        loginPassInput.setSingleLine(true);
+        loginPassInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        loginPassInput.setPadding(dip(14), dip(12), dip(14), dip(12));
+        loginPassInput.setBackground(Glass.field(this));
+        loginPassInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                submitNativeLogin();
+                return true;
+            }
+            return false;
+        });
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.topMargin = dip(10);
+        panel.addView(loginPassInput, plp);
+
+        loginError = new TextView(this);
+        loginError.setTextSize(12);
+        loginError.setTextColor(0xFFB3261E);
+        loginError.setVisibility(View.GONE);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        elp.topMargin = dip(8);
+        panel.addView(loginError, elp);
+
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setGravity(Gravity.CENTER_VERTICAL);
+        actionRow.setWeightSum(3f);
+        TextView loginCancel = new TextView(this);
+        loginCancel.setText("取消");
+        loginCancel.setTextSize(14);
+        loginCancel.setTextColor(Glass.deepAccent(this));
+        loginCancel.setTypeface(UiStyle.typeface(this, false, true));
+        loginCancel.setGravity(Gravity.CENTER);
+        loginCancel.setIncludeFontPadding(false);
+        loginCancel.setClickable(true);
+        loginCancel.setFocusable(true);
+        loginCancel.setBackground(Glass.outlineButton(this));
+        loginCancel.setOnClickListener(v -> closeNativeLogin());
+        actionRow.addView(loginCancel, new LinearLayout.LayoutParams(0, dip(46), 1f));
+
+        View gap = new View(this);
+        actionRow.addView(gap, new LinearLayout.LayoutParams(0, 1, 0.001f));
+
+        TextView submit = new TextView(this);
+        submit.setText("登录");
+        submit.setTextSize(14);
+        submit.setTextColor(0xFFFFFFFF);
+        submit.setTypeface(UiStyle.typeface(this, false, true));
+        submit.setGravity(Gravity.CENTER);
+        submit.setIncludeFontPadding(false);
+        submit.setClickable(true);
+        submit.setFocusable(true);
+        submit.setBackground(Glass.solidButton(this));
+        submit.setOnClickListener(v -> submitNativeLogin());
+        actionRow.addView(submit, new LinearLayout.LayoutParams(0, dip(46), 2f));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = dip(14);
+        panel.addView(actionRow, alp);
+        return panel;
+    }
+
+    private void showNativeLogin() {
+        if (loginLayer == null || loginPanelOpen) return;
+        if (composerOpen) closeComposer();
+        loginPanelOpen = true;
+        if (loginUserInput != null) {
+            loginUserInput.setText("");
+            loginPassInput.setText("");
+        }
+        if (loginError != null) loginError.setVisibility(View.GONE);
+        loginLayer.setVisibility(View.VISIBLE);
+        loginLayer.setAlpha(0f);
+        loginLayer.animate().alpha(1f).setDuration(180).start();
+        if (loginPanel != null) {
+            loginPanel.setTranslationY(dip(18));
+            loginPanel.animate().translationY(0f).setDuration(220)
+                    .setInterpolator(M3.emphasized()).start();
+        }
+        if (loginUserInput != null) {
+            loginUserInput.requestFocus();
+            loginUserInput.postDelayed(() -> {
+                if (!loginPanelOpen) return;
+                InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(loginUserInput, InputMethodManager.SHOW_IMPLICIT);
+            }, 180);
+        }
+    }
+
+    private void closeNativeLogin() {
+        loginPanelOpen = false;
+        if (loginLayer != null) loginLayer.setVisibility(View.GONE);
+        if (loginUserInput != null) {
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(loginUserInput.getWindowToken(), 0);
+            loginUserInput.clearFocus();
+        }
+        if (loginPassInput != null) loginPassInput.clearFocus();
+    }
+
+    private void submitNativeLogin() {
+        if (webView == null || !loginPanelOpen) return;
+        String user = loginUserInput == null ? "" : loginUserInput.getText().toString().trim();
+        String pass = loginPassInput == null ? "" : loginPassInput.getText().toString();
+        if (user.isEmpty()) {
+            showLoginError("请输入用户名或邮箱");
+            if (loginUserInput != null) loginUserInput.requestFocus();
+            return;
+        }
+        if (pass.isEmpty()) {
+            showLoginError("请输入密码");
+            if (loginPassInput != null) loginPassInput.requestFocus();
+            return;
+        }
+        if (loginError != null) loginError.setVisibility(View.GONE);
+        String js = "(function(){try{return !!(window.__icityLogin&&window.__icityLogin.fill("
+                + JSONObject.quote(user) + "," + JSONObject.quote(pass) + "));}catch(e){return false;}})()";
+        webView.evaluateJavascript(js, value -> {
+            if (!loginPanelOpen) return;
+            if ("true".equals(value)) {
+                closeNativeLogin();
+            } else {
+                showLoginError("登录表单还没准备好，请稍后再试");
+            }
+        });
+    }
+
+    private void showLoginError(String msg) {
+        if (loginError == null) return;
+        loginError.setText(msg);
+        loginError.setVisibility(View.VISIBLE);
     }
 
     /**
@@ -3372,6 +3596,7 @@ public class MainActivity extends NavActivity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 ActionExecutor.onPageChanged();
+                if (loginPanelOpen) closeNativeLogin();
                 lastHomeScrollY = 0;
                 setBottomNavCompact(false, false);
                 topTabsCompact = false;
@@ -3720,7 +3945,9 @@ public class MainActivity extends NavActivity {
         installBack(new NavBack() {
             @Override
             public void onBack() {
-                if (composerOpen) {
+                if (loginPanelOpen) {
+                    closeNativeLogin();
+                } else if (composerOpen) {
                     requestCancelComposer(null);
                 } else if (customView != null) {
                     hideCustomView();

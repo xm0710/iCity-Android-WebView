@@ -49,6 +49,8 @@ final class SettingsPage {
 
         void openHomeTab();
 
+        void openAccountSettings();
+
         /** v0.49.11：清除网页缓存 / 登录态后同步清理账号资料、头像与往期日记缓存。 */
         void onAccountCleared();
     }
@@ -106,8 +108,16 @@ final class SettingsPage {
         scroll = content.findViewById(R.id.settings_scroll);
         applyBottomInset();
         ViewGroup slot = content.findViewById(R.id.account_card_slot);
-        accountCard = new AccountCardController(activity, overlayRoot, () -> {
-            if (host != null) host.openHomeTab();
+        accountCard = new AccountCardController(activity, overlayRoot, new AccountCardController.Host() {
+            @Override
+            public void openHomeTab() {
+                if (host != null) host.openHomeTab();
+            }
+
+            @Override
+            public void openAccountSettings() {
+                if (host != null) host.openAccountSettings();
+            }
         });
         accountCard.attach(slot);
 

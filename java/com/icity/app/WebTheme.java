@@ -172,6 +172,7 @@ public final class WebTheme {
         // v0.51：首页品牌字更小更克制，并与「说点什么」拉开呼吸间距
         // v0.52：品牌字再缩小一号，并与顶部其他图标垂直居中对齐（导航栏高 48px，图标行高 28px）
         fixCss += "body.icty .navbar-major{padding-bottom:0 !important;}"
+                + "body.icty .navbar-major ul.navbar-right li.dropdown.open>ul.dropdown-menu{display:block !important;}"
                 + "body.icty .navbar-major .navbar-brand{display:flex !important;align-items:center !important;height:48px !important;line-height:28px !important;padding:10px 15px !important;margin-left:-15px !important;box-sizing:border-box !important;}"
                 + "body.icty .navbar-brand>a.icty-sprt-c1-logo{display:inline-flex !important;align-items:center !important;gap:5px !important;width:auto !important;min-width:0 !important;height:28px !important;line-height:28px !important;padding:0 !important;margin:0 !important;text-indent:0 !important;overflow:visible !important;background:none !important;background-image:none !important;font-family:system-ui,-apple-system,MiSans,HarmonyOS Sans SC,Noto Sans SC,sans-serif !important;font-size:19px !important;font-weight:700 !important;letter-spacing:.2px !important;color:#887C6E !important;opacity:1 !important;font-style:normal !important;text-transform:none !important;float:none !important;text-shadow:none !important;}"
                 + "body.icty .navbar-brand>a.icty-sprt-c1-logo::before{content:\"\" !important;display:inline-block !important;width:6px !important;height:6px !important;border-radius:50% !important;background:var(--ic-brand-accent,#B79A73) !important;box-shadow:0 0 0 3px rgba(255,255,255,.72) !important;margin:0 !important;flex:0 0 auto !important;}"
@@ -222,6 +223,27 @@ public final class WebTheme {
                 // WebTheme.apply 会被重复调用：每次都要补宿主类与顶部标签状态，不能只依赖一次性注入块
                 + "try{if(window.__icityInlineHost)window.__icityInlineHost.ensure();}catch(eh){}"
                 + "try{if(window.__icityTopTabs)window.__icityTopTabs.ensure();}catch(et){}"
+                // v0.57：首页右上角头像改为先弹出 个人主页 / 设置 / 登出，而不是直接跳个人主页
+                + "if(!window.__icityAvatarMenu){window.__icityAvatarMenu=true;"
+                + "function __icAvatarCloseAll(except){try{var ls=document.querySelectorAll('.navbar-major ul.navbar-right li.dropdown.open');for(var i=0;i<ls.length;i++){if(ls[i]!==except)ls[i].classList.remove('open');}}catch(e){}}"
+                + "function __icAvatarHit(t){try{if(!t||!t.closest)return null;var a=t.closest('.navbar-major ul.navbar-right li.dropdown>a.dropdown-toggle');if(!a)return null;if(a.querySelector&&a.querySelector('img.avatar'))return a;if(a.classList&&a.classList.contains('tiny'))return a;var h=a.getAttribute('href')||'';if(h.indexOf('/u/')===0)return a;return null;}catch(e){return null;}}"
+                + "document.addEventListener('click',function(ev){try{var a=__icAvatarHit(ev.target);if(!a)return;var li=a.parentNode;if(!li||!li.querySelector)return;var menu=li.querySelector('ul.dropdown-menu');if(!menu)return;ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();var open=li.classList.contains('open');__icAvatarCloseAll(li);if(open)li.classList.remove('open');else li.classList.add('open');}catch(e){}},true);"
+                + "document.addEventListener('click',function(ev){try{var t=ev.target;if(!t||!t.closest)return;if(t.closest('.navbar-major ul.navbar-right li.dropdown.open'))return;__icAvatarCloseAll(null);}catch(e){}},false);"
+                + "window.addEventListener('scroll',function(){try{__icAvatarCloseAll(null);}catch(e){}},{passive:true});}"
+                // v0.56：原站 icity.ly 登录页账号/密码输入拦截为原生输入面板（避免 WebView 网页输入发虚）
+                + "if(!window.__icityWebLogin){window.__icityWebLogin=true;"
+                + "var __icLoginBusy=false;"
+                + "function __icLoginField(t){try{if(!t||!t.closest)return null;return t.closest('input[name=\"icty_user[login]\"],input[name=\"icty_user[password]\"],#icty_user_login,#icty_user_password')||null;}catch(e){return null;}}"
+                + "function __icLogin(ev){try{var el=__icLoginField(ev.target);if(!el)return;ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();if(ev.type==='focusin'&&el.blur){try{el.blur();}catch(e1){}}if(__icLoginBusy)return;__icLoginBusy=true;setTimeout(function(){__icLoginBusy=false;},450);if(window.iCityNative&&window.iCityNative.openLogin)window.iCityNative.openLogin();}catch(e2){}}"
+                + "document.addEventListener('mousedown',__icLogin,true);"
+                + "document.addEventListener('click',__icLogin,true);"
+                + "document.addEventListener('focusin',__icLogin,true);"
+                + "window.__icityLogin=(function(){"
+                + "function li(){return document.querySelector('input[name=\"icty_user[login]\"],#icty_user_login');}"
+                + "function pw(){return document.querySelector('input[name=\"icty_user[password]\"],#icty_user_password');}"
+                + "function setv(el,v){try{var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');if(d&&d.set)d.set.call(el,v);else el.value=v;}catch(e0){el.value=v;}try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e1){}}"
+                + "function fill(u,p){var a=li(),b=pw();if(!a||!b)return false;setv(a,u);setv(b,p);var f=a.form||b.form;if(!f)return false;var sb=f.querySelector('input[type=\"submit\"][name=\"commit\"],button[type=\"submit\"][name=\"commit\"],input[type=\"submit\"],button[type=\"submit\"]');if(sb){try{sb.click();return true;}catch(e){}}try{f.submit();return true;}catch(e2){return false;}}"
+                + "return {hasForm:function(){return !!(li()&&pw());},fill:fill};})();}"
                 + buildLoginSkinJs()
                 + "if(window.jQuery){try{window.jQuery(document).off('keyup.ic.post-composer-reply','.post-composer.reply .content');}catch(e0){}}"
                 + "if(window.__icityReplyGrow){return 'ok';}window.__icityReplyGrow=true;"

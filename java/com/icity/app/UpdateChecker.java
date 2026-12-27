@@ -99,6 +99,9 @@ public final class UpdateChecker {
             int minor = m.group(2) != null ? Integer.parseInt(m.group(2)) : 0;
             int patch = m.group(3) != null ? Integer.parseInt(m.group(3)) : 0;
             if (major == 0 && minor == 0 && patch == 0) return -1;
+            // 0.x.0 这类里程碑版本（如 0.6.0）沿项目 0.5x→0.6x 的版号序列按 0.60 处理，
+            // 避免被旧版解析成 0.06 而低于 0.55/0.58 导致在线更新检测不到。
+            if (major == 0 && patch == 0 && minor > 0 && minor < 10) minor = minor * 10;
             int base = major == 0 ? 1000000 + minor * 100 + patch : major * 10000 + minor * 100 + patch;
             // v0.49-beta2 → 与 0.49.2 同值（高于 0.49，低于 0.50），让 beta 能被在线更新正常识别；
             // v0.49.2-beta2 这种三段式版本已用补丁号区分，不再叠加 betaN，避免装完仍提示有更新

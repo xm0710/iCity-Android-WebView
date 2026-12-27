@@ -69,6 +69,7 @@ public final class NavTransitions {
         if (className == null) return -1;
         if (className.equals(MainActivity.class.getName())) return 0;
         if (className.equals(DiaryDetailActivity.class.getName())
+                || className.equals(AccountSettingsActivity.class.getName())
                 || className.equals(ProfileEditActivity.class.getName())
                 || className.equals(AppInfoActivity.class.getName())
                 || className.equals(LicenseActivity.class.getName())

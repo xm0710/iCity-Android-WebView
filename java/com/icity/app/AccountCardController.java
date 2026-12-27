@@ -42,9 +42,11 @@ import java.io.File;
  */
 public class AccountCardController {
 
-    /** 未登录时点「个人信息编辑」：提示后跳回首页标签去登录。 */
+    /** 未登录时点「个人信息编辑」：提示后跳回首页标签去登录；已登录则打开站内账号设置页。 */
     public interface Host {
         void openHomeTab();
+
+        void openAccountSettings();
     }
 
     private final Activity activity;
@@ -123,7 +125,7 @@ public class AccountCardController {
     }
 
     private String cardHint() {
-        return LoginState.isLoggedIn(activity) ? "点击查看个人信息" : "点击查看与登录";
+        return LoginState.isLoggedIn(activity) ? "点击修改个人资料" : "点击查看与登录";
     }
 
     private GradientDrawable cardGradient() {
@@ -198,7 +200,14 @@ public class AccountCardController {
         inner.addView(texts, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        card.setOnClickListener(v -> expand());
+        card.setOnClickListener(v -> {
+            if (LoginState.isLoggedIn(activity)) {
+                // v0.58：点顶部账号卡片直接进入站内账号设置二级页（无底栏、不跳回首页）
+                if (host != null) host.openAccountSettings();
+            } else {
+                expand();
+            }
+        });
 
         slot.addView(card, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(126)));
@@ -440,8 +449,9 @@ public class AccountCardController {
                 if (host != null) host.openHomeTab();
                 return;
             }
-            // 直接按普通二级页推进；卡片状态在设置页 onStop 时无动画重置，返回看到普通卡片
-            NavTransitions.push(activity, new Intent(activity, ProfileEditActivity.class));
+            // v0.57：跳转到与右上角头像菜单「设置」相同的站内账号设置页
+            collapse();
+            if (host != null) host.openAccountSettings();
         });
         LinearLayout.LayoutParams editLP = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

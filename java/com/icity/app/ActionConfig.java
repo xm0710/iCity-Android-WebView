@@ -24,6 +24,8 @@ public final class ActionConfig {
 
     public static final String HOME_URL = "https://icity.ly/";
     public static final String USERS_EDIT_URL = "https://icity.ly/users/edit";
+    /** 站内账号设置页（右上角头像菜单「设置」同一地址）。 */
+    public static final String SETTINGS_USER_URL = "https://icity.ly/settings/user/index";
 
     public enum Mode { URL, JS_CLICK, NATIVE }
 
